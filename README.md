@@ -83,6 +83,10 @@ Dependencies follow a strict policy: a 7-day release cooldown, `trustPolicy: no-
 
 A local process can still call both servers, and no per-run limit bounds model spend: run the demo on a machine you trust and set a spending cap in the Mistral console.
 
+## Data
+
+Drug availability data comes from the French public medicines database (BDPM, ANSM / base-donnees-publique.medicaments.gouv.fr), published under the Licence Ouverte (Etalab). `data/snapshots/2026-11-17/` holds the snapshot collected on 2026-11-17 (source last updated 2026-11-03); the EDQM CEP export sits beside it. Refresh with `uv run python scripts/collect_snapshot.py` from `agent/`.
+
 ## Known limits
 
 - **Model variance.** The model can phrase an answer differently between runs; the figure guard retries once a reply that cites an unmatched figure, then badges the figure "unverified".

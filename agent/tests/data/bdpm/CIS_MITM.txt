@@ -1,0 +1,2 @@
+60000001	P01BA02	PLAQUENIL	https://ansm.sante.fr/m
+60000002	N02BE01	DOLIPRANE	https://ansm.sante.fr/n

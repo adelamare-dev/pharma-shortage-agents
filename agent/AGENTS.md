@@ -19,6 +19,8 @@ The agent has no data tool yet: `build_agent()` passes `tools.build_agent_tools(
 - `from __future__ import annotations`; English docstrings.
 - Flat imports (`from tools import build_agent_tools`) resolve only when the process starts with `agent/` as the working directory: run `uv run ...` from `agent/`, never from the repo root.
 - One module per role: `shortage_store.py` (`ShortageStore`, `get_store()`), `shortage_api.py`, `tools.py`, `frontend_tools.py`, `isolated_subagents.py`, `figure_guard.py` + `figure_guard_middleware.py`, `origin_guard.py`, `models.py`, `prompts.py`.
+- **BDPM data layout.** `data/snapshots/<YYYY-MM-DD>/` (repo root) holds the raw files as downloaded plus `manifest.json` (sha256 per file) and an optional UTF-8 `synthetic_dispo.tsv`. `bdpm.py` decodes and splits; `snapshot.py` assembles a `Snapshot`. Loaders strip every field; `read_rows` does not (empty trailing columns are real). `scripts/collect_snapshot.py` is standalone (no flat imports) and writes bytes untouched.
+- **Pitfall: BDPM files are cp1252 with CRLF.** Never re-save, decode-and-rewrite or let git normalise them: `.gitattributes` marks `data/snapshots/**` and `tests/data/bdpm/**` as `-text`. Write cp1252 fixtures from Python as bytes (editors save UTF-8).
 - A `@tool` docstring is the description the model sees: English only; changing it changes the agent's behaviour.
 - Prompts are upper-case constants in `prompts.py`; no spec or plan identifier in any text sent to the model.
 

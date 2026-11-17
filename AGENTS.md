@@ -18,6 +18,8 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | Brand, suggestions, UI text (single source) | `src/content/brand.ts`, `src/content/ui-text.ts` |
 | Agent: FastAPI + LangGraph on `:8123` | `agent/main.py`, `agent/agent.py` (`pharma_shortage_agent`) |
 | Agent data (store, routes under `/api/shortages`) | `agent/shortage_store.py` (`ShortageStore`, `get_store()`), `agent/shortage_api.py` |
+| BDPM readers, dated snapshot loader | `agent/bdpm.py` (`load_dispo`, `load_compo`, ...), `agent/snapshot.py` (`load_snapshot`, `latest_snapshot_dirs`) |
+| Snapshot collector, real snapshots (committed) | `agent/scripts/collect_snapshot.py`, `data/snapshots/<YYYY-MM-DD>/` |
 | Prompts, tools, subagents, models, guards | `agent/prompts.py`, `tools.py`, `frontend_tools.py`, `isolated_subagents.py`, `models.py`, `figure_guard*.py`, `origin_guard.py` |
 | Figure guard, web mirror + shared cases | `src/lib/figure-guard.ts`, `agent/tests/data/figure_cases.json` |
 | Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/scenarios/stub.smoke.js` |
@@ -36,6 +38,7 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), u
 - `sfw pnpm e2e:live` — `live` project (`e2e/scenarios/live.smoke.js`, one real model call) against a running `sfw pnpm demo` with a real key; the agent log then shows a `model_usage` line.
 - Mistral access: the API needs billing activation (pay-as-you-go); free mode only covers Vibe and Studio. Intended setting: monthly spending cap 2 USD (set in the console); reaching it suspends API access until next month. Per-model rate limits are not published: read them on the console's Limits page. A live check on 2026-11-17 got an answer from `ministral-14b-2512`.
 - `sfw pnpm exec playwright install chromium` — once.
+- Collect a BDPM snapshot (from `agent/`): `uv run python scripts/collect_snapshot.py --out ../data/snapshots --source-updated YYYY-MM-DD` (date shown on the BDPM download page).
 - Binaries: `sfw pnpm exec <bin>` — never `npm`/`npx`/`yarn`/`bun`. Python: `uv run`, always from `agent/`.
 
 ## Repo rules

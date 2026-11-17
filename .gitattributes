@@ -1,0 +1,2 @@
+agent/tests/data/bdpm/** -text
+data/snapshots/** -text

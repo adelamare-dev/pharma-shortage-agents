@@ -1,0 +1,2 @@
+60000001	3400930000011	1	Rupture de stock	10/11/2026	12/11/2026	20/11/2026	https://ansm.sante.fr/a
+60000002		2	Tension d'approvisionnement	01/10/2026	05/10/2026		https://ansm.sante.fr/b
