@@ -8,7 +8,7 @@ The agent has no data tool yet: `build_agent()` passes `tools.build_agent_tools(
 
 ## Commands
 
-- Resync the environment: `uv sync` (run by `pnpm install` through `scripts/agent-sync.mjs`, which keeps the malware check and explains an api.osv.dev outage).
+- Resync the environment: `uv sync` (run by `sfw pnpm install` through `scripts/agent-sync.mjs`, which keeps the malware check and explains an api.osv.dev outage).
 - Dev server: `uv run uvicorn main:app --host 127.0.0.1 --port 8123 --reload`.
 - Tests: `uv run pytest -q`. They run offline: `tests/conftest.py` sets a fake key and the model is simulated or stopped before any network call. `tests/test_brand_names.py` walks `src/`, `agent/` and `e2e/` for blocklisted names.
 - Add a dependency: `uv add <pkg>`, then check `exclude-newer`, `no-build` and `malware-check` in `pyproject.toml` do not refuse it. An exception is exact and justified, never a loosened rule.
@@ -24,7 +24,7 @@ The agent has no data tool yet: `build_agent()` passes `tools.build_agent_tools(
 
 ## Boundaries
 
-- `agent/` is covered by neither ESLint nor tsconfig: `pnpm lint` and `pnpm build` say nothing about this folder.
+- `agent/` is covered by neither ESLint nor tsconfig: `sfw pnpm lint` and `sfw pnpm build` say nothing about this folder.
 - **Single source of data.** Every figure comes from `get_store()` — a process-wide singleton, not the FastAPI lifespan, because tools run outside requests and in threads; a `threading.Lock` guards `reset` and the reads. `POST /api/shortages/reset` calls `store.reset()`.
 - **Approval.** `request_approval` (`frontend_tools.py`) interrupts via `copilotkit_interrupt` and relays the decision as JSON `{outcome, message}`; anything but `{"approved": true}` is a rejection. LangGraph re-runs the tool body on resume, so nothing may be written before the interrupt. It is registered in no agent yet (`hitl_tools` only feeds the emitted tool names in `main.py`).
 - **Figure guard.** `FigureGuardMiddleware.after_model` checks the orchestrator's text: every $ amount, % and count must equal a value from this turn's tool results, the store snapshot or the user's text; K/M/B amounts are admitted within half a unit of the decimals actually written. On failure one retry (the wrong message stays in state, its streamed tool calls dropped from `additional_kwargs` or Mistral answers 400), then the mark `⟦unverified:RAW⟧`. `tests/data/figure_cases.json` is shared with the TypeScript rule (`src/lib/figure-guard.ts`) through `e2e/specs/figure-guard.unit.spec.ts`: change the cases, both rules and both runners together. A subagent's figures are backed by `artifact["sources"]` (`content_and_artifact` tools), not its prose. Middleware order in `agent.py`: `CopilotKitMiddleware()`, `FigureGuardMiddleware()`.

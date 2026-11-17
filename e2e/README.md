@@ -1,6 +1,6 @@
 # End-to-end scenarios
 
-Scenarios are plain JavaScript files with two runners over one source: `@playwright/test` (`pnpm e2e`, `pnpm e2e:live`) and the Playwright MCP plugin (`browser_run_code_unsafe`).
+Scenarios are plain JavaScript files with two runners over one source: `@playwright/test` (`sfw pnpm e2e`, `sfw pnpm e2e:live`) and the Playwright MCP plugin (`browser_run_code_unsafe`).
 
 ```
 playwright.config.ts           projects offline / stub / live, and the stub stack as webServer
@@ -15,16 +15,18 @@ e2e/
 
 ## Run with `@playwright/test`
 
-- `pnpm e2e` builds the web app, starts the stub stack (stub, agent, web) and runs the `offline` and `stub` projects. The runner starts and stops the servers; ports 8790, 8123 and 3000 must be free (`reuseExistingServer` is off).
-- One scenario: `pnpm e2e -g stub.smoke` (pnpm appends the arguments to `playwright test`; the build still runs first).
-- `pnpm e2e:live` runs the `live` project against a `pnpm demo` you started yourself with a real `MISTRAL_API_KEY`; it starts no server. Live runs need Mistral's "API pay-as-you-go": free mode is held to low request limits, so most runs end on a 429.
+On the maintainer's machine every pnpm command runs through Socket Firewall (`sfw pnpm …`).
+
+- `sfw pnpm e2e` builds the web app, starts the stub stack (stub, agent, web) and runs the `offline` and `stub` projects. The runner starts and stops the servers; ports 8790, 8123 and 3000 must be free (`reuseExistingServer` is off).
+- One scenario: `sfw pnpm e2e -g stub.smoke` (pnpm appends the arguments to `playwright test`; the build still runs first).
+- `sfw pnpm e2e:live` runs the `live` project against a `sfw pnpm demo` you started yourself with a real `MISTRAL_API_KEY`; it starts no server. Live runs need Mistral's "API pay-as-you-go": free mode is held to low request limits, so most runs end on a 429.
 - Each test logs `<name>: n/n cases passed` and fails when a case fails, with the failed cases in the error. A `live.*` test also prints one line `live-result <JSON>` before it can fail.
-- First time on a machine: `pnpm exec playwright install chromium`.
-- `E2E_ONLY="3,5"` plays only those entries of a scenario that declares `const ONLY = null;`; `pnpm e2e:build --only=<indices>` is the build-time form for the plugin path.
+- First time on a machine: `sfw pnpm exec playwright install chromium`.
+- `E2E_ONLY="3,5"` plays only those entries of a scenario that declares `const ONLY = null;`; `sfw pnpm e2e:build --only=<indices>` is the build-time form for the plugin path.
 
 ## Run a scenario with the plugin
 
-1. `pnpm e2e:build` writes `.playwright-mcp/scenarios/<group>.<name>.js` (gitignored). `pnpm e2e:build live` builds only the names containing `live`.
+1. `sfw pnpm e2e:build` writes `.playwright-mcp/scenarios/<group>.<name>.js` (gitignored). `sfw pnpm e2e:build live` builds only the names containing `live`.
 2. Start the servers it needs, check ports 3000 and 8123 are free first.
 3. Call `browser_run_code_unsafe` with `filename: ".playwright-mcp/scenarios/stub.smoke.js"`.
 4. Read the result: `{ passed, failed: [], cases: [...] }`. Any failed case makes the call throw.
@@ -32,8 +34,8 @@ e2e/
 
 | Group | Servers |
 |---|---|
-| `offline` | `pnpm demo`. No model is called and no message is sent, so any key value works. |
-| `live` | `pnpm demo` with a real `MISTRAL_API_KEY` in `agent/.env` |
+| `offline` | `sfw pnpm demo`. No model is called and no message is sent, so any key value works. |
+| `live` | `sfw pnpm demo` with a real `MISTRAL_API_KEY` in `agent/.env` |
 | `stub` | The stub stack, below. No credit is spent and no real key is needed. |
 
 ## The stub stack
@@ -41,13 +43,13 @@ e2e/
 `fixtures/mistral-stub.mjs` imitates the Mistral chat completions API (streamed or not). The agent talks to it because `langchain-mistralai` reads `MISTRAL_BASE_URL`; nothing in the shipped code knows about it.
 
 ```
-pnpm build                                              # the web app is started with `pnpm start`
+sfw pnpm build                                              # the web app is started with `sfw pnpm start`
 nohup node e2e/fixtures/stack.mjs --logs <dir> > <dir>/stack.out 2>&1 &
 # wait for "stack ready" in stack.out, run the scenario, then:
 node e2e/fixtures/stack.mjs stop
 ```
 
-`stack.mjs` starts the stub (`:8790`, `STUB_PORT` to change it, and keep `STUB_URL` in `lib/helpers.js` in step), then the agent with `MISTRAL_BASE_URL` pointing at the stub and a fake key, then the web app. It refuses to start when 8790, 8123 or 3000 is taken. `stop` kills the whole tree it started. The launcher is Windows only: it stops processes with `taskkill`. `pnpm e2e` does not use it: the runner starts the same three servers itself. Without `--allow-agent-exit` the launcher brings the whole stack down when the agent exits.
+`stack.mjs` starts the stub (`:8790`, `STUB_PORT` to change it, and keep `STUB_URL` in `lib/helpers.js` in step), then the agent with `MISTRAL_BASE_URL` pointing at the stub and a fake key, then the web app. It refuses to start when 8790, 8123 or 3000 is taken. `stop` kills the whole tree it started. The launcher is Windows only: it stops processes with `taskkill`. `sfw pnpm e2e` does not use it: the runner starts the same three servers itself. Without `--allow-agent-exit` the launcher brings the whole stack down when the agent exits.
 
 A scenario scripts the model with `h.stubScript([...])`. Each model call takes the next step; an empty queue answers 500. Steps:
 

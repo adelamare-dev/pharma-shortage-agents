@@ -65,6 +65,10 @@ function InputWithRunError(
   );
 }
 
+// CopilotKit passes `suggestionView` and `welcomeMessage` to the welcome screen.
+// This screen draws neither, so they are pulled out of the props to keep them
+// off the DOM element the rest is spread on.
+/* eslint-disable @typescript-eslint/no-unused-vars */
 function SidebarWelcomeScreen({
   input,
   suggestionView,
@@ -72,6 +76,7 @@ function SidebarWelcomeScreen({
   className,
   ...props
 }: React.ComponentProps<typeof CopilotSidebarView.WelcomeScreen>) {
+  /* eslint-enable @typescript-eslint/no-unused-vars */
   return (
     <div
       className={cn("cpk:h-full cpk:flex cpk:flex-col", className)}

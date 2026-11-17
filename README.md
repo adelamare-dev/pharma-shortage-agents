@@ -24,6 +24,8 @@ Free mode is held to low request limits (2 requests per minute per `ministral` m
 
 ## Quick start
 
+The maintainer's machine wraps every pnpm command with Socket Firewall (`sfw pnpm …`); plain `pnpm` is fine elsewhere.
+
 ```bash
 pnpm install                          # installs the web app and syncs the agent environment (uv sync)
 cp agent/.env.example agent/.env      # then set MISTRAL_API_KEY in agent/.env

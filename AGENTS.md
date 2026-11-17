@@ -13,7 +13,7 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 
 | What | Where |
 |---|---|
-| Web: Next 16 (App Router), React 19, Tailwind v4, shadcn/radix | `src/app`, `src/components`, `src/hooks`, `src/context`, `src/lib`, `src/types` |
+| Web: Next 16 (App Router), React 19, Tailwind v4, shadcn/radix | `src/app`, `src/components`, `src/hooks`, `src/lib` |
 | CopilotKit runtime → agent (only Next route) | `src/app/api/copilotkit/[[...slug]]/route.ts` |
 | Brand, suggestions, UI text (single source) | `src/content/brand.ts`, `src/content/ui-text.ts` |
 | Agent: FastAPI + LangGraph on `:8123` | `agent/main.py`, `agent/agent.py` (`pharma_shortage_agent`) |
@@ -25,17 +25,17 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 
 ## Setup & commands
 
-Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11, uv >= 0.11 (Python 3.12). No Docker.
+Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), uv >= 0.11 (Python 3.12). No Docker.
 
-- `pnpm install` — web deps, then postinstall `scripts/agent-sync.mjs` runs `uv sync` in `agent/` (and explains a malware-check outage on api.osv.dev).
-- `pnpm dev` — web `:3000` + agent `:8123`, both with reload.
-- `pnpm demo` — production build, then both servers without reload.
-- `pnpm lint` — ESLint on the web app (`agent/` is not covered).
-- `pnpm test:agent` — pytest in `agent/`; offline, no real key needed (uv's malware-check does need network).
-- `pnpm e2e` — builds the app, starts the Mistral stub (`:8790`), agent and web; runs the `offline` and `stub` projects.
-- `pnpm e2e:live` — `live` project against a running `pnpm demo` with a real key.
-- `pnpm exec playwright install chromium` — once.
-- Binaries: `pnpm exec <bin>` — never `npm`/`npx`/`yarn`/`bun`. Python: `uv run`, always from `agent/`.
+- `sfw pnpm install` — web deps, then postinstall `scripts/agent-sync.mjs` runs `uv sync` in `agent/` (and explains a malware-check outage on api.osv.dev).
+- `sfw pnpm dev` — web `:3000` + agent `:8123`, both with reload.
+- `sfw pnpm demo` — production build, then both servers without reload.
+- `sfw pnpm lint` — ESLint on the web app (`agent/` is not covered).
+- `sfw pnpm test:agent` — pytest in `agent/`; offline, no real key needed (uv's malware-check does need network).
+- `sfw pnpm e2e` — builds the app, starts the Mistral stub (`:8790`), agent and web; runs the `offline` and `stub` projects.
+- `sfw pnpm e2e:live` — `live` project against a running `sfw pnpm demo` with a real key.
+- `sfw pnpm exec playwright install chromium` — once.
+- Binaries: `sfw pnpm exec <bin>` — never `npm`/`npx`/`yarn`/`bun`. Python: `uv run`, always from `agent/`.
 
 ## Repo rules
 
