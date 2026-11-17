@@ -38,6 +38,7 @@ class CompoRow:
     substance: str
     dosage: str
     nature: str
+    reference: str = ""
 
 
 @dataclass(frozen=True)
@@ -112,7 +113,7 @@ def load_compo(path: Path) -> list[CompoRow]:
     rows = []
     for cols in read_rows(path, 8):
         c = [x.strip() for x in cols]
-        rows.append(CompoRow(cis=c[0], form=c[1], substance_code=c[2], substance=c[3], dosage=c[4], nature=c[6]))
+        rows.append(CompoRow(cis=c[0], form=c[1], substance_code=c[2], substance=c[3], dosage=c[4], nature=c[6], reference=c[5]))
     return rows
 
 

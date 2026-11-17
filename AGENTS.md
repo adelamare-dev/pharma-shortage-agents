@@ -7,7 +7,7 @@
 
 Private demo repo: an orchestration of AI agents that detects a drug shortage from BDPM snapshots, prioritizes it in code, and lets a supervisor plus sub-agents plan an action the pharmacist approves — the LLM never invents a figure or an alternative. Target audience: a pharma-IT recruiter/CTO, shown locally over a video call. Not a product: **Demo, not for clinical use**.
 
-**Current state:** the finance domain of the original skeleton is purged and the app starts on a live Signals screen (`data-testid="signals-panel"`): prioritised signals from the real snapshot in `data/snapshots/`, served by `GET /api/shortages/signals`, with an Analyze button per row that sends `Analyze the shortage of CIS <cis>.` to the chat, and a source footer. The agent `pharma_shortage_agent` still has no data tool (`tools.build_agent_tools()` is empty). The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
+**Current state:** the finance domain of the original skeleton is purged and the app starts on a live Signals screen (`data-testid="signals-panel"`): signals from the real snapshot in `data/snapshots/`, served by `GET /api/shortages/signals` and ordered HIGH, MEDIUM, LOW then newest first, each row showing its CIP13 or `All presentations`, with an Analyze button and an alternatives count on shortage and tension rows only (status 1 or 2) that sends `Analyze the shortage of CIS <cis>.` to the chat, and a source footer. The agent `pharma_shortage_agent` still has no data tool (`tools.build_agent_tools()` is empty). The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
 
 ## Tech stack & key paths
 
@@ -72,3 +72,13 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), u
 - A stale rule is deleted, not left in place. Missing durable context gets added; wrong abstractions get corrected.
 - Update only when the change is durable or recurrent, and never without explicit user confirmation.
 - Above 150 lines, condense before adding (Meta > Working Principles > Commands > Conventions > Overview).
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

@@ -29,6 +29,9 @@ export const signalCountText = (count: number) =>
 export const alternativesText = (count: number) =>
   `${count} ${count === 1 ? "alternative" : "alternatives"}`;
 
+export const presentationText = (cip13: string | null) =>
+  cip13 ? `CIP13 ${cip13}` : "All presentations";
+
 export const unknownSpecialtyText = (cis: string) => `CIS ${cis}`;
 
 // The message the Analyze button sends to the chat.

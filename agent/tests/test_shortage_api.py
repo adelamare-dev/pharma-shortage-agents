@@ -151,11 +151,17 @@ def test_signals_since_entry_wins_over_diff_for_same_presentation(tmp_path, clie
     assert [(s["cis"], s["kind"]) for s in signals] == [("100", "new_shortage")]
 
 
-def test_signals_are_sorted_by_updated_then_cis(client):
-    body = client.get("/api/shortages/signals").json()
-    keys = [(s["updated"], s["cis"]) for s in body["signals"]]
-    assert [k[0] for k in keys] == sorted((k[0] for k in keys), reverse=True)
-    assert [s["cis"] for s in body["signals"]] == ["100", "300", "600", "500"]
+def test_signals_are_ordered_by_priority_then_date(client):
+    signals = client.get("/api/shortages/signals").json()["signals"]
+    # HIGH (100), MEDIUM (500), then the two LOW ones newest first (300 on 06/11, 600 on the older snapshot's date).
+    assert [(s["cis"], s["priority"]) for s in signals] == [
+        ("100", "HIGH"),
+        ("500", "MEDIUM"),
+        ("300", "LOW"),
+        ("600", "LOW"),
+    ]
+    low = [s["updated"] for s in signals if s["priority"] == "LOW"]
+    assert low == sorted(low, reverse=True)
 
 
 def test_unknown_specialty_serializes_null_name_and_holder(tmp_path, client_for):

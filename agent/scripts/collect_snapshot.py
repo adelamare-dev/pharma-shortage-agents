@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 import urllib.request
 from collections.abc import Callable
 from datetime import date
@@ -36,20 +37,33 @@ def collect(
     *,
     source_updated: date | None = None,
 ) -> Path:
-    """Fetch every source into `out_root/<today>/` and write `manifest.json`."""
+    """Fetch every source into `out_root/<today>/` and write `manifest.json`.
+
+    The folder appears only once complete; on any failure nothing is left behind.
+    """
     out = Path(out_root) / today.isoformat()
-    out.mkdir(parents=True, exist_ok=True)
-    hashes: dict[str, str] = {}
-    for name, url in SOURCES.items():
-        data = fetch(url)
-        (out / name).write_bytes(data)
-        hashes[name] = hashlib.sha256(data).hexdigest()
-    manifest = {
-        "snapshotDate": today.isoformat(),
-        "sourceUpdated": source_updated.isoformat() if source_updated else None,
-        "files": hashes,
-    }
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    # Written beside the final folder and renamed last: a failed download never leaves a dated folder behind.
+    partial = Path(out_root) / f".{today.isoformat()}.partial"
+    if partial.exists():
+        shutil.rmtree(partial)
+    partial.mkdir(parents=True)
+    try:
+        hashes: dict[str, str] = {}
+        for name, url in SOURCES.items():
+            data = fetch(url)
+            (partial / name).write_bytes(data)
+            hashes[name] = hashlib.sha256(data).hexdigest()
+        manifest = {
+            "snapshotDate": today.isoformat(),
+            "sourceUpdated": source_updated.isoformat() if source_updated else None,
+            "files": hashes,
+        }
+        text = json.dumps(manifest, indent=2) + "\n"
+        (partial / "manifest.json").write_text(text, encoding="utf-8", newline="\n")
+        partial.rename(out)
+    except BaseException:
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
     return out
 
 

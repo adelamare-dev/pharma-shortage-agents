@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal
 
+from bdpm import DispoRow
 from signals import latest_dispo
 from snapshot import Snapshot
 
@@ -35,8 +36,8 @@ class _Indexes:
 
     substances: dict[str, frozenset[str]]
     cis_by_substances: dict[frozenset[str], list[str]]
-    dosages: dict[str, frozenset[tuple[str, str]]]
-    latest_by_cis: dict[str, list]
+    dosages: dict[str, frozenset[tuple[str, str, str]]]
+    latest_by_cis: dict[str, list[DispoRow]]
     group_by_cis: dict[str, str]
 
 
@@ -44,16 +45,16 @@ class _Indexes:
 @lru_cache(maxsize=2)
 def _indexes(snapshot: Snapshot) -> _Indexes:
     codes: dict[str, set[str]] = defaultdict(set)
-    dosages: dict[str, set[tuple[str, str]]] = defaultdict(set)
+    dosages: dict[str, set[tuple[str, str, str]]] = defaultdict(set)
     for row in snapshot.compo:
         if row.nature == "SA":
             codes[row.cis].add(row.substance_code)
-            dosages[row.cis].add((row.substance_code, _norm(row.dosage)))
+            dosages[row.cis].add((row.substance_code, _norm(row.dosage), _norm(row.reference)))
     substances = {cis: frozenset(c) for cis, c in codes.items()}
     cis_by_substances: dict[frozenset[str], list[str]] = defaultdict(list)
     for cis, subs in substances.items():
         cis_by_substances[subs].append(cis)
-    latest_by_cis: dict[str, list] = defaultdict(list)
+    latest_by_cis: dict[str, list[DispoRow]] = defaultdict(list)
     for row in latest_dispo(snapshot.dispo).values():
         latest_by_cis[row.cis].append(row)
     group_by_cis: dict[str, str] = {}
@@ -82,17 +83,20 @@ def same_substance_cis(snapshot: Snapshot, cis: str) -> list[str]:
     return sorted(other for other in index.cis_by_substances[target] if other != cis)
 
 
-def _availability(lines: list) -> Literal["available", "tension"] | None:
-    """None means excluded (a full shortage); lines are the latest ones per presentation."""
-    if any(r.status == 1 and r.cip13 is None for r in lines):
+def _availability(lines: list[DispoRow]) -> Literal["available", "tension"] | None:
+    """None means excluded: every presentation is in shortage (status 1) or discontinued (status 3).
+
+    Lines are the latest ones per presentation. A line without CIP13 covers all presentations.
+    """
+    if any(r.status in (1, 3) and r.cip13 is None for r in lines):
         return None
-    if any(r.status == 2 or (r.status == 1 and r.cip13 is not None) for r in lines):
+    if any(r.status == 2 or (r.status in (1, 3) and r.cip13 is not None) for r in lines):
         return "tension"
     return "available"
 
 
 def find_alternatives(snapshot: Snapshot, cis: str) -> list[Alternative]:
-    """Same active substances, same form and dosage, different holder, not in full shortage."""
+    """Same active substances, same form, dosage and dosage reference, different holder, not in full shortage or discontinued."""
     target = snapshot.specialties.get(cis)
     candidates = same_substance_cis(snapshot, cis)
     if target is None or not candidates:

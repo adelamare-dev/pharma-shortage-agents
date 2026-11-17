@@ -4,6 +4,8 @@ import hashlib
 import json
 from datetime import date
 
+import pytest
+
 from scripts.collect_snapshot import collect
 
 EXPECTED = {
@@ -40,3 +42,18 @@ def test_collect_writes_files_and_manifest(tmp_path):
 def test_collect_source_updated_defaults_to_null(tmp_path):
     out = collect(tmp_path, date(2026, 11, 17), lambda url: b"x")
     assert json.loads((out / "manifest.json").read_text(encoding="utf-8"))["sourceUpdated"] is None
+
+
+def test_collect_failure_leaves_no_dated_dir(tmp_path):
+    calls = 0
+
+    def failing_fetch(url: str) -> bytes:
+        nonlocal calls
+        calls += 1
+        if calls == 3:
+            raise OSError("network down")
+        return b"x"
+
+    with pytest.raises(OSError):
+        collect(tmp_path, date(2026, 11, 17), failing_fetch)
+    assert list(tmp_path.iterdir()) == []

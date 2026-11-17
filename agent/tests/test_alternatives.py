@@ -45,6 +45,24 @@ def test_alternative_with_one_presentation_short_is_tension():
     assert [a.availability for a in find_alternatives(s, "A")] == ["tension"]
 
 
+def test_discontinued_alternative_is_excluded():
+    compo, specs = _base()
+    s = snap([dispo("C", 3, None)], compo, specs)
+    assert find_alternatives(s, "A") == []
+
+
+def test_alternative_with_one_presentation_discontinued_is_tension():
+    compo, specs = _base()
+    s = snap([dispo("C", 3, "3400000000001")], compo, specs)
+    assert [a.availability for a in find_alternatives(s, "A")] == ["tension"]
+
+
+def test_same_dosage_with_different_reference_is_not_an_alternative():
+    compo = [sa("A", "x", "10 mg", "1 ml"), sa("B", "x", "10 mg", "10 ml"), sa("C", "x", "10 mg", " 1  ML ")]
+    specs = [spec("A", "AA", "Lab One"), spec("B", "BB", "Lab Two"), spec("C", "CC", "Lab Three")]
+    assert [a.cis for a in find_alternatives(snap(compo=compo, specialties=specs), "A")] == ["C"]
+
+
 def test_alternative_status_2_is_tension():
     compo, specs = _base()
     s = snap([dispo("C", 2, None)], compo, specs)

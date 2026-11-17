@@ -13,6 +13,7 @@ import {
   alternativesText,
   analyzeMessage,
   noChangeText,
+  presentationText,
   signalCountText,
   signalKindLabels,
   signalWindowText,
@@ -43,6 +44,8 @@ function SignalRow({
   onAnalyze: (cis: string) => void;
   disabled: boolean;
 }) {
+  // Analysis only makes sense while the product is in shortage (1) or tension (2).
+  const actionable = signal.status === 1 || signal.status === 2;
   return (
     <li
       data-testid="signal-row"
@@ -55,7 +58,8 @@ function SignalRow({
           {signal.name ?? unknownSpecialtyText(signal.cis)}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          {signal.updated} · {signalKindLabels[signal.kind]} · {signal.label}
+          {signal.updated} · {signalKindLabels[signal.kind]} ·{" "}
+          {presentationText(signal.cip13)} · {signal.label}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -64,17 +68,21 @@ function SignalRow({
         <Badge className={cn(PRIORITY_STYLES[signal.priority])}>
           {signal.priority}
         </Badge>
-        <span className="w-24 text-right text-xs text-muted-foreground">
-          {alternativesText(signal.alternatives)}
-        </span>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={disabled}
-          onClick={() => onAnalyze(signal.cis)}
-        >
-          {signalsPanelText.analyze}
-        </Button>
+        {actionable && (
+          <>
+            <span className="w-24 text-right text-xs text-muted-foreground">
+              {alternativesText(signal.alternatives)}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={disabled}
+              onClick={() => onAnalyze(signal.cis)}
+            >
+              {signalsPanelText.analyze}
+            </Button>
+          </>
+        )}
       </div>
     </li>
   );

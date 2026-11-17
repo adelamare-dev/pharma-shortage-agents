@@ -29,8 +29,16 @@ def dispo(
     )
 
 
-def sa(cis: str, code: str, dosage: str = "500 mg") -> CompoRow:
-    return CompoRow(cis=cis, form="comprime", substance_code=code, substance=code.upper(), dosage=dosage, nature="SA")
+def sa(cis: str, code: str, dosage: str = "500 mg", reference: str = "un comprime") -> CompoRow:
+    return CompoRow(
+        cis=cis,
+        form="comprime",
+        substance_code=code,
+        substance=code.upper(),
+        dosage=dosage,
+        nature="SA",
+        reference=reference,
+    )
 
 
 def spec(cis: str, name: str, holder: str, form: str = "comprime pellicule") -> Specialty:

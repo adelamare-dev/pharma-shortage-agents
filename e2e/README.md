@@ -67,7 +67,7 @@ A scenario scripts the model with `h.stubScript([...])`. Each model call takes t
 
 ## Scenarios and specs
 
-`offline.signals.js` needs no model: it compares the `signal-row` count on screen with `h.signals()` (the default `GET /api/shortages/signals`), and checks the source footer and that it sits clear of the chat sidebar and inside 1280x720.
+`offline.signals.js` needs no model: it compares the `signal-row` count on screen (the Analyze button appears only on status 1 and 2 rows, so buttons are not counted) with `h.signals()` (the default `GET /api/shortages/signals`), and checks the source footer and that it sits clear of the chat sidebar and inside 1280x720.
 
 `stub.smoke.js` loads the app, checks the `signals-panel` is shown, scripts one `Ready.` answer, sends a prompt and checks the chat shows it.
 
