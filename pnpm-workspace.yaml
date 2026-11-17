@@ -1,0 +1,36 @@
+# Standalone project: this file makes the app its own workspace root.
+
+# Versions published without provenance after earlier releases had it, and
+# with no trusted successor inside the range their dependents accept:
+# - undici-types@6.21.0 is pinned by @types/node@20 (~6.21.0)
+# - semver@6.3.1 is the last 6.x, required by eslint-plugin-react (^6.3.1)
+#   via eslint-config-next
+# - undici@5.29.0 is the last 5.x, required by @ai-sdk/provider-utils (^5)
+#   via @copilotkit/runtime
+# Pinned to exact versions so any future release is still checked.
+trustPolicyExclude:
+  - undici-types@6.21.0
+  - semver@6.3.1
+  - undici@5.29.0
+
+# Dependency build scripts, reviewed explicitly so strictDepBuilds can pass.
+allowBuilds:
+  # Download telemetry only; nothing to build.
+  "@scarf/scarf": false
+  # Ships prebuilt @unrs/resolver-binding-* binaries; the script only fetches one when missing.
+  unrs-resolver: false
+
+# Cooldown: no version younger than 7 days can be resolved
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true # fail rather than fall back to an immature version
+minimumReleaseAgeIgnoreMissingTime: false
+
+trustPolicy: no-downgrade # block releases with degraded trust evidence
+blockExoticSubdeps: true # block git/tarball transitive dependencies
+trustLockfile: false # re-check the policy on every install
+
+strictDepBuilds: true # unapproved dependency builds fail the install
+dangerouslyAllowAllBuilds: false # never allow dependency build scripts globally
+
+audit:
+  level: high
