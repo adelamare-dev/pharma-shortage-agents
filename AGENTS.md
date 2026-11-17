@@ -7,7 +7,7 @@
 
 Private demo repo: an orchestration of AI agents that detects a drug shortage from BDPM snapshots, prioritizes it in code, and lets a supervisor plus sub-agents plan an action the pharmacist approves — the LLM never invents a figure or an alternative. Target audience: a pharma-IT recruiter/CTO, shown locally over a video call. Not a product: **Demo, not for clinical use**.
 
-**Current state:** the finance domain of the original skeleton is purged and the app starts: an empty Signals screen (`data-testid="signals-panel"`) and the agent `pharma_shortage_agent`, which answers with no data tool yet (`tools.build_agent_tools()` is empty, `ShortageStore` holds no data). The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
+**Current state:** the finance domain of the original skeleton is purged and the app starts on a live Signals screen (`data-testid="signals-panel"`): prioritised signals from the real snapshot in `data/snapshots/`, served by `GET /api/shortages/signals`, with an Analyze button per row that sends `Analyze the shortage of CIS <cis>.` to the chat, and a source footer. The agent `pharma_shortage_agent` still has no data tool (`tools.build_agent_tools()` is empty). The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
 
 ## Tech stack & key paths
 
@@ -17,7 +17,8 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | CopilotKit runtime → agent (only Next route) | `src/app/api/copilotkit/[[...slug]]/route.ts` |
 | Brand, suggestions, UI text (single source) | `src/content/brand.ts`, `src/content/ui-text.ts` |
 | Agent: FastAPI + LangGraph on `:8123` | `agent/main.py`, `agent/agent.py` (`pharma_shortage_agent`) |
-| Agent data (store, routes under `/api/shortages`) | `agent/shortage_store.py` (`ShortageStore`, `get_store()`), `agent/shortage_api.py` |
+| Agent data (store, routes under `/api/shortages`: `GET /signals`, `POST /reset`) | `agent/shortage_store.py` (`ShortageStore`, `get_store()`), `agent/shortage_api.py` |
+| Signals panel, source footer, API client, types | `src/components/signals/signals-panel.tsx`, `src/components/layout/source-footer.tsx`, `src/lib/shortage-api.ts`, `src/types/shortage.ts` |
 | BDPM readers, dated snapshot loader | `agent/bdpm.py` (`load_dispo`, `load_compo`, ...), `agent/snapshot.py` (`load_snapshot`, `latest_snapshot_dirs`) |
 | Signals, same-substance alternatives, priority (pure code) | `agent/signals.py` (`signals_since`, `diff`, `latest_dispo`), `agent/alternatives.py` (`find_alternatives`), `agent/priority.py` (`priority`) |
 | Snapshot collector, real snapshots (committed) | `agent/scripts/collect_snapshot.py`, `data/snapshots/<YYYY-MM-DD>/` |

@@ -11,8 +11,41 @@ export const navItems = [{ name: "Signals", href: "/" }] as const;
 export const signalsPanelText = {
   title: "Signals",
   subtitle: "Drug shortage signals",
-  empty: "No signal yet.",
+  loading: "Loading signals…",
+  error: "Signals could not be loaded.",
+  analyze: "Analyze",
+  mitm: "MITM",
+  synthetic: "synthetic",
 } as const;
+
+export const noChangeText = (since: string) => `No change since ${since}.`;
+
+export const signalWindowText = (since: string, snapshotDate: string) =>
+  `BDPM ${since} → ${snapshotDate}`;
+
+export const signalCountText = (count: number) =>
+  `${count} ${count === 1 ? "signal" : "signals"}`;
+
+export const alternativesText = (count: number) =>
+  `${count} ${count === 1 ? "alternative" : "alternatives"}`;
+
+export const unknownSpecialtyText = (cis: string) => `CIS ${cis}`;
+
+// The message the Analyze button sends to the chat.
+export const analyzeMessage = (cis: string) =>
+  `Analyze the shortage of CIS ${cis}.`;
+
+export const signalKindLabels = {
+  new_shortage: "New shortage",
+  new_tension: "New tension",
+  discontinued: "Discontinued",
+  back_in_stock: "Back in stock",
+  status_change: "Status change",
+  removed: "No longer listed",
+} as const;
+
+export const sourceFooterText = (sourceUpdated: string) =>
+  `Source: Base de données publique des médicaments, updated ${sourceUpdated}, Licence Ouverte (Etalab). Not endorsed by ANSM. Demo, not for clinical use.`;
 
 // The receipt that stays in the thread once an approval card is answered.
 export const approvalReceiptText = {

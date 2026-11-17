@@ -1,34 +1,103 @@
 """In-memory shortage store: the single source of every figure the app shows.
 
-Tools and REST routes only call this module. It holds no data yet; the
-`snapshot` it returns backs the figures of the figure guard, and `reset`
-restores the initial state.
+Tools and REST routes only call this module. It loads the two most recent BDPM
+snapshots from disk on first access; `reset` drops them so the next access
+reloads from disk.
 """
 
 from __future__ import annotations
 
+import os
 import threading
+from datetime import date
+from pathlib import Path
+
+from alternatives import find_alternatives
+from priority import priority
+from signals import Signal, diff, signals_since, sort_signals
+from snapshot import Snapshot, latest_snapshot_dirs, load_snapshot
+
+DEFAULT_SNAPSHOT_ROOT = Path(__file__).resolve().parents[1] / "data" / "snapshots"
+
+
+class NoSnapshotError(RuntimeError):
+    """No dated snapshot directory exists under the snapshot root."""
 
 
 class ShortageStore:
-    """Process-wide state of the demo. A lock guards every read and `reset`."""
+    """Process-wide state of the demo. A lock guards every load, read and `reset`."""
 
-    def __init__(self) -> None:
+    def __init__(self, snapshot_root: Path) -> None:
+        self._root = Path(snapshot_root)
         self._lock = threading.Lock()
+        self._loaded: tuple[Snapshot, Snapshot | None] | None = None
+
+    def _load(self) -> tuple[Snapshot, Snapshot | None]:
+        # Caller holds the lock.
+        if self._loaded is None:
+            dirs = latest_snapshot_dirs(self._root)
+            if not dirs:
+                raise NoSnapshotError(
+                    "No BDPM snapshot found: collect one with `uv run python scripts/collect_snapshot.py` from agent/."
+                )
+            active = load_snapshot(dirs[0])
+            previous = load_snapshot(dirs[1]) if len(dirs) > 1 else None
+            self._loaded = (active, previous)
+        return self._loaded
 
     def reset(self) -> None:
-        """Restore the initial state."""
+        """Drop the loaded snapshots; the next access reads them from disk again."""
         with self._lock:
-            pass
+            self._loaded = None
 
-    def snapshot(self) -> dict:
-        """Every figure the store holds, as one document."""
+    @property
+    def snapshot(self) -> Snapshot:
+        """The active (most recent) snapshot."""
         with self._lock:
-            return {}
+            return self._load()[0]
+
+    def signals(self, since: date) -> list[dict]:
+        """Prioritised signals of the active snapshot since `since`, newest first.
+
+        Status changes and removals against the previous snapshot are observed on
+        the active snapshot's date, so they are listed only when that date is not
+        before `since`.
+        """
+        with self._lock:
+            active, previous = self._load()
+        found = signals_since(active, since)
+        if previous is not None and active.date >= since:
+            found = sort_signals(found + diff(previous, active))
+        return [_serialize(active, s) for s in found]
+
+
+def _serialize(snapshot: Snapshot, signal: Signal) -> dict:
+    specialty = snapshot.specialties.get(signal.cis)
+    is_mitm = signal.cis in snapshot.mitm
+    if signal.kind == "removed":
+        alternatives, level = 0, "LOW"
+    else:
+        alternatives = sum(1 for a in find_alternatives(snapshot, signal.cis) if a.availability == "available")
+        level = priority(signal.status, is_mitm, alternatives)
+    return {
+        "cis": signal.cis,
+        "cip13": signal.cip13,
+        "name": specialty.name if specialty else None,
+        "holder": specialty.holder if specialty else None,
+        "kind": signal.kind,
+        "status": signal.status,
+        "label": signal.label,
+        "updated": signal.updated.isoformat(),
+        "ansmUrl": signal.ansm_url,
+        "isMitm": is_mitm,
+        "alternatives": alternatives,
+        "priority": level,
+        "synthetic": signal.synthetic,
+    }
 
 
 # One store per process, not per request: tools run outside requests and in threads.
-_store = ShortageStore()
+_store = ShortageStore(Path(os.environ.get("SNAPSHOT_ROOT") or DEFAULT_SNAPSHOT_ROOT))
 
 
 def get_store() -> ShortageStore:

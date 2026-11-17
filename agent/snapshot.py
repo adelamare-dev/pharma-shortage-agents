@@ -23,7 +23,9 @@ from bdpm import (
 SYNTHETIC_FILE = "synthetic_dispo.tsv"
 
 
-@dataclass(frozen=True)
+# Identity hash and equality: per-snapshot indexes are cached on the object, so
+# a Snapshot must never be compared (or hashed) by value.
+@dataclass(frozen=True, eq=False)
 class Snapshot:
     date: date
     source_updated: date | None

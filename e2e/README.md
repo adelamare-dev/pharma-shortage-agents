@@ -67,6 +67,8 @@ A scenario scripts the model with `h.stubScript([...])`. Each model call takes t
 
 ## Scenarios and specs
 
+`offline.signals.js` needs no model: it compares the `signal-row` count on screen with `h.signals()` (the default `GET /api/shortages/signals`), and checks the source footer and that it sits clear of the chat sidebar and inside 1280x720.
+
 `stub.smoke.js` loads the app, checks the `signals-panel` is shown, scripts one `Ready.` answer, sends a prompt and checks the chat shows it.
 
 Specs whose titles start `offline.` need no model: `specs/figure-guard.unit.spec.ts` runs the TypeScript figure rule on `agent/tests/data/figure_cases.json`, the same cases as pytest; `specs/agent-sync.unit.spec.ts` checks the message `scripts/agent-sync.mjs` prints when the install-time malware check cannot reach api.osv.dev; `specs/request-guard.unit.spec.ts` checks the runtime route's Host, Origin and Content-Type rules and the `-H 127.0.0.1` flags; `specs/request-guard.offline.spec.ts` sends a `text/plain` run (415), a foreign-Origin run (403) and a foreign-Origin agent reset (403) to the running stack.
@@ -74,5 +76,5 @@ Specs whose titles start `offline.` need no model: `specs/figure-guard.unit.spec
 ## Helpers
 
 - A scenario is one async expression `async (page, h) => { ... }`: no `import`, no `require`, no trailing semicolon.
-- Everything comes from `h`: `open`, `visit`, `resetDemo`, `sendPrompt`, `waitForRunEnd`, `chatText` (the only way to read the chat; `h.chatText(skip)` leaves out the selectors in `skip`), `test`, `assert`, `assertEqual`, `expectVisible`, `byId`, and for the stub `stubScript`, `stubRelease`, `stubReset`, `stubRequests`.
+- Everything comes from `h`: `open`, `visit`, `resetDemo`, `signals`, `sendPrompt`, `waitForRunEnd`, `chatText` (the only way to read the chat; `h.chatText(skip)` leaves out the selectors in `skip`), `test`, `assert`, `assertEqual`, `expectVisible`, `byId`, and for the stub `stubScript`, `stubRelease`, `stubReset`, `stubRequests`.
 - `h.resetDemo()` resets through `POST /api/shortages/reset` and reloads the page.

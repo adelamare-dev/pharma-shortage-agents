@@ -91,6 +91,13 @@
     await visit("/");
   };
 
+  // The signals the agent serves, with the default window.
+  const signals = async () => {
+    const res = await page.request.get(AGENT_URL + "/api/shortages/signals");
+    assert(res.ok(), "GET " + AGENT_URL + "/api/shortages/signals answered " + res.status());
+    return await res.json();
+  };
+
   // The Mistral stub (stack.mjs starts it). Scripts and requests are described
   // at the top of e2e/fixtures/mistral-stub.mjs.
   const stubPost = async (path, data) => {
@@ -126,7 +133,7 @@
     WEB_URL, AGENT_URL, STUB_URL,
     assert, assertEqual, expectVisible, byId,
     stubScript, stubRelease, stubReset, stubRequests,
-    open, visit, resetDemo, sendPrompt, waitForRunEnd, chatText, test, run,
+    open, visit, resetDemo, signals, sendPrompt, waitForRunEnd, chatText, test, run,
   };
   return h;
 }

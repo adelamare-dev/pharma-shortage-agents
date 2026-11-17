@@ -94,9 +94,8 @@ def _without_tool_calls(ai: AIMessage) -> AIMessage:
 
 
 def _default_snapshot() -> dict:
-    from shortage_store import get_store
-
-    return get_store().snapshot()
+    """No store figure is admitted yet: the guard accepts only tool texts and the user message."""
+    return {}
 
 
 class FigureGuardMiddleware(AgentMiddleware):

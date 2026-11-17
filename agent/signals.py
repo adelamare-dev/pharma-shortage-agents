@@ -55,7 +55,7 @@ def _signal(row: DispoRow, kind: SignalKind) -> Signal:
     )
 
 
-def _sorted(signals: list[Signal]) -> list[Signal]:
+def sort_signals(signals: list[Signal]) -> list[Signal]:
     # Newest first, then CIS, then CIP13 with None first.
     signals.sort(key=lambda s: (s.cis, s.cip13 is not None, s.cip13 or ""))
     signals.sort(key=lambda s: s.updated, reverse=True)
@@ -69,7 +69,7 @@ def signals_since(snapshot: Snapshot, since: date) -> list[Signal]:
         if row.start >= since or row.updated >= since:
             kind = _KIND_BY_STATUS.get(row.status, "status_change")
             out.append(_signal(row, kind))
-    return _sorted(out)
+    return sort_signals(out)
 
 
 def diff(old: Snapshot, new: Snapshot) -> list[Signal]:
@@ -83,4 +83,4 @@ def diff(old: Snapshot, new: Snapshot) -> list[Signal]:
             out.append(_signal(old_row, "removed"))
         elif new_row.status != old_row.status:
             out.append(_signal(new_row, "status_change"))
-    return _sorted(out)
+    return sort_signals(out)

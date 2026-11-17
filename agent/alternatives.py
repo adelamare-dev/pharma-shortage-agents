@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Literal
 
 from signals import latest_dispo
@@ -25,37 +26,60 @@ class Alternative:
 
 
 def _norm(text: str) -> str:
-    return " ".join(text.lower().split())
+    return " ".join(text.casefold().split())
 
 
-def _substance_index(snapshot: Snapshot) -> dict[str, frozenset[str]]:
+@dataclass(frozen=True)
+class _Indexes:
+    """Lookups over one snapshot, built once: rebuilding them per call costs ~0.2 s on the real data."""
+
+    substances: dict[str, frozenset[str]]
+    cis_by_substances: dict[frozenset[str], list[str]]
+    dosages: dict[str, frozenset[tuple[str, str]]]
+    latest_by_cis: dict[str, list]
+    group_by_cis: dict[str, str]
+
+
+# Keyed on the Snapshot's identity (it hashes by identity): never compare Snapshots by value.
+@lru_cache(maxsize=2)
+def _indexes(snapshot: Snapshot) -> _Indexes:
     codes: dict[str, set[str]] = defaultdict(set)
+    dosages: dict[str, set[tuple[str, str]]] = defaultdict(set)
     for row in snapshot.compo:
         if row.nature == "SA":
             codes[row.cis].add(row.substance_code)
-    return {cis: frozenset(c) for cis, c in codes.items()}
+            dosages[row.cis].add((row.substance_code, _norm(row.dosage)))
+    substances = {cis: frozenset(c) for cis, c in codes.items()}
+    cis_by_substances: dict[frozenset[str], list[str]] = defaultdict(list)
+    for cis, subs in substances.items():
+        cis_by_substances[subs].append(cis)
+    latest_by_cis: dict[str, list] = defaultdict(list)
+    for row in latest_dispo(snapshot.dispo).values():
+        latest_by_cis[row.cis].append(row)
+    group_by_cis: dict[str, str] = {}
+    for g in snapshot.gener:
+        group_by_cis.setdefault(g.cis, g.group_id)
+    return _Indexes(
+        substances=substances,
+        cis_by_substances=dict(cis_by_substances),
+        dosages={cis: frozenset(d) for cis, d in dosages.items()},
+        latest_by_cis=dict(latest_by_cis),
+        group_by_cis=group_by_cis,
+    )
 
 
 def active_substances(snapshot: Snapshot, cis: str) -> frozenset[str]:
     """Substance codes of the active-substance (`SA`) rows of `cis`."""
-    return frozenset(r.substance_code for r in snapshot.compo if r.cis == cis and r.nature == "SA")
+    return _indexes(snapshot).substances.get(cis, frozenset())
 
 
 def same_substance_cis(snapshot: Snapshot, cis: str) -> list[str]:
     """Every other CIS with exactly the same active-substance set, whatever its form or dosage."""
-    index = _substance_index(snapshot)
-    target = index.get(cis)
+    index = _indexes(snapshot)
+    target = index.substances.get(cis)
     if not target:
         return []
-    return sorted(other for other, subs in index.items() if other != cis and subs == target)
-
-
-def _dosage_index(snapshot: Snapshot) -> dict[str, frozenset[tuple[str, str]]]:
-    out: dict[str, set[tuple[str, str]]] = defaultdict(set)
-    for row in snapshot.compo:
-        if row.nature == "SA":
-            out[row.cis].add((row.substance_code, _norm(row.dosage)))
-    return {cis: frozenset(d) for cis, d in out.items()}
+    return sorted(other for other in index.cis_by_substances[target] if other != cis)
 
 
 def _availability(lines: list) -> Literal["available", "tension"] | None:
@@ -73,15 +97,10 @@ def find_alternatives(snapshot: Snapshot, cis: str) -> list[Alternative]:
     candidates = same_substance_cis(snapshot, cis)
     if target is None or not candidates:
         return []
-    dosages = _dosage_index(snapshot)
+    index = _indexes(snapshot)
+    dosages = index.dosages
     target_form = _norm(target.form)
     target_holder = _norm(target.holder)
-    latest_by_cis: dict[str, list] = defaultdict(list)
-    for row in latest_dispo(snapshot.dispo).values():
-        latest_by_cis[row.cis].append(row)
-    group_by_cis: dict[str, str] = {}
-    for g in snapshot.gener:
-        group_by_cis.setdefault(g.cis, g.group_id)
 
     out = []
     for other in candidates:
@@ -90,7 +109,7 @@ def find_alternatives(snapshot: Snapshot, cis: str) -> list[Alternative]:
             continue
         if dosages.get(other) != dosages.get(cis):
             continue
-        availability = _availability(latest_by_cis.get(other, []))
+        availability = _availability(index.latest_by_cis.get(other, []))
         if availability is None:
             continue
         out.append(
@@ -100,7 +119,7 @@ def find_alternatives(snapshot: Snapshot, cis: str) -> list[Alternative]:
                 holder=spec.holder,
                 kind="same_substance",
                 availability=availability,
-                generic_group=group_by_cis.get(other),
+                generic_group=index.group_by_cis.get(other),
             )
         )
     out.sort(key=lambda a: (a.availability != "available", a.name, a.cis))
