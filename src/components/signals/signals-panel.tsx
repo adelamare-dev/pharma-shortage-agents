@@ -121,12 +121,12 @@ export function SignalsPanel() {
       className="flex h-[calc(100vh-4rem)] flex-col"
     >
       {state.phase === "loading" && (
-        <p className="p-8 text-sm text-muted-foreground">
+        <p className="flex-1 p-8 text-sm text-muted-foreground">
           {signalsPanelText.loading}
         </p>
       )}
       {state.phase === "error" && (
-        <p role="alert" className="p-8 text-sm text-destructive">
+        <p role="alert" className="flex-1 p-8 text-sm text-destructive">
           {signalsPanelText.error} {state.message}
         </p>
       )}
@@ -156,11 +156,15 @@ export function SignalsPanel() {
               ))}
             </ul>
           )}
-          <SourceFooter
-            sourceUpdated={state.data.sourceUpdated ?? state.data.snapshotDate}
-          />
         </>
       )}
+      <SourceFooter
+        sourceUpdated={
+          state.phase === "ready"
+            ? (state.data.sourceUpdated ?? state.data.snapshotDate)
+            : null
+        }
+      />
     </section>
   );
 }

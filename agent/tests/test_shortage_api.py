@@ -143,6 +143,14 @@ def test_signals_merge_diff_kinds(client):
     assert (removed["priority"], removed["alternatives"]) == ("LOW", 0)
 
 
+def test_signals_since_entry_wins_over_diff_for_same_presentation(tmp_path, client_for):
+    # Status 2 -> 1 with `updated` inside the window: both rules fire for CIS 100.
+    write_snapshot(tmp_path, "2026-11-03", "2026-10-30", [("100", "", 2, "01/10/2026", "01/10/2026")])
+    write_snapshot(tmp_path, "2026-11-17", "2026-11-03", [("100", "", 1, "10/11/2026", "12/11/2026")])
+    signals = client_for(tmp_path).get("/api/shortages/signals").json()["signals"]
+    assert [(s["cis"], s["kind"]) for s in signals] == [("100", "new_shortage")]
+
+
 def test_signals_are_sorted_by_updated_then_cis(client):
     body = client.get("/api/shortages/signals").json()
     keys = [(s["updated"], s["cis"]) for s in body["signals"]]

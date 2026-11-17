@@ -59,7 +59,7 @@ class ShortageStore:
     def signals(self, since: date) -> list[dict]:
         """Prioritised signals of the active snapshot since `since`, newest first.
 
-        Status changes and removals against the previous snapshot are observed on
+        Each (CIS, CIP13) appears once. Status changes and removals against the previous snapshot are observed on
         the active snapshot's date, so they are listed only when that date is not
         before `since`.
         """
@@ -67,7 +67,9 @@ class ShortageStore:
             active, previous = self._load()
         found = signals_since(active, since)
         if previous is not None and active.date >= since:
-            found = sort_signals(found + diff(previous, active))
+            # One entry per presentation: the window entry wins over the diff entry.
+            listed = {(s.cis, s.cip13) for s in found}
+            found = sort_signals(found + [s for s in diff(previous, active) if (s.cis, s.cip13) not in listed])
         return [_serialize(active, s) for s in found]
 
 

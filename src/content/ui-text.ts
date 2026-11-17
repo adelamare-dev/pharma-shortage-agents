@@ -44,8 +44,8 @@ export const signalKindLabels = {
   removed: "No longer listed",
 } as const;
 
-export const sourceFooterText = (sourceUpdated: string) =>
-  `Source: Base de données publique des médicaments, updated ${sourceUpdated}, Licence Ouverte (Etalab). Not endorsed by ANSM. Demo, not for clinical use.`;
+export const sourceFooterText = (sourceUpdated: string | null) =>
+  `Source: Base de données publique des médicaments, updated ${sourceUpdated ?? "unknown"}, Licence Ouverte (Etalab). Not endorsed by ANSM. Demo, not for clinical use.`;
 
 // The receipt that stays in the thread once an approval card is answered.
 export const approvalReceiptText = {

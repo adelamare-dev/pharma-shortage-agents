@@ -1,6 +1,6 @@
 import { sourceFooterText } from "@/content/ui-text";
 
-export function SourceFooter({ sourceUpdated }: { sourceUpdated: string }) {
+export function SourceFooter({ sourceUpdated }: { sourceUpdated: string | null }) {
   return (
     <footer
       data-testid="source-footer"
