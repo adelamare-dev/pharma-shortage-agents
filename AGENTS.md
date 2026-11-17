@@ -13,7 +13,7 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 
 | What | Where |
 |---|---|
-| Web: Next 16 (App Router), React 19, Tailwind v4, shadcn/radix | `src/app`, `src/components`, `src/hooks`, `src/lib` |
+| Web: Next 16.4.6 (App Router), CopilotKit 1.85.0, React 19, Tailwind v4, shadcn/radix | `src/app`, `src/components`, `src/hooks`, `src/lib` |
 | CopilotKit runtime → agent (only Next route) | `src/app/api/copilotkit/[[...slug]]/route.ts` |
 | Brand, suggestions, UI text (single source) | `src/content/brand.ts`, `src/content/ui-text.ts` |
 | Agent: FastAPI + LangGraph on `:8123` | `agent/main.py`, `agent/agent.py` (`pharma_shortage_agent`) |
@@ -33,7 +33,8 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), u
 - `sfw pnpm lint` — ESLint on the web app (`agent/` is not covered).
 - `sfw pnpm test:agent` — pytest in `agent/`; offline, no real key needed (uv's malware-check does need network).
 - `sfw pnpm e2e` — builds the app, starts the Mistral stub (`:8790`), agent and web; runs the `offline` and `stub` projects.
-- `sfw pnpm e2e:live` — `live` project against a running `sfw pnpm demo` with a real key.
+- `sfw pnpm e2e:live` — `live` project (`e2e/scenarios/live.smoke.js`, one real model call) against a running `sfw pnpm demo` with a real key; the agent log then shows a `model_usage` line.
+- Mistral access: the API needs billing activation (pay-as-you-go); free mode only covers Vibe and Studio. Intended setting: monthly spending cap 2 USD (set in the console); reaching it suspends API access until next month. Per-model rate limits are not published: read them on the console's Limits page. A live check on 2026-11-17 got an answer from `ministral-14b-2512`.
 - `sfw pnpm exec playwright install chromium` — once.
 - Binaries: `sfw pnpm exec <bin>` — never `npm`/`npx`/`yarn`/`bun`. Python: `uv run`, always from `agent/`.
 

@@ -20,7 +20,7 @@ On Windows, clone to a short path: a deep path pushes files in `agent/.venv` pas
 2. Open **API Keys** ([console.mistral.ai/api-keys](https://console.mistral.ai/api-keys)), choose **New key**, give it a name and an expiration date, and create it.
 3. Copy the key once; it is put in `agent/.env` below and nowhere else.
 
-Free mode is held to low request limits (2 requests per minute per `ministral` model when last measured on 2026-11-07), so a live run may end on a 429. Enabling **API pay-as-you-go** in the Mistral console lifts them; set a spending cap. The project uses the dated model id `ministral-14b-2512` for every role. TODO: verify the current Mistral limits.
+Creating API keys and calling the API require billing activation (**API pay-as-you-go**) in the Mistral console; free mode only covers Vibe and Studio. Set a monthly spending cap (2 USD is enough for the demo): when it is reached, API access is suspended until the next month. Per-model rate limits are not published; read them on the console's Limits page. The project uses the dated model id `ministral-14b-2512` for every role.
 
 ## Quick start
 
