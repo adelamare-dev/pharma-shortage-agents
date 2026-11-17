@@ -11,7 +11,7 @@ export default function RouteError({ reset }: { reset: () => void }) {
           Try again
         </button>
         <Link href="/" className="underline">
-          Back to the dashboard
+          Back to Signals
         </Link>
       </div>
     </div>

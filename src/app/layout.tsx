@@ -8,8 +8,6 @@ import "./globals.css";
 import "@copilotkit/react-core/v2/styles.css";
 import { Montserrat, Playfair_Display } from "next/font/google";
 import { cn } from "@/lib/utils";
-import { DashboardProvider } from "@/context/dashboard-context";
-import { ErpProvider } from "@/context/erp-context";
 import { brand } from "@/content/brand";
 
 const playfairDisplayHeading = Playfair_Display({
@@ -23,9 +21,9 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: `${brand.product} | Deep Agents ERP`,
+  title: `${brand.product} | Deep Agents`,
   description:
-    "AI-powered enterprise resource planning dashboard with CopilotKit deep agents",
+    "Drug shortage detection and action planning with CopilotKit deep agents. Demo, not for clinical use.",
 };
 
 export default function RootLayout({
@@ -47,10 +45,8 @@ export default function RootLayout({
           runtimeUrl="/api/copilotkit"
           enableInspector={false}
         >
-          <CopilotChatConfigurationProvider agentId="finance_erp_agent">
-            <DashboardProvider>
-              <ErpProvider>{children}</ErpProvider>
-            </DashboardProvider>
+          <CopilotChatConfigurationProvider agentId="pharma_shortage_agent">
+            {children}
           </CopilotChatConfigurationProvider>
         </CopilotKitProvider>
       </body>

@@ -2,13 +2,20 @@
 
 import { Shell } from "@/components/layout/shell";
 import { Header } from "@/components/layout/header";
-import { DashboardGrid } from "@/components/dashboard/dashboard-grid";
+import { signalsPanelText } from "@/content/ui-text";
 
-export default function DashboardPage() {
+export default function SignalsPage() {
   return (
     <Shell>
-      <Header title="Dashboard" subtitle="Financial overview and analytics" />
-      <DashboardGrid />
+      <Header
+        title={signalsPanelText.title}
+        subtitle={signalsPanelText.subtitle}
+      />
+      <section data-testid="signals-panel" className="p-8">
+        <p className="text-sm text-muted-foreground">
+          {signalsPanelText.empty}
+        </p>
+      </section>
     </Shell>
   );
 }

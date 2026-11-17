@@ -375,47 +375,6 @@ wheels = [
 ]
 
 [[package]]
-name = "finance-erp-agent"
-version = "0.5.2"
-source = { virtual = "." }
-dependencies = [
-    { name = "ag-ui-langgraph" },
-    { name = "copilotkit" },
-    { name = "deepagents" },
-    { name = "fastapi" },
-    { name = "httpx" },
-    { name = "langchain" },
-    { name = "langchain-core" },
-    { name = "langchain-mistralai" },
-    { name = "langgraph" },
-    { name = "python-dotenv" },
-    { name = "uvicorn" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "pytest" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "ag-ui-langgraph", specifier = ">=0.0.36" },
-    { name = "copilotkit", specifier = ">=0.1.0" },
-    { name = "deepagents", specifier = ">=0.1.0" },
-    { name = "fastapi", specifier = ">=0.136.3" },
-    { name = "httpx", specifier = ">=0.28" },
-    { name = "langchain", specifier = ">=0.3.0" },
-    { name = "langchain-core", specifier = ">=1.4.0" },
-    { name = "langchain-mistralai", specifier = ">=1.1.6" },
-    { name = "langgraph", specifier = ">=0.4.0" },
-    { name = "python-dotenv", specifier = ">=1.0.0" },
-    { name = "uvicorn", specifier = ">=0.34.0" },
-]
-
-[package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=8" }]
-
-[[package]]
 name = "fsspec"
 version = "2026.9.0"
 source = { registry = "https://pypi.org/simple" }
@@ -920,6 +879,47 @@ sdist = { url = "https://files.pythonhosted.org/packages/02/6e/52bd71f17ba73eb18
 wheels = [
     { url = "https://files.pythonhosted.org/packages/96/9f/f0545a26dbaf3caf2915037448def3410697392b266ebb0dfec3ec894684/partialjson-1.2.0-py3-none-any.whl", hash = "sha256:42e5ef4a862c32febbc20a7279ddcb6bf740f1417468053cb9afcab30b969f35", size = 11061, upload-time = "2026-09-11T22:46:55.211Z" },
 ]
+
+[[package]]
+name = "pharma-shortage-agent"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "ag-ui-langgraph" },
+    { name = "copilotkit" },
+    { name = "deepagents" },
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "langchain" },
+    { name = "langchain-core" },
+    { name = "langchain-mistralai" },
+    { name = "langgraph" },
+    { name = "python-dotenv" },
+    { name = "uvicorn" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "ag-ui-langgraph", specifier = ">=0.0.36" },
+    { name = "copilotkit", specifier = ">=0.1.0" },
+    { name = "deepagents", specifier = ">=0.1.0" },
+    { name = "fastapi", specifier = ">=0.136.3" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "langchain", specifier = ">=0.3.0" },
+    { name = "langchain-core", specifier = ">=1.4.0" },
+    { name = "langchain-mistralai", specifier = ">=1.1.6" },
+    { name = "langgraph", specifier = ">=0.4.0" },
+    { name = "python-dotenv", specifier = ">=1.0.0" },
+    { name = "uvicorn", specifier = ">=0.34.0" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "pluggy"

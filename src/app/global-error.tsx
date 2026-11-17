@@ -12,7 +12,7 @@ export default function GlobalError({ reset }: { reset: () => void }) {
           Try again
         </button>{" "}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/">Back to the dashboard</a>
+        <a href="/">Back to Signals</a>
       </body>
     </html>
   );

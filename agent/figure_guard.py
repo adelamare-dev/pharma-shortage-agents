@@ -1,6 +1,6 @@
 """Rule that decides whether a figure written in the assistant's text is real.
 
-A figure is a dollar amount, a percentage or a count of ERP entities. It is
+A figure is a dollar amount, a percentage or a count of entities. It is
 admitted when it equals a number the tools returned this turn, a number of the
 store snapshot or a number the user typed, allowing for display rounding. The
 TypeScript twin in `src/lib/figure-guard.ts` applies the same rule to the same
@@ -24,13 +24,6 @@ CORRECTION = (
     "mention this check, and do not apologise or acknowledge a correction."
 )
 
-DASHBOARD_CORRECTION = (
-    "The dashboard widgets already show every figure, so the figures {raws} do not belong "
-    "in your reply: leave out every amount, percentage and count, and name what the "
-    "dashboard shows. Write the reply for the user as if it were the first one: do not "
-    "mention this check, and do not apologise or acknowledge a correction."
-)
-
 _SCALES = {
     "k": 1e3,
     "thousand": 1e3,
@@ -46,7 +39,7 @@ _NUMBER = r"\d+(?:,\d{3})*(?:\.\d+)?"
 _MARK_RE = re.compile(re.escape(MARK_OPEN) + r"[^" + MARK_CLOSE + r"]*" + MARK_CLOSE)
 _ENTITY = r"(?:employee|bill|invoice|client|customer|supplier|item)s?"
 _CURRENCY = r"(?:USD|dollars?)"
-# A scaled number followed by an ERP entity ("2 million customers") is a count,
+# A scaled number followed by an entity ("2 million customers") is a count,
 # not money; one adjective may sit between the number and the entity.
 _ENTITY_AHEAD = r"(?!\s+(?:[A-Za-z]+\s+)?" + _ENTITY + r"\b)"
 _MONEY_RE = re.compile(

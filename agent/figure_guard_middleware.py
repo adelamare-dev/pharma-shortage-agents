@@ -30,14 +30,12 @@ from langchain_core.messages import (
 )
 
 from figure_guard import (
-    DASHBOARD_CORRECTION,
     allowed_values,
     correction_with_hints,
     mark,
     rounding_hints,
     unverified,
 )
-from frontend_tools import update_dashboard
 
 CORRECTION_ID_PREFIX = "figure-guard-correction-"
 
@@ -95,15 +93,8 @@ def _without_tool_calls(ai: AIMessage) -> AIMessage:
     )
 
 
-def _called_dashboard(messages: list[AnyMessage]) -> bool:
-    return any(
-        isinstance(m, AIMessage) and any(c["name"] == update_dashboard.name for c in m.tool_calls)
-        for m in messages
-    )
-
-
 def _default_snapshot() -> dict:
-    from erp_store import get_store
+    from shortage_store import get_store
 
     return get_store().snapshot()
 
@@ -148,13 +139,7 @@ class FigureGuardMiddleware(AgentMiddleware):
             text for m in turn if isinstance(m, ToolMessage) for text in _source_texts(m)
         ]
         user_text = _text_of(messages[start].content) if messages else ""
-        # After update_dashboard the widgets carry the figures: any figure in the
-        # closing text is unverified, whatever the tools returned.
-        closing = _called_dashboard(turn[:-1])
-        if closing:
-            allowed = allowed_values([], {}, user_text)
-        else:
-            allowed = allowed_values(tool_texts, self._snapshot(), user_text)
+        allowed = allowed_values(tool_texts, self._snapshot(), user_text)
         bad = unverified(text, allowed)
 
         if not bad:
@@ -162,11 +147,7 @@ class FigureGuardMiddleware(AgentMiddleware):
 
         if not corrections and ai.id:
             raws = ", ".join(dict.fromkeys(fig.raw for fig in bad))
-            correction = (
-                DASHBOARD_CORRECTION.format(raws=raws)
-                if closing
-                else correction_with_hints(raws, rounding_hints(bad, tool_texts))
-            )
+            correction = correction_with_hints(raws, rounding_hints(bad, tool_texts))
             return {
                 "messages": [
                     _without_tool_calls(ai),

@@ -2,32 +2,61 @@ from __future__ import annotations
 
 import asyncio
 import json
+from typing import Annotated
 
 import pytest
 from langchain.agents import create_agent
 from langchain_core.messages import HumanMessage
+from langchain_core.runnables import RunnableConfig
+from langchain_core.tools import InjectedToolCallId, tool
 
 import isolated_subagents
 from isolated_subagents import MAX_STEP_ARGS_CHARS, SUBAGENT_STEP_EVENT
 from tests.fakes import ScriptedToolCaller
 
+
+@tool
+def lookup_stock(status: str | None = None) -> str:
+    """Look up stock lines, optionally by status."""
+    return json.dumps({"status": status, "lines": 3})
+
+
+@tool
+def lookup_history(months: int = 3, note: str = "") -> str:
+    """Look up the history of the last months."""
+    return json.dumps({"months": months})
+
+
+@tool(response_format="content_and_artifact")
+async def do_lookup(
+    query: str,
+    config: RunnableConfig,
+    tool_call_id: Annotated[str, InjectedToolCallId],
+) -> tuple[str, dict]:
+    """A subagent tool built on the isolated runner, as the real ones are."""
+    result, sources = await isolated_subagents._run_subagent(
+        query, "You look things up.", [lookup_stock, lookup_history], config, tool_call_id
+    )
+    return result, {"sources": sources}
+
+
 SUBAGENT_SCRIPT = [
-    ("query_invoices", {"status": "overdue"}),
-    ("analyze_cash_flow", {"months": 3, "note": "x" * 400}),
+    ("lookup_stock", {"status": "low"}),
+    ("lookup_history", {"months": 3, "note": "x" * 400}),
 ]
 
 
 @pytest.fixture
 def parent_events(monkeypatch):
-    """Every event of a parent turn in which the orchestrator calls do_research."""
+    """Every event of a parent turn in which the orchestrator calls do_lookup."""
     subagent_model = ScriptedToolCaller(script=SUBAGENT_SCRIPT)
     monkeypatch.setattr(
         isolated_subagents, "subagent_chat_model", lambda: subagent_model
     )
     parent_model = ScriptedToolCaller(
-        script=[("do_research", {"query": "cash and overdue invoices"})]
+        script=[("do_lookup", {"query": "stock and history"})]
     )
-    parent = create_agent(model=parent_model, tools=[isolated_subagents.do_research])
+    parent = create_agent(model=parent_model, tools=[do_lookup])
 
     async def collect():
         return [
@@ -49,13 +78,13 @@ def _steps(events):
 
 def test_steps_are_emitted_in_order_while_the_tool_runs(parent_events):
     steps = _steps(parent_events)
-    assert [s["data"]["tool"] for s in steps] == ["query_invoices", "analyze_cash_flow"]
+    assert [s["data"]["tool"] for s in steps] == ["lookup_stock", "lookup_history"]
     assert all(len(s["data"]["args"]) <= MAX_STEP_ARGS_CHARS for s in steps)
-    assert json.loads(steps[0]["data"]["args"]) == {"status": "overdue"}
+    assert json.loads(steps[0]["data"]["args"]) == {"status": "low"}
 
     # Both steps arrive before the tool's own end event.
     names = [(e["event"], e.get("name")) for e in parent_events]
-    tool_end = names.index(("on_tool_end", "do_research"))
+    tool_end = names.index(("on_tool_end", "do_lookup"))
     last_step = max(i for i, e in enumerate(parent_events) if e in steps)
     assert last_step < tool_end
 
@@ -64,7 +93,7 @@ def test_steps_carry_the_id_of_the_call_that_started_them(parent_events):
     # The expected id comes from the parent's own tool result, not from the steps.
     tool_end = next(
         e for e in parent_events
-        if e["event"] == "on_tool_end" and e["name"] == "do_research"
+        if e["event"] == "on_tool_end" and e["name"] == "do_lookup"
     )
     call_id = tool_end["data"]["output"].tool_call_id
     assert call_id.startswith("call")
@@ -77,7 +106,7 @@ def test_subagent_tokens_do_not_leak_to_the_parent_stream(parent_events):
     started = [e for e in parent_events if e["event"] == "on_chat_model_start"]
     # The orchestrator calls its model twice; the subagent's three calls stay hidden.
     assert len(started) == 2
-    leaked = {"query_invoices", "analyze_cash_flow"}
+    leaked = {"lookup_stock", "lookup_history"}
     assert not leaked & {
         e["name"] for e in parent_events if e["event"].startswith("on_tool_")
     }
@@ -88,8 +117,8 @@ def _run_parent(monkeypatch, subagent_model):
         isolated_subagents, "subagent_chat_model", lambda: subagent_model
     )
     parent = create_agent(
-        model=ScriptedToolCaller(script=[("do_research", {"query": "q"})]),
-        tools=[isolated_subagents.do_research],
+        model=ScriptedToolCaller(script=[("do_lookup", {"query": "q"})]),
+        tools=[do_lookup],
     )
     return asyncio.run(parent.ainvoke({"messages": [HumanMessage(content="hi")]}))
 
@@ -119,7 +148,7 @@ def test_sends_are_awaited_when_the_subagent_thread_raises(monkeypatch, recwarn)
         raise RuntimeError("late failure")
 
     def broken_thread(query, system_prompt, agent_tools, on_tool_call):
-        on_tool_call({"name": "query_invoices", "args": {}})
+        on_tool_call({"name": "lookup_stock", "args": {}})
         raise ValueError("subagent crashed")
 
     monkeypatch.setattr(isolated_subagents, "adispatch_custom_event", slow_dispatch)
@@ -130,33 +159,18 @@ def test_sends_are_awaited_when_the_subagent_thread_raises(monkeypatch, recwarn)
             isolated_subagents._run_subagent("q", "p", [], {}, "call1")
         )
     # The scheduled send ran to the end instead of being abandoned.
-    assert delivered == ["query_invoices"]
+    assert delivered == ["lookup_stock"]
 
 
-def _tool_message(monkeypatch, tool, subagent_model, name):
-    monkeypatch.setattr(
-        isolated_subagents, "subagent_chat_model", lambda: subagent_model
-    )
+def test_the_result_keeps_the_text_and_carries_the_inner_tool_texts(monkeypatch):
+    model = ScriptedToolCaller(script=[("lookup_stock", {})])
+    monkeypatch.setattr(isolated_subagents, "subagent_chat_model", lambda: model)
     parent = create_agent(
-        model=ScriptedToolCaller(script=[(name, {"query": "q"})]),
-        tools=[tool],
+        model=ScriptedToolCaller(script=[("do_lookup", {"query": "q"})]),
+        tools=[do_lookup],
     )
     out = asyncio.run(parent.ainvoke({"messages": [HumanMessage(content="hi")]}))
-    return next(m for m in out["messages"] if m.type == "tool")
-
-
-@pytest.mark.parametrize(
-    "tool, name, inner",
-    [
-        (isolated_subagents.do_research, "do_research", "query_invoices"),
-        (isolated_subagents.do_projections, "do_projections", "compute_cash_flow_forecast"),
-    ],
-)
-def test_the_result_keeps_the_text_and_carries_the_inner_tool_texts(
-    monkeypatch, tool, name, inner
-):
-    model = ScriptedToolCaller(script=[(inner, {})])
-    message = _tool_message(monkeypatch, tool, model, name)
+    message = next(m for m in out["messages"] if m.type == "tool")
     # The content is the subagent's closing text (empty: the scripted model ends
     # with ""); the artifact holds what its own tool returned, which is the
     # tool message the subagent's model received on its second call.

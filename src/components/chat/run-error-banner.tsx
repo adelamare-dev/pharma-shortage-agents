@@ -16,7 +16,7 @@ import { describeRunError, type RunErrorInfo } from "@/lib/run-errors";
 // carried out a second time.
 export function RunErrorBanner() {
   const { agent } = useAgent({
-    agentId: "finance_erp_agent",
+    agentId: "pharma_shortage_agent",
     updates: [UseAgentUpdate.OnRunStatusChanged],
   });
   const { copilotkit } = useCopilotKit();

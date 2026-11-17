@@ -56,17 +56,15 @@ from langchain_mistralai import ChatMistralAI
 ORCHESTRATOR_MODEL = "ministral-14b-2512"
 SUBAGENT_MODEL = "ministral-14b-2512"
 
-# Whether one orchestrator message may carry several tool calls. When true the
-# dashboard rule of the orchestrator prompt asks for `do_research` and
-# `do_projections` together; when false they run one after the other.
+# Whether one orchestrator message may carry several tool calls.
 ORCHESTRATOR_PARALLEL_TOOL_CALLS = True
 
 REQUEST_TIMEOUT_S = 45
 MAX_RETRIES = 1
 
 # A 429 is retried this many times, and only when Mistral asks for a wait of at
-# most this many seconds. The cap keeps the added delay small against the
-# dashboard time budget. Mistral's 429 usually carries no `Retry-After`, so a
+# most this many seconds. The cap keeps the added delay small against a
+# turn's time budget. Mistral's 429 usually carries no `Retry-After`, so a
 # missing or unusable header waits the default instead.
 RATE_LIMIT_MAX_RETRIES = 1
 RATE_LIMIT_MAX_WAIT_S = 8

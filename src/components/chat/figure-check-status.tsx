@@ -9,7 +9,7 @@ import { figureCheckText } from "@/content/ui-text";
 // message, a tool result or an assistant message without text.
 export function FigureCheckStatus() {
   const { agent } = useAgent({
-    agentId: "finance_erp_agent",
+    agentId: "pharma_shortage_agent",
     updates: [UseAgentUpdate.OnMessagesChanged, UseAgentUpdate.OnRunStatusChanged],
   });
   const last = agent.messages[agent.messages.length - 1];

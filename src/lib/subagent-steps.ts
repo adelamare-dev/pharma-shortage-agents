@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 // Name of the custom event the agent dispatches for each tool call a subagent
-// makes while a `do_research` or `do_projections` card is running.
+// makes while its tool card is running.
 export const SUBAGENT_STEP_EVENT = "subagent_step";
 
 export type SubagentStep = {
@@ -58,7 +58,7 @@ export function useSubagentSteps(toolCallId?: string): readonly SubagentStep[] {
   return steps ?? NO_STEPS;
 }
 
-// "query_invoices" -> "Query invoices"
+// "query_stock_levels" -> "Query stock levels"
 export function stepLabel(tool: string): string {
   const words = tool.replace(/_/g, " ").trim();
   return words.charAt(0).toUpperCase() + words.slice(1);

@@ -1,5 +1,5 @@
 // Rule that decides whether a figure written in the assistant's text is real.
-// A figure is a dollar amount, a percentage or a count of ERP entities. It is
+// A figure is a dollar amount, a percentage or a count of entities. It is
 // admitted when it equals a number the tools returned this turn, a number of the
 // store snapshot or a number the user typed, allowing for display rounding.
 // agent/figure_guard.py applies the same rule to the same cases
@@ -25,7 +25,7 @@ const CENT = 0.005;
 const NUMBER = String.raw`\d+(?:,\d{3})*(?:\.\d+)?`;
 const ENTITY = String.raw`(?:employee|bill|invoice|client|customer|supplier|item)s?`;
 const CURRENCY = String.raw`(?:USD|dollars?)`;
-// A scaled number followed by an ERP entity ("2 million customers") is a count,
+// A scaled number followed by an entity ("2 million customers") is a count,
 // not money; one adjective may sit between the number and the entity.
 const ENTITY_AHEAD = String.raw`(?!\s+(?:[A-Za-z]+\s+)?${ENTITY}\b)`;
 const MONEY =

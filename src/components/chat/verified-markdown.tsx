@@ -2,7 +2,6 @@
 
 import { createContext, useContext } from "react";
 import { CopilotChatAssistantMessage } from "@copilotkit/react-core/v2";
-import { useErp } from "@/context/erp-context";
 import { figureCheckText } from "@/content/ui-text";
 import { allowedValues, markUnverified, MARK_RE } from "@/lib/figure-guard";
 import { frozenVerdict } from "@/lib/figure-verdicts";
@@ -82,20 +81,20 @@ const components = {
 };
 
 // Draws a reply as written, with a badge on each figure that no tool of the
-// turn, no store figure and no word of the user supports. The verdict is given
+// turn and no word of the user supports. The verdict is given
 // once per message (see `figure-verdicts.ts`).
 export const VerifiedMarkdown: typeof CopilotChatAssistantMessage.MarkdownRenderer = ({
   content,
   ...props
 }) => {
   const turn = useContext(FigureTurnContext);
-  const erp = useErp();
   const text = content ?? "";
+  // No store figure is shown in the page yet: a figure is backed by a tool of
+  // the turn or by the user's own words.
   const marked = turn
-    ? frozenVerdict(turn.messageId, text, () => {
-        const books = Object.fromEntries(Object.entries(erp).filter(([key]) => key !== "highlights"));
-        return markUnverified(text, allowedValues(turn.toolTexts, books, turn.userText));
-      })
+    ? frozenVerdict(turn.messageId, text, () =>
+        markUnverified(text, allowedValues(turn.toolTexts, {}, turn.userText)),
+      )
     : text;
   return <CopilotChatAssistantMessage.MarkdownRenderer {...props} content={asBadgeLink(marked)} components={components} />;
 };

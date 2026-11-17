@@ -7,7 +7,7 @@
 
 Private demo repo: an orchestration of AI agents that detects a drug shortage from BDPM snapshots, prioritizes it in code, and lets a supervisor plus sub-agents plan an action the pharmacist approves — the LLM never invents a figure or an alternative. Target audience: a pharma-IT recruiter/CTO, shown locally over a video call. Not a product: **Demo, not for clinical use**.
 
-**Current state:** a verbatim copy of the `showcase-deep-agents-finance-erp` skeleton — modules, agent name (`finance_erp_agent`) and package name (`deep-agents-finance-erp`) are still the base's, and there is no `.git` history yet. The transformation into the pharma demo is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
+**Current state:** the finance domain of the original skeleton is purged and the app starts: an empty Signals screen (`data-testid="signals-panel"`) and the agent `pharma_shortage_agent`, which answers with no data tool yet (`tools.build_agent_tools()` is empty, `ShortageStore` holds no data). The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
 
 ## Tech stack & key paths
 
@@ -16,13 +16,11 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | Web: Next 16 (App Router), React 19, Tailwind v4, shadcn/radix | `src/app`, `src/components`, `src/hooks`, `src/context`, `src/lib`, `src/types` |
 | CopilotKit runtime → agent (only Next route) | `src/app/api/copilotkit/[[...slug]]/route.ts` |
 | Brand, suggestions, UI text (single source) | `src/content/brand.ts`, `src/content/ui-text.ts` |
-| Snapshot client + context | `src/lib/erp-api.ts`, `src/context/erp-context.tsx` |
-| Agent: FastAPI + LangGraph on `:8123` | `agent/main.py`, `agent/agent.py` (`finance_erp_agent`) |
-| Agent data (seed, store, datasets, routes) | `agent/erp_seed.py`, `agent/erp_store.py`, `agent/erp_datasets.py`, `agent/erp_api.py` |
+| Agent: FastAPI + LangGraph on `:8123` | `agent/main.py`, `agent/agent.py` (`pharma_shortage_agent`) |
+| Agent data (store, routes under `/api/shortages`) | `agent/shortage_store.py` (`ShortageStore`, `get_store()`), `agent/shortage_api.py` |
 | Prompts, tools, subagents, models, guards | `agent/prompts.py`, `tools.py`, `frontend_tools.py`, `isolated_subagents.py`, `models.py`, `figure_guard*.py`, `origin_guard.py` |
 | Figure guard, web mirror + shared cases | `src/lib/figure-guard.ts`, `agent/tests/data/figure_cases.json` |
-| Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs` |
-| Postgres archive (not wired; slated for deletion) | `templates/postgres/` |
+| Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/scenarios/stub.smoke.js` |
 | Spec & plans (gitignored, cite nothing from it) | `SETUP/` |
 
 ## Setup & commands
@@ -41,7 +39,7 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11, uv >= 0.11 (Python 3.12). No 
 
 ## Repo rules
 
-- **No displayed figure or identifier comes from the model.** The store (today `ErpStore`, `agent/erp_store.py`) is the single source of data; the model picks identifiers, code fills in numbers. Enforced agent-side by `figure_guard` — see `agent/AGENTS.md`.
+- **No displayed figure or identifier comes from the model.** The store (`ShortageStore`, `agent/shortage_store.py`) is the single source of data; the model picks identifiers, code fills in numbers. Enforced agent-side by `figure_guard` — see `agent/AGENTS.md`.
 - **No spec or plan identifier** ("ticket", task numbers, step labels) in code, names, comments or printed messages.
 - **Dated model ids** (`ministral-14b-2512`), never `-latest`. `MISTRAL_API_KEY` is never printed, logged or committed.
 - **Strict dependency policy, both sides.** pnpm (`pnpm-workspace.yaml`): 7-day `minimumReleaseAge` strict, `trustPolicy: no-downgrade`, `blockExoticSubdeps`, `strictDepBuilds`, `audit.level: high`. uv (`agent/pyproject.toml`): `exclude-newer = "7 days"`, `no-build`, `malware-check`. A dependency that hits a rule gets an **exact, commented** exception (`trustPolicyExclude`, `allowBuilds`), never a loosened rule.

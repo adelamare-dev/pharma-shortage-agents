@@ -1,9 +1,11 @@
-"""Thread-isolated subagent tools for the Finance ERP orchestrator.
+"""Thread-isolated subagent runner for the orchestrator's tools.
 
-Each tool runs an internal Deep Agent inside a ThreadPoolExecutor, which
-breaks LangChain callback propagation at the OS thread boundary. This
-prevents subagent events from leaking to the parent's astream_events()
-stream (and ultimately the frontend chat).
+A subagent tool calls `_run_subagent`, which runs an internal Deep Agent inside
+a ThreadPoolExecutor and so breaks LangChain callback propagation at the OS
+thread boundary. This prevents subagent events from leaking to the parent's
+astream_events() stream (and ultimately the frontend chat). The tools built on
+it are `async`, use `response_format="content_and_artifact"` and return the
+sources `_run_subagent` gives back as the artifact.
 
 The tool calls the subagent makes are reported on purpose, as one custom
 event each (`subagent_step`) dispatched from the parent's event loop, so the
@@ -19,16 +21,13 @@ import asyncio
 import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from typing import Annotated, Any, Callable
+from typing import Any, Callable
 
 from langchain_core.callbacks.manager import adispatch_custom_event
 from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
-from langchain_core.tools import InjectedToolCallId, tool
 
 from models import SUBAGENT_RECURSION_LIMIT, subagent_chat_model
-from prompts import RESEARCH_AGENT_PROMPT, PROJECTIONS_AGENT_PROMPT
-from tools import research_tools, projections_tools
 
 # Name of the custom event carrying one subagent tool call.
 SUBAGENT_STEP_EVENT = "subagent_step"
@@ -154,48 +153,3 @@ async def _run_subagent(
             if isinstance(outcome, BaseException):
                 logger.warning("subagent_step event failed: %r", outcome)
     return result
-
-
-@tool(response_format="content_and_artifact")
-async def do_research(
-    query: str,
-    config: RunnableConfig,
-    tool_call_id: Annotated[str, InjectedToolCallId],
-) -> tuple[str, dict]:
-    """Research the ERP database — invoices, accounts, transactions, inventory,
-    employees, financial reports, cash flow analysis, and revenue forecasts.
-
-    Use this tool for any question about current or historical company data.
-
-    Args:
-        query: The research question or data request.
-    """
-    print(f"[TOOL] do_research: query='{query}' (thread-isolated)")
-    result, sources = await _run_subagent(
-        query, RESEARCH_AGENT_PROMPT, research_tools, config, tool_call_id
-    )
-    print(f"[TOOL] do_research: completed ({len(result)} chars)")
-    return result, {"sources": sources}
-
-
-@tool(response_format="content_and_artifact")
-async def do_projections(
-    query: str,
-    config: RunnableConfig,
-    tool_call_id: Annotated[str, InjectedToolCallId],
-) -> tuple[str, dict]:
-    """Compute financial projections — revenue forecasts, cash flow projections,
-    scenario analysis, and trend analysis from historical data.
-
-    Use this tool for forward-looking questions about future quarters,
-    scenario comparisons, or trend analysis.
-
-    Args:
-        query: The projection or forecast request.
-    """
-    print(f"[TOOL] do_projections: query='{query}' (thread-isolated)")
-    result, sources = await _run_subagent(
-        query, PROJECTIONS_AGENT_PROMPT, projections_tools, config, tool_call_id
-    )
-    print(f"[TOOL] do_projections: completed ({len(result)} chars)")
-    return result, {"sources": sources}

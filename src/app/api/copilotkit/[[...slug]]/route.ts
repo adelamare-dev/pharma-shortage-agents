@@ -8,10 +8,10 @@ import { refuseForeignRequest } from "@/lib/request-guard";
 
 const runtime = new CopilotRuntime({
   agents: {
-    finance_erp_agent: new HttpAgent({
+    pharma_shortage_agent: new HttpAgent({
       url:
         process.env.REMOTE_ACTION_URL ||
-        "http://127.0.0.1:8123/copilotkit/agents/finance_erp_agent",
+        "http://127.0.0.1:8123/copilotkit/agents/pharma_shortage_agent",
     }),
   },
 });

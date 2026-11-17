@@ -4,7 +4,7 @@ const AGENT = "http://127.0.0.1:8123";
 const FOREIGN = "http://evil.example";
 
 test("offline.request-guard the runtime route refuses a text/plain POST", async ({ request }) => {
-  const response = await request.post("/api/copilotkit/agent/finance_erp_agent/run", {
+  const response = await request.post("/api/copilotkit/agent/pharma_shortage_agent/run", {
     headers: { "content-type": "text/plain" },
     data: "{}",
   });
@@ -12,18 +12,17 @@ test("offline.request-guard the runtime route refuses a text/plain POST", async 
 });
 
 test("offline.request-guard the runtime route refuses a foreign Origin", async ({ request }) => {
-  const response = await request.post("/api/copilotkit/agent/finance_erp_agent/run", {
+  const response = await request.post("/api/copilotkit/agent/pharma_shortage_agent/run", {
     headers: { "content-type": "application/json", origin: FOREIGN },
     data: "{}",
   });
   expect(response.status()).toBe(403);
 });
 
-// The stack runs on seed data, so a snapshot comparison could not tell a refused
-// reset from an applied one; agent/tests/test_origin_guard.py proves the store
-// is untouched after a payment.
+// The store is empty, so a comparison of its contents could not tell a refused
+// reset from an applied one; agent/tests/test_origin_guard.py counts the resets.
 test("offline.request-guard the agent refuses a foreign-origin reset", async ({ request }) => {
-  const response = await request.post(`${AGENT}/api/erp/reset`, {
+  const response = await request.post(`${AGENT}/api/shortages/reset`, {
     headers: { "content-type": "text/plain", origin: FOREIGN },
   });
   expect(response.status()).toBe(403);

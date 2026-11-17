@@ -8,28 +8,12 @@ import {
 import { useEffect } from "react";
 import { z } from "zod";
 import { setApprovalPending } from "@/lib/approval-pending";
-import {
-  BillApprovalCard,
-  type BillRow,
-} from "@/components/chat/bill-approval-card";
 import { ApprovalReceipt } from "@/components/chat/approval-receipt";
-import { InventoryReorderCard } from "@/components/chat/inventory-reorder-card";
+import { Button } from "@/components/ui/button";
+import { approvalCardText } from "@/content/ui-text";
 
 type ApprovalArgs = {
-  type: "supplier_payment" | "inventory_reorder";
-  bills?: BillRow[];
-  billIds?: string[];
-  totalAmount?: number;
   action?: string;
-  items?: Array<{
-    sku: string;
-    name: string;
-    currentQty: number;
-    reorderQty: number;
-    unitCost: number;
-  }>;
-  estimatedTotal?: number;
-  supplier?: string;
 };
 
 type InterruptValue = {
@@ -65,6 +49,36 @@ function PendingMarker() {
   return null;
 }
 
+function ApprovalCard({
+  action,
+  respond,
+}: {
+  action: string;
+  respond: (result: unknown) => void;
+}) {
+  return (
+    <div
+      data-testid="approval-card"
+      className="my-2 rounded-2xl border border-border bg-card p-4 text-sm text-foreground"
+    >
+      <p className="font-medium">{approvalCardText.title}</p>
+      <p className="mt-1 text-muted-foreground">{action}</p>
+      <div className="mt-3 flex gap-2">
+        <Button size="sm" onClick={() => respond({ approved: true })}>
+          {approvalCardText.approve}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => respond({ approved: false })}
+        >
+          {approvalCardText.reject}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function useRequestApproval() {
   // The approval card itself comes from useInterrupt below: the agent's
   // `copilotkit_interrupt(action="request_approval", ...)` pauses the run. Once
@@ -85,7 +99,7 @@ export function useRequestApproval() {
   );
 
   useInterrupt({
-    agentId: "finance_erp_agent",
+    agentId: "pharma_shortage_agent",
     enabled: (event) => {
       const value = parseInterruptValue(event.value);
       return (
@@ -98,39 +112,15 @@ export function useRequestApproval() {
       // The interrupt API requires an element; an empty fragment renders nothing.
       if (!args) return <></>;
 
-      const respond = async (result: unknown) => {
+      const respond = (result: unknown) => {
         setApprovalPending(false);
         resolve(result);
       };
 
-      if (args.type === "inventory_reorder") {
-        return (
-          <>
-            <PendingMarker />
-            <InventoryReorderCard
-              status={ToolCallStatus.Executing}
-              args={{
-                items: args.items ?? [],
-                estimatedTotal: args.estimatedTotal ?? 0,
-                supplier: args.supplier,
-              }}
-              respond={respond}
-              result={undefined}
-            />
-          </>
-        );
-      }
-
       return (
         <>
           <PendingMarker />
-          <BillApprovalCard
-            bills={args.bills ?? []}
-            billIds={args.billIds ?? []}
-            totalAmount={args.totalAmount ?? 0}
-            action={args.action ?? "Pay supplier bills"}
-            respond={respond}
-          />
+          <ApprovalCard action={args.action ?? ""} respond={respond} />
         </>
       );
     },

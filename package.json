@@ -1,8 +1,8 @@
 {
-  "name": "deep-agents-finance-erp",
-  "version": "0.5.2",
+  "name": "pharma-shortage-agents",
+  "version": "0.1.0",
   "private": true,
-  "description": "Deep Agents Finance ERP (Showcase) - Multi-agent orchestration",
+  "description": "Drug shortage detection and action planning with Deep Agents. Demo, not for clinical use.",
   "author": {
     "name": "Antoine Delamare",
     "email": "antoine@blockchain-cie.com",
@@ -39,7 +39,6 @@
     "radix-ui": "^1.4.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "recharts": "^2.15.3",
     "tailwind-merge": "^3.5.0",
     "tw-animate-css": "^1.4.0",
     "zod": "^4.6.7"

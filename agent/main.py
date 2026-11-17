@@ -1,4 +1,4 @@
-"""Finance ERP Agent — FastAPI + CopilotKit AG-UI entry point."""
+"""Pharma Shortage Agent — FastAPI + CopilotKit AG-UI entry point."""
 
 import os
 
@@ -30,16 +30,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from agent import build_agent
-from erp_api import router as erp_router
-from frontend_tools import ui_tools, hitl_tools
-from isolated_subagents import do_research, do_projections
+from frontend_tools import hitl_tools
 from models import ORCHESTRATOR_RECURSION_LIMIT
 from origin_guard import OriginGuardMiddleware
-from reference_fallback import build_reference_dashboard_tool
+from shortage_api import router as shortage_router
 
-app = FastAPI(title="Finance ERP Agent")
+app = FastAPI(title="Pharma Shortage Agent")
 
-# The browser reads the ERP routes directly; only the web app's origin may.
+# The browser reads the shortage routes directly; only the web app's origin may.
 # CORS only hides responses, so the guard also refuses a foreign-origin write.
 ALLOWED_ORIGINS = [os.environ.get("FRONTEND_ORIGIN", "http://localhost:3000")]
 app.add_middleware(OriginGuardMiddleware, allowed_origins=ALLOWED_ORIGINS)
@@ -49,21 +47,15 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
-app.include_router(erp_router)
+app.include_router(shortage_router)
 
 agent_graph = build_agent()
 
 # The orchestrator's text is not streamed: `FigureGuardMiddleware` checks it
 # first, and the checked message reaches the chat in the run's final messages.
 # Tool calls keep streaming so their cards appear early.
-# Emit frontend tools + isolated subagent tools so their status shows in chat.
-# The `task` tool is excluded from the graph: subagents run as the isolated
-# `do_research` and `do_projections` tools instead.
-_emit_tool_names = (
-    [t.name for t in ui_tools]
-    + [t.name for t in hitl_tools]
-    + [do_research.name, do_projections.name, build_reference_dashboard_tool.name]
-)
+# Emit the human-in-the-loop tools so their status shows in chat.
+_emit_tool_names = [t.name for t in hitl_tools]
 agui_config = copilotkit_customize_config(
     emit_tool_calls=_emit_tool_names,
     emit_messages=False,
@@ -73,16 +65,16 @@ agui_config["recursion_limit"] = ORCHESTRATOR_RECURSION_LIMIT
 add_langgraph_fastapi_endpoint(
     app=app,
     agent=LangGraphAGUIAgent(
-        name="finance_erp_agent",
+        name="pharma_shortage_agent",
         description=(
-            "A finance ERP assistant that can analyze invoices, review accounts, "
-            "check inventory levels, manage HR data, generate financial reports, "
-            "and provide actionable business insights."
+            "A drug shortage assistant for hospital pharmacies: it reads the "
+            "shortage signals and helps the pharmacist plan an action. Demo, "
+            "not for clinical use."
         ),
         graph=agent_graph,
         config=agui_config,
     ),
-    path="/copilotkit/agents/finance_erp_agent",
+    path="/copilotkit/agents/pharma_shortage_agent",
 )
 
 
