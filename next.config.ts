@@ -4,6 +4,10 @@ import type { NextConfig } from "next";
 // here rather than in an env file that a fresh clone would not have.
 process.env.COPILOTKIT_TELEMETRY_DISABLED ??= "true";
 
-const nextConfig: NextConfig = {};
+// AGENTS.md carries its own pointer to the bundled Next.js docs, so `next dev`
+// must not manage a block in that file.
+const nextConfig: NextConfig = {
+  agentRules: false,
+};
 
 export default nextConfig;
