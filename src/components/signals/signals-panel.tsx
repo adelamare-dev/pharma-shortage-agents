@@ -56,6 +56,7 @@ function SignalRow({
       data-testid="signal-row"
       data-cis={signal.cis}
       data-priority={signal.priority}
+      data-demo-case={signal.demoCase ? "true" : undefined}
       className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-background px-4 py-3"
     >
       <div className="min-w-0">
@@ -68,6 +69,7 @@ function SignalRow({
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        {signal.demoCase && <Badge variant="outline">{signalsPanelText.demoCase}</Badge>}
         {signal.synthetic && <Badge variant="outline">{signalsPanelText.synthetic}</Badge>}
         {signal.isMitm && <Badge variant="outline">{signalsPanelText.mitm}</Badge>}
         <Badge className={cn(PRIORITY_STYLES[signal.priority])}>

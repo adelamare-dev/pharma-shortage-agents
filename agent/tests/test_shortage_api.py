@@ -72,6 +72,19 @@ def root(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def write_cases(path: Path, cis_by_scenario: dict[str, str]) -> Path:
+    cases = [{"scenario": s, "cis": c, "synthetic": False, "why": "test"} for s, c in cis_by_scenario.items()]
+    path.write_text(json.dumps({"cases": cases}), encoding="utf-8")
+    return path
+
+
+def case_file(tmp_path: Path, monkeypatch, first: str) -> None:
+    # `first` is the CIS of one scenario; the three others point at unknown CIS.
+    scenarios = ("same_substance", "ght_transfer", "other_strength_or_form", "no_alternative")
+    mapping = dict(zip(scenarios, [first, "9001", "9002", "9003"]))
+    monkeypatch.setenv("CASES_FILE", str(write_cases(tmp_path / "cases.json", mapping)))
+
+
 @pytest.fixture
 def client_for(monkeypatch):
     def build(snapshot_root: Path) -> TestClient:
@@ -128,6 +141,7 @@ def test_signals_include_priority_and_mitm(client):
         "alternatives": 1,
         "priority": "HIGH",
         "synthetic": False,
+        "demoCase": False,
     }
     tension = signals["300"][0]
     assert (tension["isMitm"], tension["alternatives"], tension["priority"]) == (False, 0, "LOW")
@@ -201,3 +215,33 @@ def test_store_signals_take_a_date(root):
     store = ShortageStore(root)
     assert store.snapshot.date == date(2026, 11, 17)
     assert store.signals(date(2030, 1, 1)) == []
+
+
+def test_demo_case_outside_window_is_pinned_first(root, client_for, monkeypatch):
+    # CIS 400's only line (01/01/2026) is older than `since`; it is still listed, before the HIGH signal.
+    case_file(root, monkeypatch, "400")
+    signals = client_for(root).get("/api/shortages/signals").json()["signals"]
+    assert signals[0]["cis"] == "400"
+    assert signals[0]["demoCase"] is True
+    assert [s["cis"] for s in signals[1:]] == ["100", "500", "300", "600"]
+    assert all(s["demoCase"] is False for s in signals[1:])
+
+
+def test_demo_case_inside_window_is_flagged_once(root, client_for, monkeypatch):
+    case_file(root, monkeypatch, "100")
+    signals = client_for(root).get("/api/shortages/signals").json()["signals"]
+    assert [s["cis"] for s in signals].count("100") == 1
+    assert signals[0]["cis"] == "100" and signals[0]["demoCase"] is True
+
+
+def test_demo_case_is_listed_for_a_future_since(root, client_for, monkeypatch):
+    case_file(root, monkeypatch, "400")
+    body = client_for(root).get("/api/shortages/signals", params={"since": "2030-01-01"}).json()
+    assert [(s["cis"], s["demoCase"]) for s in body["signals"]] == [("400", True)]
+
+
+def test_missing_cases_file_pins_nothing(root, client_for, monkeypatch):
+    monkeypatch.setenv("CASES_FILE", str(root / "absent.json"))
+    signals = client_for(root).get("/api/shortages/signals").json()["signals"]
+    assert {s["cis"] for s in signals} == {"100", "300", "500", "600"}
+    assert all(s["demoCase"] is False for s in signals)

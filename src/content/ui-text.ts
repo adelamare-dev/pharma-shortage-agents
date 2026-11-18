@@ -16,6 +16,7 @@ export const signalsPanelText = {
   analyze: "Analyze",
   mitm: "MITM",
   synthetic: "synthetic",
+  demoCase: "demo case",
 } as const;
 
 export const noChangeText = (since: string) => `No change since ${since}.`;

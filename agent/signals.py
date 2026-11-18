@@ -62,6 +62,17 @@ def sort_signals(signals: list[Signal]) -> list[Signal]:
     return signals
 
 
+def signals_for_cis(snapshot: Snapshot, cis: set[str]) -> list[Signal]:
+    """One signal per latest line of the given CIS, whatever its date or status."""
+    return sort_signals(
+        [
+            _signal(row, _KIND_BY_STATUS.get(row.status, "status_change"))
+            for row in latest_dispo(snapshot.dispo).values()
+            if row.cis in cis
+        ]
+    )
+
+
 def signals_since(snapshot: Snapshot, since: date) -> list[Signal]:
     """One signal per (CIS, CIP13) whose latest line started or was updated on or after `since`."""
     out = []

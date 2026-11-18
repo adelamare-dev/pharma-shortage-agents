@@ -25,6 +25,7 @@ export type Signal = {
   alternatives: number;
   priority: Priority;
   synthetic: boolean;
+  demoCase: boolean;
 };
 
 export type SignalsResponse = {

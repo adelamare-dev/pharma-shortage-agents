@@ -15,6 +15,19 @@ async (_page, h) => {
     return { rows: served.signals.length, since: served.since };
   });
 
+  // The four products of data/cases.json (this scenario cannot read files).
+  const DEMO_CASE_CIS = ["65652406", "62308535", "69608841", "60996403"];
+
+  await h.test("the demo cases are always listed with their badge and can be analyzed", async () => {
+    for (const cis of DEMO_CASE_CIS) {
+      const rows = _page.locator(`[data-testid="signal-row"][data-cis="${cis}"][data-demo-case="true"]`);
+      await h.expectVisible(rows);
+      const analyze = rows.getByRole("button", { name: "Analyze" });
+      h.assert((await analyze.count()) >= 1, `CIS ${cis} has an Analyze button`);
+      h.assert((await rows.first().innerText()).includes("demo case"), `CIS ${cis} shows the demo case badge`);
+    }
+  });
+
   await h.test("a row keeps its identifiers and the notice stays in view", async () => {
     const first = h.byId("signal-row").first();
     h.assert(/^\d+$/.test(await first.getAttribute("data-cis")), "the row carries its CIS");
