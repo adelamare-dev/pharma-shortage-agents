@@ -44,8 +44,13 @@ function SignalRow({
   onAnalyze: (cis: string) => void;
   disabled: boolean;
 }) {
-  // Analysis only makes sense while the product is in shortage (1) or tension (2).
-  const actionable = signal.status === 1 || signal.status === 2;
+  // Analysis only makes sense while the product is in shortage (1) or tension (2), and a
+  // removed signal keeps its last status, so it is never actionable.
+  const actionable =
+    (signal.status === 1 || signal.status === 2) && signal.kind !== "removed";
+  // A discontinued product's alternatives count is what makes it HIGH, so it is shown too.
+  const showAlternatives =
+    signal.kind !== "removed" && (signal.status === 1 || signal.status === 2 || signal.status === 3);
   return (
     <li
       data-testid="signal-row"
@@ -68,20 +73,20 @@ function SignalRow({
         <Badge className={cn(PRIORITY_STYLES[signal.priority])}>
           {signal.priority}
         </Badge>
+        {showAlternatives && (
+          <span className="w-24 text-right text-xs text-muted-foreground">
+            {alternativesText(signal.alternatives)}
+          </span>
+        )}
         {actionable && (
-          <>
-            <span className="w-24 text-right text-xs text-muted-foreground">
-              {alternativesText(signal.alternatives)}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={disabled}
-              onClick={() => onAnalyze(signal.cis)}
-            >
-              {signalsPanelText.analyze}
-            </Button>
-          </>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => onAnalyze(signal.cis)}
+          >
+            {signalsPanelText.analyze}
+          </Button>
         )}
       </div>
     </li>
