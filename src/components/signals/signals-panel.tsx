@@ -13,6 +13,7 @@ import {
   alternativesText,
   analyzeMessage,
   noChangeText,
+  pinnedSignalKindLabels,
   presentationText,
   signalCountText,
   signalKindLabels,
@@ -37,10 +38,12 @@ type State =
 
 function SignalRow({
   signal,
+  since,
   onAnalyze,
   disabled,
 }: {
   signal: Signal;
+  since: string;
   onAnalyze: (cis: string) => void;
   disabled: boolean;
 }) {
@@ -51,6 +54,7 @@ function SignalRow({
   // A discontinued product's alternatives count is what makes it HIGH, so it is shown too.
   const showAlternatives =
     signal.kind !== "removed" && (signal.status === 1 || signal.status === 2 || signal.status === 3);
+  const kindLabels = signal.updated < since ? pinnedSignalKindLabels : signalKindLabels;
   return (
     <li
       data-testid="signal-row"
@@ -64,7 +68,7 @@ function SignalRow({
           {signal.name ?? unknownSpecialtyText(signal.cis)}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          {signal.updated} · {signalKindLabels[signal.kind]} ·{" "}
+          {signal.updated} · {kindLabels[signal.kind]} ·{" "}
           {presentationText(signal.cip13)} · {signal.label}
         </p>
       </div>
@@ -152,7 +156,10 @@ export function SignalsPanel() {
               {signalWindowText(state.data.since, state.data.snapshotDate)}
             </span>
             <span data-testid="signals-count">
-              {signalCountText(state.data.signals.length)}
+              {signalCountText(
+                state.data.signals.filter((s) => !s.demoCase).length,
+                state.data.signals.filter((s) => s.demoCase).length,
+              )}
             </span>
           </div>
           {state.data.signals.length === 0 ? (
@@ -165,6 +172,7 @@ export function SignalsPanel() {
                 <SignalRow
                   key={`${index}-${signal.cis}-${signal.cip13 ?? "all"}-${signal.kind}`}
                   signal={signal}
+                  since={state.data.since}
                   onAnalyze={analyze}
                   disabled={agent.isRunning}
                 />

@@ -6,6 +6,14 @@ An orchestration of AI agents for hospital pharmacies: it detects a drug shortag
 
 **Stack:** Next.js 16 (frontend) + FastAPI / LangGraph (agent, owns the data) + CopilotKit (AI layer) + Mistral models. No database is required.
 
+## Demo cases
+
+Four products are fixed in `data/cases.json` and pinned at the top of the Signals screen with a `demo case` badge, whatever the date window is. The BDPM to Ph. Eur. mapping that ties each substance to its monograph is in `data/mapping/bdpm_to_ph_eur.csv`. To check the cases against the committed snapshot, run from `agent/`:
+
+```bash
+uv run python scripts/validate_cases.py
+```
+
 ## Prerequisites
 
 - [Node.js](https://nodejs.org/) 20.9+ (`.nvmrc` pins 24) and [pnpm](https://pnpm.io/) 11

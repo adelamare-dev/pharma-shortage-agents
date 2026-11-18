@@ -78,4 +78,5 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), u
 ## This is NOT the Next.js you know
 
 This version has breaking changes versus training data: read the relevant guide in `node_modules/next/dist/docs/` before writing Next code, and heed deprecation notices.
+
 `agentRules: false` in `next.config.ts` keeps `next dev` from managing this file.

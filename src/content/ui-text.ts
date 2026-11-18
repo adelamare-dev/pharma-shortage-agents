@@ -24,8 +24,13 @@ export const noChangeText = (since: string) => `No change since ${since}.`;
 export const signalWindowText = (since: string, snapshotDate: string) =>
   `BDPM ${since} → ${snapshotDate}`;
 
-export const signalCountText = (count: number) =>
-  `${count} ${count === 1 ? "signal" : "signals"}`;
+// Window signals and pinned demo cases are counted apart: the pinned rows can fall
+// outside the date window shown next to the count.
+export const signalCountText = (windowCount: number, demoCaseCount: number) => {
+  const signals = `${windowCount} ${windowCount === 1 ? "signal" : "signals"}`;
+  if (demoCaseCount === 0) return signals;
+  return `${signals} · ${demoCaseCount} ${demoCaseCount === 1 ? "demo case" : "demo cases"}`;
+};
 
 export const alternativesText = (count: number) =>
   `${count} ${count === 1 ? "alternative" : "alternatives"}`;
@@ -46,6 +51,13 @@ export const signalKindLabels = {
   back_in_stock: "Back in stock",
   status_change: "Status change",
   removed: "No longer listed",
+} as const;
+
+// A pinned demo case older than the window was not a change in it: plain status wording.
+export const pinnedSignalKindLabels = {
+  ...signalKindLabels,
+  new_shortage: "Shortage",
+  new_tension: "Tension",
 } as const;
 
 export const sourceFooterText = (sourceUpdated: string | null) =>

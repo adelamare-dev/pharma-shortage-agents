@@ -15,17 +15,20 @@ async (_page, h) => {
     return { rows: served.signals.length, since: served.since };
   });
 
-  // The four products of data/cases.json (this scenario cannot read files).
-  const DEMO_CASE_CIS = ["65652406", "62308535", "69608841", "60996403"];
-
-  await h.test("the demo cases are always listed with their badge and can be analyzed", async () => {
-    for (const cis of DEMO_CASE_CIS) {
-      const rows = _page.locator(`[data-testid="signal-row"][data-cis="${cis}"][data-demo-case="true"]`);
-      await h.expectVisible(rows);
-      const analyze = rows.getByRole("button", { name: "Analyze" });
-      h.assert((await analyze.count()) >= 1, `CIS ${cis} has an Analyze button`);
-      h.assert((await rows.first().innerText()).includes("demo case"), `CIS ${cis} shows the demo case badge`);
+  await h.test("the demo cases are pinned first with their badge and can be analyzed", async () => {
+    const served = await h.signals();
+    const pinned = served.signals.filter((s) => s.demoCase).map((s) => s.cis);
+    h.assertEqual(pinned.length, 4, "demo cases served");
+    const top = h.byId("signal-row");
+    const onScreen = [];
+    for (let i = 0; i < 4; i++) {
+      const row = top.nth(i);
+      h.assertEqual(await row.getAttribute("data-demo-case"), "true", `row ${i} is a demo case`);
+      onScreen.push(await row.getAttribute("data-cis"));
+      h.assert((await row.getByRole("button", { name: "Analyze" }).count()) >= 1, `row ${i} has an Analyze button`);
+      h.assert((await row.innerText()).includes("demo case"), `row ${i} shows the demo case badge`);
     }
+    h.assertEqual(JSON.stringify(onScreen), JSON.stringify(pinned), "the first four rows are the demo cases");
   });
 
   await h.test("a row keeps its identifiers and the notice stays in view", async () => {
