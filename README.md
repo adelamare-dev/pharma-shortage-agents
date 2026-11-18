@@ -2,7 +2,7 @@
 
 An orchestration of AI agents for hospital pharmacies: it detects a drug shortage, prioritizes it in code, and lets a supervisor and sub-agents plan an action the pharmacist approves. The model never invents a figure or an alternative. **Demo, not for clinical use.**
 
-**Status.** Version 0.2.0. The app starts on a Signals screen listing the prioritised shortage signals of the latest BDPM snapshot (`GET /api/shortages/signals` on the agent), with a source notice; the agent answers in the chat but has no data tool yet. The repo was started from a finance ERP showcase, from which the figure guard, the approval flow, the subagent steps and the e2e harness are kept.
+**Status.** Version 0.3.0. The app starts on a Signals screen listing the prioritised shortage signals of the latest BDPM snapshot (`GET /api/shortages/signals` on the agent), with a source notice; the agent answers in the chat but has no data tool yet. The repo was started from a finance ERP showcase, from which the figure guard, the approval flow, the subagent steps and the e2e harness are kept.
 
 **Stack:** Next.js 16 (frontend) + FastAPI / LangGraph (agent, owns the data) + CopilotKit (AI layer) + Mistral models. No database is required.
 
