@@ -7,7 +7,7 @@
 
 Private demo repo: an orchestration of AI agents that detects a drug shortage from BDPM snapshots, prioritizes it in code, and lets a supervisor plus sub-agents plan an action the pharmacist approves — the LLM never invents a figure or an alternative. Target audience: a pharma-IT recruiter/CTO, shown locally over a video call. Not a product: **Demo, not for clinical use**.
 
-**Current state:** the finance domain of the original skeleton is purged and the app starts on a live Signals screen (`data-testid="signals-panel"`): signals from the real snapshot in `data/snapshots/`, served by `GET /api/shortages/signals` and ordered HIGH, MEDIUM, LOW then newest first, each row showing its CIP13 or `All presentations`, with an alternatives count on every non-removed row of status 1, 2 or 3, and an Analyze button on non-removed shortage and tension rows only (status 1 or 2) that sends `Analyze the shortage of CIS <cis>.` to the chat, and a source footer. The agent `pharma_shortage_agent` still has no data tool (`tools.build_agent_tools()` is empty). The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
+**Current state:** the finance domain of the original skeleton is purged and the app starts on a live Signals screen (`data-testid="signals-panel"`): signals from the real snapshot in `data/snapshots/`, served by `GET /api/shortages/signals` and ordered HIGH, MEDIUM, LOW then newest first, each row showing its CIP13 or `All presentations`, with an alternatives count on every non-removed row of status 1, 2 or 3, and an Analyze button on non-removed shortage and tension rows only (status 1 or 2) that sends `Analyze the shortage of CIS <cis>.` to the chat, and a source footer. The four demo cases are fixed in `data/cases.json` and checked by `validate_cases.py`; nothing consumes them yet. The agent `pharma_shortage_agent` still has no data tool (`tools.build_agent_tools()` is empty). The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
 
 ## Tech stack & key paths
 
@@ -21,6 +21,7 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | Signals panel, source footer, API client, types | `src/components/signals/signals-panel.tsx`, `src/components/layout/source-footer.tsx`, `src/lib/shortage-api.ts`, `src/types/shortage.ts` |
 | BDPM readers, dated snapshot loader | `agent/bdpm.py` (`load_dispo`, `load_compo`, ...), `agent/snapshot.py` (`load_snapshot`, `latest_snapshot_dirs`) |
 | Signals, same-substance alternatives, priority (pure code) | `agent/signals.py` (`signals_since`, `diff`, `latest_dispo`), `agent/alternatives.py` (`find_alternatives`), `agent/priority.py` (`priority`) |
+| Demo cases (one real CIS per scenario), BDPM to Ph. Eur. mapping | `agent/cases.py` (`load_cases`, `check_case`, `load_cep_monographs`), `data/cases.json`, `data/mapping/bdpm_to_ph_eur.csv` |
 | Snapshot collector, real snapshots (committed) | `agent/scripts/collect_snapshot.py`, `data/snapshots/<YYYY-MM-DD>/` |
 | Prompts, tools, subagents, models, guards | `agent/prompts.py`, `tools.py`, `frontend_tools.py`, `isolated_subagents.py`, `models.py`, `figure_guard*.py`, `origin_guard.py` |
 | Figure guard, web mirror + shared cases | `src/lib/figure-guard.ts`, `agent/tests/data/figure_cases.json` |
@@ -40,6 +41,7 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), u
 - `sfw pnpm e2e:live` — `live` project (`e2e/scenarios/live.smoke.js`, one real model call) against a running `sfw pnpm demo` with a real key; the agent log then shows a `model_usage` line.
 - Mistral access: the API needs billing activation (pay-as-you-go); free mode only covers Vibe and Studio. Monthly spending cap: 2 USD, set in the console on 2026-11-17; reaching it suspends API access until next month. Per-model rate limits are not published: read them on the console's Limits page. A live check on 2026-11-17 got an answer from `ministral-14b-2512`.
 - `sfw pnpm exec playwright install chromium` — once.
+- Demo cases (from `agent/`): `uv run python scripts/case_candidates.py` lists real candidate CIS per scenario; `uv run python scripts/validate_cases.py` checks `data/cases.json` and the mapping against the latest snapshot (prints `4 cases OK, N monographs found`, exit 0).
 - Collect a BDPM snapshot (from `agent/`): `uv run python scripts/collect_snapshot.py --out ../data/snapshots --source-updated YYYY-MM-DD` (date shown on the BDPM download page).
 - Binaries: `sfw pnpm exec <bin>` — never `npm`/`npx`/`yarn`/`bun`. Python: `uv run`, always from `agent/`.
 
