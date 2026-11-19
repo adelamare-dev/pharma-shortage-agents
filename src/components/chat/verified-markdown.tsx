@@ -1,51 +1,11 @@
 "use client";
 
-import { createContext, useContext } from "react";
 import { CopilotChatAssistantMessage } from "@copilotkit/react-core/v2";
 import { figureCheckText } from "@/content/ui-text";
-import { allowedValues, markUnverified, MARK_RE } from "@/lib/figure-guard";
-import { frozenVerdict } from "@/lib/figure-verdicts";
+import { MARK_RE } from "@/lib/figure-guard";
 import { cn } from "@/lib/utils";
 
-// What an assistant message is judged against: its own turn, that is the tool
-// results between the user message before it and the message itself, and the
-// text of that user message.
-export type FigureTurn = {
-  messageId: string;
-  toolTexts: string[];
-  userText: string;
-};
-
-export const FigureTurnContext = createContext<FigureTurn | null>(null);
-
 const BADGE_HREF = "#unverified-figure";
-
-type MessageLike = { id: string; role: string; content?: unknown };
-
-const textOf = (content: unknown): string => {
-  if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
-  return content
-    .map((part) => (part && typeof part === "object" && "text" in part ? String(part.text) : ""))
-    .join(" ");
-};
-
-/** The turn `message` belongs to, read from the thread's messages. */
-export function turnOf(messages: readonly MessageLike[] | undefined, message: MessageLike): FigureTurn {
-  const list = messages ?? [];
-  const at = list.findIndex((m) => m.id === message.id);
-  const toolTexts: string[] = [];
-  let userText = "";
-  for (let i = at - 1; i >= 0; i--) {
-    const m = list[i];
-    if (m.role === "user") {
-      userText = textOf(m.content);
-      break;
-    }
-    if (m.role === "tool") toolTexts.push(textOf(m.content));
-  }
-  return { messageId: message.id, toolTexts, userText };
-}
 
 function Badge({ children }: { children?: React.ReactNode }) {
   return (
@@ -80,21 +40,16 @@ const components = {
     ),
 };
 
-// Draws a reply as written, with a badge on each figure that no tool of the
-// turn and no word of the user supports. The verdict is given
-// once per message (see `figure-verdicts.ts`).
+// Draws a reply as written, with a badge on each mark the agent put on a figure
+// or identifier it could not verify. The rule lives in the agent; this judges
+// nothing.
 export const VerifiedMarkdown: typeof CopilotChatAssistantMessage.MarkdownRenderer = ({
   content,
   ...props
-}) => {
-  const turn = useContext(FigureTurnContext);
-  const text = content ?? "";
-  // No store figure is shown in the page yet: a figure is backed by a tool of
-  // the turn or by the user's own words.
-  const marked = turn
-    ? frozenVerdict(turn.messageId, text, () =>
-        markUnverified(text, allowedValues(turn.toolTexts, {}, turn.userText)),
-      )
-    : text;
-  return <CopilotChatAssistantMessage.MarkdownRenderer {...props} content={asBadgeLink(marked)} components={components} />;
-};
+}) => (
+  <CopilotChatAssistantMessage.MarkdownRenderer
+    {...props}
+    content={asBadgeLink(content ?? "")}
+    components={components}
+  />
+);

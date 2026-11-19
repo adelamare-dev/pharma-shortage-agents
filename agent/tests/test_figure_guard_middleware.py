@@ -19,11 +19,17 @@ def get_budget() -> str:
     return '{"budget": 1092000}'
 
 
+@tool
+def request_approval(note: str) -> str:
+    """Ask the pharmacist to approve."""
+    return "approved"
+
+
 def run(replies: list[AIMessage], question: str = "What is my budget?", snapshot=SNAPSHOT):
     model = ScriptedReplies(replies=replies)
     agent = create_agent(
         model,
-        tools=[get_budget],
+        tools=[get_budget, request_approval],
         middleware=[FigureGuardMiddleware(snapshot=lambda: snapshot)],
     )
     result = asyncio.run(agent.ainvoke({"messages": [HumanMessage(question)]}))
@@ -206,3 +212,56 @@ def test_the_message_kept_for_the_retry_has_no_tool_call_anywhere():
     assert kept.additional_kwargs["other"] == "kept"
     # The payload built from the retry thread holds no call without a response.
     assert "tool_calls" not in convert(kept)
+
+
+def _approval(note: str, call_id: str = "call1") -> AIMessage:
+    import json
+
+    return AIMessage(
+        "",
+        tool_calls=[{"id": call_id, "name": "request_approval", "args": {"note": note}}],
+        additional_kwargs={
+            "tool_calls": [
+                {
+                    "id": call_id,
+                    "type": "function",
+                    "function": {"name": "request_approval", "arguments": json.dumps({"note": note})},
+                }
+            ]
+        },
+    )
+
+
+def test_note_with_unknown_cis_triggers_one_correction():
+    model, messages = run(
+        [_approval("Switch to CIS 69999999."), _approval("Switch with care.", "call2"), AIMessage("Done.")]
+    )
+    assert len(model.calls) == 3
+    retry_thread = model.calls[1]
+    assert [type(m).__name__ for m in retry_thread] == ["HumanMessage", "AIMessage", "HumanMessage"]
+    assert retry_thread[1].tool_calls == []
+    assert "tool_calls" not in retry_thread[1].additional_kwargs
+    assert "69999999" in retry_thread[2].content
+    assert [m.tool_call_id for m in messages if isinstance(m, ToolMessage)] == ["call2"]
+    assert not any("69999999" in str(m.content) for m in messages)
+
+
+def test_note_marked_after_second_failure_keeps_tool_call():
+    import json
+
+    model, messages = run(
+        [_approval("Switch to CIS 69999999."), _approval("Switch to CIS 69999999."), AIMessage("Done.")]
+    )
+    assert len(model.calls) == 3
+    kept = [m for m in messages if isinstance(m, AIMessage) and m.tool_calls]
+    assert len(kept) == 1
+    assert kept[0].tool_calls[0]["name"] == "request_approval"
+    assert kept[0].tool_calls[0]["args"]["note"] == "Switch to CIS ⟦unverified:69999999⟧."
+    streamed = json.loads(kept[0].additional_kwargs["tool_calls"][0]["function"]["arguments"])
+    assert streamed == kept[0].tool_calls[0]["args"]
+    assert any(isinstance(m, ToolMessage) for m in messages)
+
+
+def test_note_with_a_cis_the_user_typed_passes():
+    model, _ = run([_approval("Switch to CIS 60234100."), AIMessage("Done.")], question="Look at CIS 60234100")
+    assert len(model.calls) == 2

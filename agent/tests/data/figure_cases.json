@@ -62,5 +62,10 @@
   {"name": "the word percentage is not a figure", "text": "Take a percentage of revenue, 12 percentage points.", "tools": ["{\"n\": 1}"], "userText": "", "expectUnverified": []},
   {"name": "comma groups of a source number admit nothing", "text": "Growth is 50%.", "tools": ["{\"revenue\": \"$1,050,000\"}"], "userText": "", "expectUnverified": ["50%"]},
   {"name": "a number with a thousands separator keeps its whole value", "text": "Revenue is $1,050,000.", "tools": ["Revenue was $1,050,000."], "userText": "", "expectUnverified": []},
-  {"name": "a count is not read from a comma group", "text": "There are 123 invoices.", "tools": ["{\"n\": \"5,123\"}"], "userText": "", "expectUnverified": ["123 invoices"]}
+  {"name": "a count is not read from a comma group", "text": "There are 123 invoices.", "tools": ["{\"n\": \"5,123\"}"], "userText": "", "expectUnverified": ["123 invoices"]},
+  {"name": "a CIS present in a tool text is admitted", "text": "The shortage of CIS 60234100 is confirmed.", "tools": ["{\"cis\": \"60234100\", \"status\": 1}"], "userText": "", "expectUnverified": []},
+  {"name": "a CIS absent from every text is refused", "text": "The shortage of CIS 69999999 is confirmed.", "tools": ["{\"cis\": \"60234100\", \"status\": 1}"], "userText": "", "expectUnverified": ["69999999"]},
+  {"name": "a CIP13 typed by the user is admitted", "text": "Presentation 3400930000001 is affected.", "tools": [], "userText": "Look at 3400930000001", "expectUnverified": []},
+  {"name": "a CIP13 absent from every text is refused", "text": "Presentation 3400930000002 is affected.", "tools": ["{\"cip13\": \"3400930000001\"}"], "userText": "", "expectUnverified": ["3400930000002"]},
+  {"name": "an identifier is never judged as a count", "text": "CIS 60234100 has 3 items.", "tools": ["{\"cis\": \"60234100\", \"n\": 3}"], "userText": "", "expectUnverified": []}
 ]

@@ -97,7 +97,7 @@ Drug availability data comes from the French public medicines database (BDPM, AN
 
 ## Known limits
 
-- **Model variance.** The model can phrase an answer differently between runs; the figure guard retries once a reply that cites an unmatched figure, then badges the figure "unverified".
+- **Model variance.** The model can phrase an answer differently between runs; the figure guard retries once a reply that cites an unmatched figure, then badges the figure or identifier "unverified".
 - **Windows only** for the stub stack launcher; validated at 1280x720, no mobile layout.
 
 ## When something fails

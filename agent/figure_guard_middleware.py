@@ -1,8 +1,11 @@
-"""Middleware that checks every figure of the orchestrator's text.
+"""Middleware that checks every figure and identifier the orchestrator writes.
 
-It runs after each model call. A text whose figures no tool result, store
-number or user number backs gets one retry with a correction message; a text
-that still fails keeps its words, with the unbacked figures marked. The
+It runs after each model call, on the message text and on the `note` argument
+of any `request_approval` call. A text or note whose figures no tool result,
+store number or user number backs, or whose CIS/CIP13 codes appear in no tool
+result nor user message, gets one retry with a correction message; one that
+still fails keeps its words, with the unbacked figures marked (a note keeps its
+tool call). The
 retry runs on the thread `... tool, ai(wrong), user(correction)`, which keeps
 the roles in an order the provider accepts (the wrong message loses its tool
 calls, so none is left unanswered). Once the retry has been judged, whether it
@@ -16,6 +19,7 @@ the run, while tool calls still stream.
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Callable
 from typing import Any
@@ -30,6 +34,8 @@ from langchain_core.messages import (
 )
 
 from figure_guard import (
+    Figure,
+    allowed_identifiers,
     allowed_values,
     correction_with_hints,
     mark,
@@ -38,6 +44,7 @@ from figure_guard import (
 )
 
 CORRECTION_ID_PREFIX = "figure-guard-correction-"
+APPROVAL_TOOL = "request_approval"
 
 
 def _text_of(content: Any) -> str:
@@ -93,6 +100,35 @@ def _without_tool_calls(ai: AIMessage) -> AIMessage:
     )
 
 
+def _marked_notes(ai: AIMessage, notes: dict[int, list[Figure]]) -> AIMessage:
+    """Copy of a message whose approval notes carry the unverified marks.
+
+    The streamed copy in `additional_kwargs` is rewritten too, so both agree.
+    """
+    calls = [
+        {**call, "args": {**call["args"], "note": mark(call["args"]["note"], notes[i])}}
+        if i in notes
+        else call
+        for i, call in enumerate(ai.tool_calls)
+    ]
+    marked_by_id = {call["id"]: call["args"]["note"] for i, call in enumerate(calls) if i in notes}
+    extra = dict(ai.additional_kwargs)
+    streamed = []
+    for item in extra.get("tool_calls", []):
+        fn = item.get("function", {})
+        if item.get("id") in marked_by_id and fn.get("name") == APPROVAL_TOOL:
+            try:
+                args = json.loads(fn.get("arguments") or "{}")
+            except ValueError:
+                args = {}
+            args["note"] = marked_by_id[item["id"]]
+            item = {**item, "function": {**fn, "arguments": json.dumps(args)}}
+        streamed.append(item)
+    if "tool_calls" in extra:
+        extra["tool_calls"] = streamed
+    return ai.model_copy(update={"tool_calls": calls, "additional_kwargs": extra})
+
+
 def _default_snapshot() -> dict:
     """No store figure is admitted yet: the guard accepts only tool texts and the user message."""
     return {}
@@ -131,7 +167,12 @@ class FigureGuardMiddleware(AgentMiddleware):
         cleanup = [RemoveMessage(id=m.id) for m in (*discarded, *corrections) if m.id]
 
         text = _text_of(ai.content)
-        if not text.strip():
+        note_calls = {
+            i: call["args"]["note"]
+            for i, call in enumerate(ai.tool_calls)
+            if call["name"] == APPROVAL_TOOL and isinstance(call["args"].get("note"), str)
+        }
+        if not text.strip() and not note_calls:
             return {"messages": cleanup} if cleanup else None
 
         tool_texts = [
@@ -139,14 +180,21 @@ class FigureGuardMiddleware(AgentMiddleware):
         ]
         user_text = _text_of(messages[start].content) if messages else ""
         allowed = allowed_values(tool_texts, self._snapshot(), user_text)
-        bad = unverified(text, allowed)
+        identifiers = allowed_identifiers(tool_texts, user_text)
+        bad = unverified(text, allowed, identifiers)
+        bad_notes = {
+            i: figs
+            for i, note in note_calls.items()
+            if (figs := unverified(note, allowed, identifiers))
+        }
 
-        if not bad:
+        if not bad and not bad_notes:
             return {"messages": cleanup} if cleanup else None
 
         if not corrections and ai.id:
-            raws = ", ".join(dict.fromkeys(fig.raw for fig in bad))
-            correction = correction_with_hints(raws, rounding_hints(bad, tool_texts))
+            every = [*bad, *(fig for figs in bad_notes.values() for fig in figs)]
+            raws = ", ".join(dict.fromkeys(fig.raw for fig in every))
+            correction = correction_with_hints(raws, rounding_hints(every, tool_texts))
             return {
                 "messages": [
                     _without_tool_calls(ai),
@@ -158,7 +206,11 @@ class FigureGuardMiddleware(AgentMiddleware):
                 "jump_to": "model",
             }
 
-        marked = ai.model_copy(update={"content": _marked_content(ai.content, bad)})
+        marked = ai
+        if bad:
+            marked = marked.model_copy(update={"content": _marked_content(ai.content, bad)})
+        if bad_notes:
+            marked = _marked_notes(marked, bad_notes)
         return {"messages": [marked, *cleanup]}
 
     @hook_config(can_jump_to=["model"])

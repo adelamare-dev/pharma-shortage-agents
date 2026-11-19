@@ -71,7 +71,7 @@ A scenario scripts the model with `h.stubScript([...])`. Each model call takes t
 
 `stub.smoke.js` loads the app, checks the `signals-panel` is shown, scripts one `Ready.` answer, sends a prompt and checks the chat shows it.
 
-Specs whose titles start `offline.` need no model: `specs/figure-guard.unit.spec.ts` runs the TypeScript figure rule on `agent/tests/data/figure_cases.json`, the same cases as pytest; `specs/agent-sync.unit.spec.ts` checks the message `scripts/agent-sync.mjs` prints when the install-time malware check cannot reach api.osv.dev; `specs/request-guard.unit.spec.ts` checks the runtime route's Host, Origin and Content-Type rules and the `-H 127.0.0.1` flags; `specs/request-guard.offline.spec.ts` sends a `text/plain` run (415), a foreign-Origin run (403) and a foreign-Origin agent reset (403) to the running stack.
+Specs whose titles start `offline.` need no model: `specs/agent-sync.unit.spec.ts` checks the message `scripts/agent-sync.mjs` prints when the install-time malware check cannot reach api.osv.dev; `specs/request-guard.unit.spec.ts` checks the runtime route's Host, Origin and Content-Type rules and the `-H 127.0.0.1` flags; `specs/request-guard.offline.spec.ts` sends a `text/plain` run (415), a foreign-Origin run (403) and a foreign-Origin agent reset (403) to the running stack.
 
 ## Helpers
 

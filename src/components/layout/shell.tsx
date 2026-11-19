@@ -14,12 +14,7 @@ import { useEffect } from "react";
 import type React from "react";
 import { ToolCard } from "@/components/chat/tool-card";
 import { RunErrorBanner } from "@/components/chat/run-error-banner";
-import { FigureCheckStatus } from "@/components/chat/figure-check-status";
-import {
-  FigureTurnContext,
-  VerifiedMarkdown,
-  turnOf,
-} from "@/components/chat/verified-markdown";
+import { VerifiedMarkdown } from "@/components/chat/verified-markdown";
 import { cn } from "@/lib/utils";
 import { SUBAGENT_STEP_EVENT, recordSubagentStep } from "@/lib/subagent-steps";
 import { useRequestApproval } from "@/hooks/use-request-approval";
@@ -40,15 +35,13 @@ function HoverToolbarAssistantMessage(
   const isLatest =
     messages !== undefined && messages[messages.length - 1]?.id === message.id;
   return (
-    <FigureTurnContext.Provider value={turnOf(messages, message)}>
-      <CopilotChatAssistantMessage
-        {...props}
-        markdownRenderer={VerifiedMarkdown}
-        toolbarVisible={isLatest}
-        className={cn(className, "group")}
-        toolbar="opacity-0 group-hover:opacity-100 transition-opacity"
-      />
-    </FigureTurnContext.Provider>
+    <CopilotChatAssistantMessage
+      {...props}
+      markdownRenderer={VerifiedMarkdown}
+      toolbarVisible={isLatest}
+      className={cn(className, "group")}
+      toolbar="opacity-0 group-hover:opacity-100 transition-opacity"
+    />
   );
 }
 
@@ -58,7 +51,6 @@ function InputWithRunError(
 ) {
   return (
     <div>
-      <FigureCheckStatus />
       <RunErrorBanner />
       <CopilotChatInput {...props} />
     </div>

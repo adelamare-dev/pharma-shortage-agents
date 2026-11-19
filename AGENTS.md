@@ -24,7 +24,7 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | Demo cases (one real CIS per scenario), BDPM to Ph. Eur. mapping | `agent/cases.py` (`load_cases`, `check_case`, `load_cep_monographs`), `data/cases.json`, `data/mapping/bdpm_to_ph_eur.csv` |
 | Snapshot collector, real snapshots (committed) | `agent/scripts/collect_snapshot.py`, `data/snapshots/<YYYY-MM-DD>/` |
 | Prompts, tools, subagents, models, guards | `agent/prompts.py`, `tools.py`, `frontend_tools.py`, `isolated_subagents.py`, `models.py`, `figure_guard*.py`, `origin_guard.py` |
-| Figure guard, web mirror + shared cases | `src/lib/figure-guard.ts`, `agent/tests/data/figure_cases.json` |
+| Figure guard cases (Python rule only) + web mark pattern | `agent/tests/data/figure_cases.json`, `src/lib/figure-guard.ts` (`MARK_RE`) |
 | Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/scenarios/stub.smoke.js` |
 | Spec & plans (gitignored, cite nothing from it) | `SETUP/` |
 
@@ -47,7 +47,7 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), u
 
 ## Repo rules
 
-- **No displayed figure or identifier comes from the model.** The store (`ShortageStore`, `agent/shortage_store.py`) is the single source of data; the model picks identifiers, code fills in numbers. Enforced agent-side by `figure_guard` — see `agent/AGENTS.md`.
+- **No displayed figure or identifier comes from the model.** The store (`ShortageStore`, `agent/shortage_store.py`) is the single source of data; the model picks identifiers, code fills in numbers. Figures, CIS/CIP13 codes and the approval note are enforced agent-side by `figure_guard` alone; the web only draws its marks — see `agent/AGENTS.md`.
 - **No spec or plan identifier** ("ticket", task numbers, step labels) in code, names, comments or printed messages.
 - **Dated model ids** (`ministral-14b-2512`), never `-latest`. `MISTRAL_API_KEY` is never printed, logged or committed.
 - **Strict dependency policy, both sides.** pnpm (`pnpm-workspace.yaml`): 7-day `minimumReleaseAge` strict, `trustPolicy: no-downgrade`, `blockExoticSubdeps`, `strictDepBuilds`, `audit.level: high`. uv (`agent/pyproject.toml`): `exclude-newer = "7 days"`, `no-build`, `malware-check`. A dependency that hits a rule gets an **exact, commented** exception (`trustPolicyExclude`, `allowBuilds`), never a loosened rule.

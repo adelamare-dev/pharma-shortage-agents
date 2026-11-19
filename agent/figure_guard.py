@@ -1,12 +1,16 @@
-"""Rule that decides whether a figure written in the assistant's text is real.
+"""Rule that decides whether a figure or an identifier written by the assistant is real.
 
 A figure is a dollar amount, a percentage or a count of entities. It is
 admitted when it equals a number the tools returned this turn, a number of the
-store snapshot or a number the user typed, allowing for display rounding. The
-TypeScript twin in `src/lib/figure-guard.ts` applies the same rule to the same
-cases (`tests/data/figure_cases.json`): change both together.
+store snapshot or a number the user typed, allowing for display rounding.
 
-Values are compared in absolute terms: a sign never makes a figure wrong.
+An identifier is a CIS (8 digits) or a CIP13 (13 digits). It is admitted only
+when it appears verbatim, as a whole token, in a tool text of the turn or in the
+user's message; it is never judged as a plain count.
+
+This module is the only place the rule lives; `tests/data/figure_cases.json` is
+its case set. Values are compared in absolute terms: a sign never makes a
+figure wrong.
 """
 
 from __future__ import annotations
@@ -55,12 +59,14 @@ _COUNT_RE = re.compile(
     r"\s+(?:[A-Za-z]+\s+)?" + _ENTITY + r"\b",
     re.IGNORECASE,
 )
+_CIS_RE = re.compile(r"(?<![\w.,])\d{8}\b")
+_CIP13_RE = re.compile(r"(?<![\w.,])\d{13}\b")
 _ANY_NUMBER_RE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
 
 
 class Figure(NamedTuple):
     raw: str
-    kind: Literal["money", "percent", "count"]
+    kind: Literal["money", "percent", "count", "cis", "cip13"]
     value: float
 
 
@@ -85,6 +91,11 @@ def _widen(text: str, start: int, end: int) -> tuple[int, int]:
 def _scan(text: str) -> list[tuple[int, int, Figure]]:
     hidden = _blank_marks(text)
     found: list[tuple[int, int, Figure]] = []
+    id_starts: set[int] = set()
+    for kind, pattern in (("cis", _CIS_RE), ("cip13", _CIP13_RE)):
+        for m in pattern.finditer(hidden):
+            id_starts.add(m.start())
+            found.append((m.start(), m.end(), Figure(m.group(0), kind, float(m.group(0)))))
     for m in _MONEY_RE.finditer(hidden):
         digits = m.group("n1") or m.group("n2")
         suffix = m.group("s1") or m.group("s2")
@@ -94,6 +105,8 @@ def _scan(text: str) -> list[tuple[int, int, Figure]]:
     for m in _PERCENT_RE.finditer(hidden):
         found.append((m.start(), m.end(), Figure(m.group(0), "percent", _to_float(m.group(1)))))
     for m in _COUNT_RE.finditer(hidden):
+        if m.start() in id_starts:
+            continue
         scale = _SCALES[m.group("s").lower()] if m.group("s") else 1
         found.append((m.start(), m.end(), Figure(m.group(0), "count", round(_to_float(m.group("n")) * scale, 6))))
     found.sort(key=lambda item: item[0])
@@ -101,7 +114,7 @@ def _scan(text: str) -> list[tuple[int, int, Figure]]:
 
 
 def extract_figures(text: str) -> list[Figure]:
-    """Dollar amounts, percentages and entity counts of `text`, in reading order."""
+    """Amounts, percentages, entity counts and CIS/CIP13 codes of `text`, in reading order."""
     return [fig for _, _, fig in _scan(text)]
 
 
@@ -132,6 +145,15 @@ def allowed_values(tool_texts: list[str], snapshot: dict, user_text: str) -> set
     for text in (*tool_texts, user_text):
         allowed |= _numbers_in(text or "")
     return {abs(v) for v in allowed}
+
+
+def allowed_identifiers(tool_texts: list[str], user_text: str) -> set[str]:
+    """Every CIS and CIP13 token written in a tool text or in the user's message."""
+    found: set[str] = set()
+    for text in (*tool_texts, user_text):
+        for pattern in (_CIS_RE, _CIP13_RE):
+            found.update(m.group(0) for m in pattern.finditer(text or ""))
+    return found
 
 
 def _same(a: float, b: float) -> bool:
@@ -225,8 +247,10 @@ def correction_with_hints(raws: str, hints: list[tuple[str, float]]) -> str:
     return f"{text} {pairs[0].upper()}{pairs[1:]}."
 
 
-def is_allowed(fig: Figure, allowed: set[float]) -> bool:
-    """Whether `fig` equals an allowed value, allowing for display rounding."""
+def is_allowed(fig: Figure, allowed: set[float], identifiers: set[str] | frozenset[str] = frozenset()) -> bool:
+    """Whether `fig` equals an allowed value (allowing for display rounding) or a known identifier."""
+    if fig.kind in ("cis", "cip13"):
+        return fig.raw in identifiers
     if fig.kind == "money":
         return _money_allowed(fig, allowed)
     if fig.kind == "percent":
@@ -239,9 +263,11 @@ def is_allowed(fig: Figure, allowed: set[float]) -> bool:
     return any(_same(v, fig.value) for v in allowed)
 
 
-def unverified(text: str, allowed: set[float]) -> list[Figure]:
-    """The figures of `text` that no allowed value backs."""
-    return [fig for fig in extract_figures(text) if not is_allowed(fig, allowed)]
+def unverified(
+    text: str, allowed: set[float], identifiers: set[str] | frozenset[str] = frozenset()
+) -> list[Figure]:
+    """The figures and identifiers of `text` that nothing backs."""
+    return [fig for fig in extract_figures(text) if not is_allowed(fig, allowed, identifiers)]
 
 
 def mark(text: str, figs: list[Figure]) -> str:

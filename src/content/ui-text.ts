@@ -76,6 +76,5 @@ export const approvalCardText = {
 } as const;
 
 export const figureCheckText = {
-  checking: "Checking figures…",
   unverified: "unverified",
 } as const;

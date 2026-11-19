@@ -7,6 +7,7 @@ import pytest
 
 from figure_guard import (
     CORRECTION,
+    allowed_identifiers,
     allowed_values,
     extract_figures,
     correction_with_hints,
@@ -23,7 +24,8 @@ CASES = json.loads(
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_shared_cases(case):
     allowed = allowed_values(case["tools"], case.get("snapshot", {}), case["userText"])
-    found = unverified(case["text"], allowed)
+    identifiers = allowed_identifiers(case["tools"], case["userText"])
+    found = unverified(case["text"], allowed, identifiers)
     assert [f.raw for f in found] == case["expectUnverified"]
 
 
