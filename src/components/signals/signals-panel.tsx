@@ -98,13 +98,13 @@ function SignalGroup({
       <Accordion type="multiple" defaultValue={group.hasDemo ? [group.key] : []}>
         <AccordionItem value={group.key}>
           <AccordionTrigger className="rounded-2xl px-4 py-3">
-            <p
-              className="min-w-0 truncate text-sm font-medium text-foreground"
+            <span
+              className="block min-w-0 truncate text-sm font-medium text-foreground"
               title={group.label}
             >
               {group.label}
-            </p>
-            <div className="flex shrink-0 items-center gap-2">
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
               <span className="text-xs text-muted-foreground">
                 {groupCountText(group.signals.length, holders)}
               </span>
@@ -116,7 +116,7 @@ function SignalGroup({
                 aria-hidden
                 className="size-4 text-muted-foreground transition-transform group-data-[state=open]/accordion-trigger:rotate-180"
               />
-            </div>
+            </span>
           </AccordionTrigger>
           <AccordionContent>
             <ul className="space-y-2 px-2 pb-2">

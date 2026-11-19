@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { VerifiedMarkdown } from "@/components/chat/verified-markdown";
 import { planCardText } from "@/content/ui-text";
 
 export type PlanEffect = {
@@ -92,7 +93,7 @@ export function ShortagePlanCard({
                 <span className="font-medium">{effect.label}</span>
                 {effect.detail.note ? (
                   <span className="mt-0.5 block text-muted-foreground">
-                    {effect.detail.note}
+                    <VerifiedMarkdown content={effect.detail.note} />
                   </span>
                 ) : null}
                 {effect.detail.sources?.map((source) => (
