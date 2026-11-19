@@ -75,6 +75,8 @@ A scenario scripts the model with `h.stubScript([...])`. Each model call takes t
 
 `stub.no-alternative.js` analyzes the pinned `no_alternative` case (CIS 60996403): the stub calls `request_approval` with an empty `alternative_cis`; the `plan-card` shows the `plan-escalation` badge and the fixed escalation text, and approval leaves an `approved` receipt and a stored note that starts with that text. `stub.other-molecule.js` sends `Propose another molecule for CIS <cis>.` and the stub names an alternative of another active substance (CIS 61673890 from the committed snapshot) in `alternative_cis`: the receipt is `data-outcome="refused"`, no `plan-card` appears and the notes are unchanged.
 
+`stub.malformed-approval.js` plays the `no_alternative` case and, before `Approve selected`, installs a `page.route` on `**/api/copilotkit**` that rewrites `effectIds` in the resume request (also inside JSON-encoded strings) to an unshown id, a repeated id and a non-string; each case expects `data-outcome="rejected"`, the reason in the receipt text and `h.notes()` unchanged.
+
 `stub.empty-alternatives.js` scripts the supervisor alone: `request_approval` with an empty `alternative_cis` on the `same_substance` case; the `plan-card` shows the code-written sentence listing the store alternatives, among them CIS 66539322, no escalation badge, and after approval `h.notes()` holds `alternativeCis` with it.
 
 `stub.cold-load.js` holds the `/api/copilotkit/info` answer back for 4 s, clicks Analyze on the pinned `same_substance` case as soon as its row shows, and expects the user message and the `plan-card` in the chat (Analyze stays disabled until the runtime has registered the agent).

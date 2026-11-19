@@ -36,6 +36,37 @@ NO_ALTERNATIVE_TEXT = (
 )
 
 
+MALFORMED_MESSAGE = "The answer could not be applied. Nothing was changed."
+MAX_ECHO_CHARS = 40
+
+
+def _echo(value: object) -> str:
+    """A client value as JSON, cut so an odd or huge one cannot flood the receipt."""
+    return json.dumps(value, default=str)[:MAX_ECHO_CHARS]
+
+
+def _answer_problem(approved: object, chosen: object, shown: list[str]) -> str | None:
+    """Why an answer cannot be applied: None when it can, "" when the user rejected."""
+    if approved is False:
+        return ""
+    if approved is not True:
+        return "malformed answer: approved is not a boolean"
+    if not isinstance(chosen, list):
+        return "malformed answer: effectIds is not a list"
+    for effect_id in chosen:
+        if not isinstance(effect_id, str):
+            return f"malformed answer: effect id is not a string: {_echo(effect_id)}"
+    for effect_id in chosen:
+        if effect_id not in shown:
+            return f"malformed answer: unknown effect: {_echo(effect_id)}"
+    for effect_id in chosen:
+        if chosen.count(effect_id) > 1:
+            return f"malformed answer: repeated effect: {_echo(effect_id)}"
+    if not chosen:
+        return "no effect was selected"
+    return None
+
+
 def _receipt(
     outcome: str,
     cis: str,
@@ -121,15 +152,11 @@ def request_approval(
     answer = _decision(response)
     chosen = answer.get("effectIds")
     # Fail closed: an id that was not shown, a repeated id or a missing list rejects the whole answer.
-    valid = (
-        answer.get("approved") is True
-        and isinstance(chosen, list)
-        and bool(chosen)
-        and all(isinstance(i, str) and i in shown for i in chosen)
-        and len(set(chosen)) == len(chosen)
-    )
-    if not valid:
-        return _receipt("rejected", cis, "Rejected by the user. Nothing was changed.", declined=shown)
+    problem = _answer_problem(answer.get("approved"), chosen, shown)
+    if problem is not None:
+        if problem == "":
+            return _receipt("rejected", cis, "Rejected by the user. Nothing was changed.", declined=shown)
+        return _receipt("rejected", cis, MALFORMED_MESSAGE, declined=shown, reason=problem)
 
     key = f"{config.get('configurable', {}).get('thread_id', '')}:{tool_call_id}"
     applied = store.apply_effects(key, cis, chosen, {"note": note, "alternativeCis": alternative_cis})

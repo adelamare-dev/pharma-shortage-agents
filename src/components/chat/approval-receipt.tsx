@@ -30,7 +30,7 @@ export function ApprovalReceipt({ result }: { result: string }) {
   const text = approved
     ? approvalReceiptText.approved(receipt.approved?.length ?? 0)
     : rejected
-      ? approvalReceiptText.rejected
+      ? [approvalReceiptText.rejected, receipt.reason].filter(Boolean).join(" · ")
       : [receipt.reason, receipt.message].filter(Boolean).join(" · ");
   if (!text) return null;
 

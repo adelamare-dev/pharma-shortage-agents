@@ -109,6 +109,47 @@ def test_declined_or_malformed_answer_is_rejected_and_changes_nothing(store, int
     assert store.notes() == []
 
 
+MALFORMED_MESSAGE = "The answer could not be applied. Nothing was changed."
+LONG_ID = "x" * 60
+
+
+@pytest.mark.parametrize(
+    ("answer", "message", "reason"),
+    [
+        ({"approved": False, "effectIds": ["prescriber_note"]}, "Rejected by the user. Nothing was changed.", None),
+        ({"approved": False}, "Rejected by the user. Nothing was changed.", None),
+        ({"effectIds": ["prescriber_note"]}, MALFORMED_MESSAGE, "malformed answer: approved is not a boolean"),
+        ({"approved": "yes", "effectIds": ["prescriber_note"]}, MALFORMED_MESSAGE, "malformed answer: approved is not a boolean"),
+        ("not json", MALFORMED_MESSAGE, "malformed answer: approved is not a boolean"),
+        ({"approved": True}, MALFORMED_MESSAGE, "malformed answer: effectIds is not a list"),
+        ({"approved": True, "effectIds": "prescriber_note"}, MALFORMED_MESSAGE, "malformed answer: effectIds is not a list"),
+        ({"approved": True, "effectIds": [42]}, MALFORMED_MESSAGE, "malformed answer: effect id is not a string: 42"),
+        ({"approved": True, "effectIds": [{"x": 1}]}, MALFORMED_MESSAGE, 'malformed answer: effect id is not a string: {"x": 1}'),
+        ({"approved": True, "effectIds": ["watchlist"]}, MALFORMED_MESSAGE, 'malformed answer: unknown effect: "watchlist"'),
+        (
+            {"approved": True, "effectIds": [LONG_ID]},
+            MALFORMED_MESSAGE,
+            "malformed answer: unknown effect: " + json.dumps(LONG_ID)[:40],
+        ),
+        (
+            {"approved": True, "effectIds": ["prescriber_note", "prescriber_note"]},
+            MALFORMED_MESSAGE,
+            'malformed answer: repeated effect: "prescriber_note"',
+        ),
+        ({"approved": True, "effectIds": []}, MALFORMED_MESSAGE, "no effect was selected"),
+    ],
+)
+def test_rejected_receipt_says_why_unless_the_user_rejected(store, interrupt_spy, answer, message, reason):
+    interrupt_spy.answer = answer
+    receipt = call()
+    assert receipt["outcome"] == "rejected"
+    assert receipt["message"] == message
+    assert receipt.get("reason") == reason
+    assert receipt["approved"] == []
+    assert receipt["declined"] == ["prescriber_note"]
+    assert store.notes() == []
+
+
 def test_replayed_resume_applies_once(store, interrupt_spy):
     first = call()
     again = call()
