@@ -9,6 +9,7 @@ from langchain.agents import create_agent
 from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import InjectedToolCallId, tool
+from pydantic import BaseModel
 
 import isolated_subagents
 from isolated_subagents import MAX_STEP_ARGS_CHARS, SUBAGENT_STEP_EVENT
@@ -178,3 +179,21 @@ def test_the_result_keeps_the_text_and_carries_the_inner_tool_texts(monkeypatch)
     seen = next(m for m in model.calls[1] if m.type == "tool")
     assert message.artifact == {"sources": [seen.content]}
     assert message.artifact["sources"][0]
+
+
+def test_the_structured_answer_tool_is_not_reported_as_a_step(monkeypatch):
+    class Verdict(BaseModel):
+        """A closing answer."""
+
+        text: str
+
+    model = ScriptedToolCaller(
+        script=[("lookup_stock", {}), ("Verdict", {"text": "done"})]
+    )
+    monkeypatch.setattr(isolated_subagents, "subagent_chat_model", lambda: model)
+    reported = []
+    answer, _ = isolated_subagents._stream_subagent(
+        "q", "p", [lookup_stock], reported.append, Verdict
+    )
+    assert json.loads(answer) == {"text": "done"}
+    assert [c["name"] for c in reported] == ["lookup_stock"]

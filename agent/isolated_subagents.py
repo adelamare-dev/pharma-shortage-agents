@@ -99,7 +99,9 @@ def _stream_subagent(
                 continue
             for message in messages:
                 for call in getattr(message, "tool_calls", None) or []:
-                    on_tool_call(call)
+                    # The structured answer is not a lookup: it is no step.
+                    if response_format is None or call["name"] != response_format.__name__:
+                        on_tool_call(call)
     if final_state is None:
         raise RuntimeError("Subagent stream ended without a final state")
     own_tools = {getattr(t, "name", None) or t.__name__ for t in agent_tools}

@@ -10,6 +10,7 @@ checks the alternatives.
 from __future__ import annotations
 
 import json
+import re
 from typing import Annotated
 
 from copilotkit.langgraph import copilotkit_interrupt
@@ -35,6 +36,9 @@ NO_ALTERNATIVE_TEXT = (
     "A therapeutic alternative is a clinical decision: escalate to the prescribing team."
 )
 
+
+# A CIS written in a note: eight digits as a whole token, marks included.
+CIS_TOKEN_RE = re.compile(r"\b\d{8}\b")
 
 MALFORMED_MESSAGE = "The answer could not be applied. Nothing was changed."
 MAX_ECHO_CHARS = 40
@@ -113,7 +117,9 @@ def request_approval(
     if shortage is None:
         return _receipt("refused", cis, "Nothing was changed.", reason=f"unknown shortage: {cis}")
     known = {a["cis"] for a in store.alternatives(cis)}
-    for other in alternative_cis:
+    # A CIS written in the note counts as cited: marks hold it too.
+    cited_in_note = [n for n in CIS_TOKEN_RE.findall(note) if n != cis]
+    for other in [*alternative_cis, *cited_in_note]:
         if other not in known:
             return _receipt(
                 "refused",

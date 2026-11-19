@@ -225,3 +225,27 @@ def test_named_alternatives_are_left_untouched(store, interrupt_spy):
     call(alternative_cis=["200"])
     assert interrupt_spy.calls[0]["args"]["effects"][0]["detail"]["note"] == NOTE
     assert store.notes()[0]["alternativeCis"] == ["200"]
+
+
+def test_unknown_shortage_is_refused_without_interrupt(store, interrupt_spy):
+    receipt = call(cis="999", alternative_cis=[])
+    assert receipt["outcome"] == "refused"
+    assert receipt["reason"] == "unknown shortage: 999"
+    assert interrupt_spy.calls == []
+    assert store.notes() == []
+
+
+def test_a_foreign_cis_in_the_note_is_refused_without_interrupt(store, interrupt_spy):
+    receipt = call(note="Prefer CIS 99999999 instead.")
+    assert receipt["outcome"] == "refused"
+    assert receipt["reason"] == "not a same-substance alternative: 99999999"
+    assert receipt["message"]
+    assert interrupt_spy.calls == []
+    assert store.notes() == []
+
+
+def test_a_foreign_cis_inside_an_unverified_mark_is_refused(store, interrupt_spy):
+    receipt = call(note="Prefer CIS ⟦unverified:99999999⟧ instead.")
+    assert receipt["outcome"] == "refused"
+    assert receipt["reason"] == "not a same-substance alternative: 99999999"
+    assert interrupt_spy.calls == []
