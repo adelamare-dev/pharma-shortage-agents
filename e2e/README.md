@@ -75,6 +75,7 @@ A scenario scripts the model with `h.stubScript([...])`. Each model call takes t
 
 `stub.no-alternative.js` analyzes the pinned `no_alternative` case (CIS 60996403): the stub calls `request_approval` with an empty `alternative_cis`; the `plan-card` shows the `plan-escalation` badge and the fixed escalation text, and approval leaves an `approved` receipt and a stored note that starts with that text. `stub.other-molecule.js` sends `Propose another molecule for CIS <cis>.` and the stub names an alternative of another active substance (CIS 61673890 from the committed snapshot) in `alternative_cis`: the receipt is `data-outcome="refused"`, no `plan-card` appears and the notes are unchanged.
 
+`stub.cold-load.js` holds the `/api/copilotkit/info` answer back for 4 s, clicks Analyze on the pinned `same_substance` case as soon as its row shows, and expects the user message and the `plan-card` in the chat (Analyze stays disabled until the runtime has registered the agent).
 Specs whose titles start `offline.` need no model: `specs/agent-sync.unit.spec.ts` checks the message `scripts/agent-sync.mjs` prints when the install-time malware check cannot reach api.osv.dev; `specs/request-guard.unit.spec.ts` checks the runtime route's Host, Origin and Content-Type rules and the `-H 127.0.0.1` flags; `specs/request-guard.offline.spec.ts` sends a `text/plain` run (415), a foreign-Origin run (403) and a foreign-Origin agent reset (403) to the running stack.
 
 ## Helpers

@@ -101,7 +101,7 @@ function SignalRow({
 
 export function SignalsPanel() {
   const [state, setState] = useState<State>({ phase: "loading" });
-  const { agent } = useAgent({
+  const { agent, isReady } = useAgent({
     agentId: "pharma_shortage_agent",
     updates: [UseAgentUpdate.OnRunStatusChanged],
   });
@@ -125,6 +125,8 @@ export function SignalsPanel() {
   }, []);
 
   // Same path as a welcome suggestion: add the user message, then run the agent.
+  // Until the runtime has registered the agent, `agent` is a provisional instance
+  // the chat does not render, so Analyze stays disabled while `isReady` is false.
   const analyze = (cis: string) => {
     agent.addMessage({
       id: crypto.randomUUID(),
@@ -174,7 +176,7 @@ export function SignalsPanel() {
                   signal={signal}
                   since={state.data.since}
                   onAnalyze={analyze}
-                  disabled={agent.isRunning}
+                  disabled={agent.isRunning || !isReady}
                 />
               ))}
             </ul>
