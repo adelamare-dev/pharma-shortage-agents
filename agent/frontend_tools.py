@@ -105,11 +105,12 @@ def request_approval(
     )
     answer = _decision(response)
     chosen = answer.get("effectIds")
-    # Fail closed: an id that was not shown, or a missing list, rejects the whole answer.
+    # Fail closed: an id that was not shown, a repeated id or a missing list rejects the whole answer.
     valid = (
         answer.get("approved") is True
         and isinstance(chosen, list)
         and bool(chosen)
+        and len(set(chosen)) == len(chosen)
         and all(isinstance(i, str) and i in shown for i in chosen)
     )
     if not valid:
@@ -125,6 +126,3 @@ def request_approval(
         declined=[i for i in shown if i not in applied],
     )
 
-
-# Human-in-the-loop tools: they execute on the backend via copilotkit_interrupt().
-hitl_tools = [request_approval]

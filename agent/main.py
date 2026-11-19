@@ -30,7 +30,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from agent import build_agent
-from frontend_tools import hitl_tools
+from tools import build_agent_tools
 from models import ORCHESTRATOR_RECURSION_LIMIT
 from origin_guard import OriginGuardMiddleware
 from shortage_api import router as shortage_router
@@ -54,8 +54,9 @@ agent_graph = build_agent()
 # The orchestrator's text is not streamed: `FigureGuardMiddleware` checks it
 # first, and the checked message reaches the chat in the run's final messages.
 # Tool calls keep streaming so their cards appear early.
-# Emit the human-in-the-loop tools so their status shows in chat.
-_emit_tool_names = [t.name for t in hitl_tools]
+# Emit every tool call of the orchestrator so its card and, for the subagent
+# tool, its steps show in chat.
+_emit_tool_names = [t.name for t in build_agent_tools()]
 agui_config = copilotkit_customize_config(
     emit_tool_calls=_emit_tool_names,
     emit_messages=False,

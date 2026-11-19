@@ -60,6 +60,7 @@ async (page, h) => {
     h.assertEqual(stored.length, 1, "one note stored");
     h.assertEqual(stored[0].cis, CIS, "the note is filed under the case");
     h.assert(stored[0].note.includes(ALTERNATIVE_CIS), "the note cites the alternative");
+    h.assert((await h.chatText()).includes("Assessing substitution: CIS " + CIS), "the substitution card is shown");
     h.assert((await h.chatText()).includes("Done."), "the chat shows the final answer");
   });
 

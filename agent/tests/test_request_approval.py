@@ -90,6 +90,7 @@ def test_subset_of_effects_is_accepted(store, interrupt_spy):
         {"approved": True, "effectIds": []},
         {"approved": False, "effectIds": ["prescriber_note"]},
         {"approved": True, "effectIds": ["prescriber_note", "never_shown"]},
+        {"approved": True, "effectIds": ["prescriber_note", "prescriber_note"]},
         {"approved": True, "effectIds": "prescriber_note"},
         {"approved": True},
         {"approved": "yes", "effectIds": ["prescriber_note"]},
