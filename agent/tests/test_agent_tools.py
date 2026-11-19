@@ -24,8 +24,8 @@ REMOVED_TOOLS = {
 }
 
 
-def test_the_agent_has_no_data_tool_yet():
-    assert [t.name for t in build_agent_tools()] == []
+def test_the_orchestrator_has_the_substitution_and_approval_tools():
+    assert [t.name for t in build_agent_tools()] == ["assess_substitution", "request_approval"]
 
 
 def test_orchestrator_binds_no_harness_file_or_task_tool(monkeypatch):

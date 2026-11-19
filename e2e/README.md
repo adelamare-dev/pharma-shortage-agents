@@ -71,6 +71,8 @@ A scenario scripts the model with `h.stubScript([...])`. Each model call takes t
 
 `stub.smoke.js` loads the app, checks the `signals-panel` is shown, scripts one `Ready.` answer, sends a prompt and checks the chat shows it.
 
+`stub.same-substance.js` clicks Analyze on the pinned `same_substance` case (CIS 65652406, hard-coded because scenarios cannot read files; the first case checks it is still a pinned demo case) and scripts the queue in call order: supervisor `assess_substitution`, the subagent's `get_shortage`, `list_alternatives` and summary, supervisor `request_approval` (its note cites an alternative CIS taken from the committed snapshot), then `Done.`. It checks the `plan-card` with one `plan-effect` and no note before the answer (`h.notes()`, from `GET /api/shortages/notes`); `Approve selected` then leaves an `approval-receipt` with `data-outcome="approved"` and exactly one stored note. A second case rejects the plan and checks nothing is stored.
+
 Specs whose titles start `offline.` need no model: `specs/agent-sync.unit.spec.ts` checks the message `scripts/agent-sync.mjs` prints when the install-time malware check cannot reach api.osv.dev; `specs/request-guard.unit.spec.ts` checks the runtime route's Host, Origin and Content-Type rules and the `-H 127.0.0.1` flags; `specs/request-guard.offline.spec.ts` sends a `text/plain` run (415), a foreign-Origin run (403) and a foreign-Origin agent reset (403) to the running stack.
 
 ## Helpers

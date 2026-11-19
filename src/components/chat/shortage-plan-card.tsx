@@ -1,0 +1,118 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { planCardText } from "@/content/ui-text";
+
+export type PlanEffect = {
+  id: string;
+  type: string;
+  label: string;
+  checked: boolean;
+  detail: {
+    note?: string;
+    sources?: { cis: string; ansmUrl: string }[];
+  };
+};
+
+export type PlanArgs = {
+  cis?: string;
+  product?: string | null;
+  priority?: string;
+  effects?: PlanEffect[];
+};
+
+export type PlanAnswer = { approved: boolean; effectIds: string[] };
+
+// The plan the agent proposes: one checkbox per effect, all ticked. Nothing is
+// applied before the pharmacist answers; the card then locks so a second click
+// cannot answer twice.
+export function ShortagePlanCard({
+  plan,
+  respond,
+}: {
+  plan: PlanArgs;
+  respond: (answer: PlanAnswer) => void;
+}) {
+  const effects = plan.effects ?? [];
+  const [selected, setSelected] = useState<string[]>(() =>
+    effects.filter((e) => e.checked).map((e) => e.id),
+  );
+  const [answered, setAnswered] = useState(false);
+
+  const answer = (approved: boolean) => {
+    if (answered) return;
+    setAnswered(true);
+    respond({ approved, effectIds: approved ? selected : [] });
+  };
+  const toggle = (id: string) =>
+    setSelected((current) =>
+      current.includes(id) ? current.filter((i) => i !== id) : [...current, id],
+    );
+
+  return (
+    <div
+      data-testid="plan-card"
+      className="my-2 rounded-2xl border border-border bg-card p-4 text-sm text-foreground"
+    >
+      <p className="font-medium">{planCardText.title}</p>
+      <p className="mt-1 text-muted-foreground">
+        {plan.product ?? plan.cis}
+        {plan.product ? ` · CIS ${plan.cis}` : ""}
+        {plan.priority ? ` · ${planCardText.priority} ${plan.priority}` : ""}
+      </p>
+      <p className="mt-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {planCardText.effects}
+      </p>
+      <ul className="mt-1 space-y-2">
+        {effects.map((effect) => (
+          <li key={effect.id}>
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                data-testid="plan-effect"
+                data-effect-id={effect.id}
+                className="mt-1"
+                checked={selected.includes(effect.id)}
+                disabled={answered}
+                onChange={() => toggle(effect.id)}
+              />
+              <span>
+                <span className="font-medium">{effect.label}</span>
+                {effect.detail.note ? (
+                  <span className="mt-0.5 block text-muted-foreground">
+                    {effect.detail.note}
+                  </span>
+                ) : null}
+                {effect.detail.sources?.map((source) => (
+                  <a
+                    key={source.cis}
+                    href={source.ansmUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-0.5 block text-xs text-muted-foreground underline"
+                  >
+                    {planCardText.sources}: ANSM, CIS {source.cis}
+                  </a>
+                ))}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex gap-2">
+        <Button size="sm" disabled={answered} onClick={() => answer(true)}>
+          {planCardText.approve}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={answered}
+          onClick={() => answer(false)}
+        >
+          {planCardText.reject}
+        </Button>
+      </div>
+    </div>
+  );
+}

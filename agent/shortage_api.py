@@ -40,3 +40,9 @@ def reset() -> dict:
     """Drop the loaded snapshots so the next request reloads them."""
     get_store().reset()
     return {"status": "reset"}
+
+
+@router.get("/notes")
+def notes() -> dict:
+    """The prescriber notes that approved plans stored (read-only)."""
+    return {"notes": get_store().notes()}

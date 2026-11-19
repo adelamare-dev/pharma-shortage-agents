@@ -63,16 +63,20 @@ export const pinnedSignalKindLabels = {
 export const sourceFooterText = (sourceUpdated: string | null) =>
   `Source: Base de données publique des médicaments, updated ${sourceUpdated ?? "unknown"}, Licence Ouverte (Etalab). Not endorsed by ANSM. Demo, not for clinical use.`;
 
-// The receipt that stays in the thread once an approval card is answered.
+// The receipt that stays in the thread once the plan card is answered.
 export const approvalReceiptText = {
   rejected: "Rejected",
-  approved: "Approved by you",
+  approved: (count: number) =>
+    `Approved by you · ${count} ${count === 1 ? "effect" : "effects"}`,
 } as const;
 
-export const approvalCardText = {
-  title: "Approval needed",
-  approve: "Approve",
-  reject: "Reject",
+export const planCardText = {
+  title: "Substitution plan",
+  priority: "Priority",
+  effects: "Effects applied on approval",
+  sources: "Source",
+  approve: "Approve selected",
+  reject: "Reject plan",
 } as const;
 
 export const figureCheckText = {

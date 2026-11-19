@@ -9,17 +9,15 @@ import { useEffect } from "react";
 import { z } from "zod";
 import { setApprovalPending } from "@/lib/approval-pending";
 import { ApprovalReceipt } from "@/components/chat/approval-receipt";
-import { Button } from "@/components/ui/button";
-import { approvalCardText } from "@/content/ui-text";
-
-type ApprovalArgs = {
-  action?: string;
-};
+import {
+  ShortagePlanCard,
+  type PlanArgs,
+} from "@/components/chat/shortage-plan-card";
 
 type InterruptValue = {
   __copilotkit_interrupt_value__?: {
     action?: string;
-    args?: ApprovalArgs;
+    args?: PlanArgs;
   };
 };
 
@@ -47,36 +45,6 @@ function PendingMarker() {
     return () => setApprovalPending(false);
   }, []);
   return null;
-}
-
-function ApprovalCard({
-  action,
-  respond,
-}: {
-  action: string;
-  respond: (result: unknown) => void;
-}) {
-  return (
-    <div
-      data-testid="approval-card"
-      className="my-2 rounded-2xl border border-border bg-card p-4 text-sm text-foreground"
-    >
-      <p className="font-medium">{approvalCardText.title}</p>
-      <p className="mt-1 text-muted-foreground">{action}</p>
-      <div className="mt-3 flex gap-2">
-        <Button size="sm" onClick={() => respond({ approved: true })}>
-          {approvalCardText.approve}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => respond({ approved: false })}
-        >
-          {approvalCardText.reject}
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 export function useRequestApproval() {
@@ -120,7 +88,7 @@ export function useRequestApproval() {
       return (
         <>
           <PendingMarker />
-          <ApprovalCard action={args.action ?? ""} respond={respond} />
+          <ShortagePlanCard plan={args} respond={respond} />
         </>
       );
     },

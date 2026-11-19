@@ -7,7 +7,7 @@
 
 Private demo repo: an orchestration of AI agents that detects a drug shortage from BDPM snapshots, prioritizes it in code, and lets a supervisor plus sub-agents plan an action the pharmacist approves — the LLM never invents a figure or an alternative. Target audience: a pharma-IT recruiter/CTO, shown locally over a video call. Not a product: **Demo, not for clinical use**.
 
-**Current state:** the finance domain of the original skeleton is purged and the app starts on a live Signals screen (`data-testid="signals-panel"`): signals from the real snapshot in `data/snapshots/`, served by `GET /api/shortages/signals` and ordered HIGH, MEDIUM, LOW then newest first, each row showing its CIP13 or `All presentations`, with an alternatives count on every non-removed row of status 1, 2 or 3, and an Analyze button on non-removed shortage and tension rows only (status 1 or 2) that sends `Analyze the shortage of CIS <cis>.` to the chat, and a source footer. The four demo cases fixed in `data/cases.json` (checked by `validate_cases.py`) are always listed first on the panel with a `demo case` badge, whatever the window. The agent `pharma_shortage_agent` still has no data tool (`tools.build_agent_tools()` is empty). The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
+**Current state:** the finance domain of the original skeleton is purged and the app starts on a live Signals screen (`data-testid="signals-panel"`): signals from the real snapshot in `data/snapshots/`, served by `GET /api/shortages/signals` and ordered HIGH, MEDIUM, LOW then newest first, each row showing its CIP13 or `All presentations`, with an alternatives count on every non-removed row of status 1, 2 or 3, and an Analyze button on non-removed shortage and tension rows only (status 1 or 2) that sends `Analyze the shortage of CIS <cis>.` to the chat, and a source footer. The four demo cases fixed in `data/cases.json` (checked by `validate_cases.py`) are always listed first on the panel with a `demo case` badge, whatever the window. The agent `pharma_shortage_agent` has two tools: `assess_substitution` (a subagent reading the store through `get_shortage` and `list_alternatives`) and `request_approval`, which shows a plan card; an approval stores a prescriber note in the in-memory store (`GET /api/shortages/notes`). Only the same-substance scenario exists so far. The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
 
 ## Tech stack & key paths
 
@@ -17,7 +17,7 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | CopilotKit runtime → agent (only Next route) | `src/app/api/copilotkit/[[...slug]]/route.ts` |
 | Brand, suggestions, UI text (single source) | `src/content/brand.ts`, `src/content/ui-text.ts` |
 | Agent: FastAPI + LangGraph on `:8123` | `agent/main.py`, `agent/agent.py` (`pharma_shortage_agent`) |
-| Agent data (store, routes under `/api/shortages`: `GET /signals`, `POST /reset`) | `agent/shortage_store.py` (`ShortageStore`, `get_store()`), `agent/shortage_api.py` |
+| Agent data (store, routes under `/api/shortages`: `GET /signals`, `GET /notes`, `POST /reset`) | `agent/shortage_store.py` (`ShortageStore`, `get_store()`), `agent/shortage_api.py` |
 | Signals panel, source footer, API client, types | `src/components/signals/signals-panel.tsx`, `src/components/layout/source-footer.tsx`, `src/lib/shortage-api.ts`, `src/types/shortage.ts` |
 | BDPM readers, dated snapshot loader | `agent/bdpm.py` (`load_dispo`, `load_compo`, ...), `agent/snapshot.py` (`load_snapshot`, `latest_snapshot_dirs`) |
 | Signals, same-substance alternatives, priority (pure code) | `agent/signals.py` (`signals_since`, `diff`, `latest_dispo`), `agent/alternatives.py` (`find_alternatives`), `agent/priority.py` (`priority`) |
@@ -25,7 +25,8 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | Snapshot collector, real snapshots (committed) | `agent/scripts/collect_snapshot.py`, `data/snapshots/<YYYY-MM-DD>/` |
 | Prompts, tools, subagents, models, guards | `agent/prompts.py`, `tools.py`, `frontend_tools.py`, `isolated_subagents.py`, `models.py`, `figure_guard*.py`, `origin_guard.py` |
 | Figure guard cases (Python rule only) + web mark pattern | `agent/tests/data/figure_cases.json`, `src/lib/figure-guard.ts` (`MARK_RE`) |
-| Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/scenarios/stub.smoke.js` |
+| Plan card and receipt (approval UI) | `src/hooks/use-request-approval.tsx`, `src/components/chat/shortage-plan-card.tsx`, `src/components/chat/approval-receipt.tsx` |
+| Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/scenarios/stub.smoke.js`, `e2e/scenarios/stub.same-substance.js` |
 | Spec & plans (gitignored, cite nothing from it) | `SETUP/` |
 
 ## Setup & commands

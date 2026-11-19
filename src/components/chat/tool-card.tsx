@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ShieldCheck,
   Loader2,
+  Search,
   type LucideIcon,
 } from "lucide-react";
 
@@ -41,6 +42,10 @@ const TOOL_CONFIG: Record<
     ) => string | null;
   }
 > = {
+  assess_substitution: {
+    icon: Search,
+    getDisplayText: (args) => `Assessing substitution: CIS ${String(args.cis ?? "")}`,
+  },
   request_approval: {
     icon: ShieldCheck,
     getDisplayText: () => "Requesting approval",

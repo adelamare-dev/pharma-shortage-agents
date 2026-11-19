@@ -37,6 +37,9 @@ class ShortageStore:
         self._cases_file = Path(cases_file or os.environ.get("CASES_FILE") or DEFAULT_CASES_FILE)
         self._lock = threading.Lock()
         self._loaded: tuple[Snapshot, Snapshot | None] | None = None
+        self._notes: list[dict] = []
+        # Effects already applied, by `<thread id>:<tool call id>`: a resumed run replays its tool.
+        self._applied: dict[str, list[str]] = {}
 
     def _load(self) -> tuple[Snapshot, Snapshot | None]:
         # Caller holds the lock.
@@ -58,9 +61,11 @@ class ShortageStore:
         return {c.cis for c in load_cases(self._cases_file)}
 
     def reset(self) -> None:
-        """Drop the loaded snapshots; the next access reads them from disk again."""
+        """Drop the loaded snapshots and every applied effect; the next access reads from disk again."""
         with self._lock:
             self._loaded = None
+            self._notes = []
+            self._applied = {}
 
     @property
     def snapshot(self) -> Snapshot:
@@ -90,6 +95,69 @@ class ShortageStore:
         # Stable sort: within one group and priority the date-then-CIS order of `sort_signals` is kept.
         serialized.sort(key=lambda s: (not s["demoCase"], _PRIORITY_RANK[s["priority"]]))
         return serialized
+
+    def shortage(self, cis: str) -> dict | None:
+        """The state of one CIS: its latest dispo lines and the priority the signals list shows.
+
+        None when the active snapshot has no line for the CIS.
+        """
+        with self._lock:
+            active = self._load()[0]
+            demo = self._demo_cis()
+        lines = signals_for_cis(active, {cis})
+        if not lines:
+            return None
+        rows = [_serialize(active, s, s.cis in demo) for s in lines]
+        top = min(rows, key=lambda r: _PRIORITY_RANK[r["priority"]])
+        return {
+            "cis": cis,
+            "name": top["name"],
+            "holder": top["holder"],
+            "isMitm": top["isMitm"],
+            "priority": top["priority"],
+            "dispo": [
+                {"cip13": r["cip13"], "status": r["status"], "label": r["label"], "updated": r["updated"]}
+                for r in rows
+            ],
+            "ansmUrl": top["ansmUrl"],
+        }
+
+    def alternatives(self, cis: str) -> list[dict]:
+        """Same-substance alternatives of one CIS, as `find_alternatives` returns them."""
+        with self._lock:
+            active = self._load()[0]
+        return [
+            {
+                "cis": a.cis,
+                "name": a.name,
+                "holder": a.holder,
+                "kind": a.kind,
+                "availability": a.availability,
+                "genericGroup": a.generic_group,
+            }
+            for a in find_alternatives(active, cis)
+        ]
+
+    def apply_effects(self, key: str, cis: str, effect_ids: list[str], plan: dict) -> list[str]:
+        """Apply the approved effects once per `key`; a repeated key returns the first result.
+
+        `plan` carries what each effect needs (`note`). Returns the ids applied.
+        """
+        with self._lock:
+            if key in self._applied:
+                return list(self._applied[key])
+            applied = []
+            for effect_id in effect_ids:
+                if effect_id == "prescriber_note":
+                    self._notes.append({"cis": cis, "note": plan["note"]})
+                    applied.append(effect_id)
+            self._applied[key] = applied
+            return list(applied)
+
+    def notes(self) -> list[dict]:
+        """The prescriber notes stored by approved plans."""
+        with self._lock:
+            return [dict(n) for n in self._notes]
 
 
 def _serialize(snapshot: Snapshot, signal: Signal, demo_case: bool) -> dict:

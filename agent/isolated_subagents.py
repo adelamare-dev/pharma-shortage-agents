@@ -21,13 +21,16 @@ import asyncio
 import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Callable
+from typing import Annotated, Any, Callable
 
 from langchain_core.callbacks.manager import adispatch_custom_event
 from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
+from langchain_core.tools import InjectedToolCallId, tool
 
 from models import SUBAGENT_RECURSION_LIMIT, subagent_chat_model
+from prompts import SUBSTITUTION_AGENT_PROMPT
+from tools import get_shortage, list_alternatives
 
 # Name of the custom event carrying one subagent tool call.
 SUBAGENT_STEP_EVENT = "subagent_step"
@@ -153,3 +156,28 @@ async def _run_subagent(
             if isinstance(outcome, BaseException):
                 logger.warning("subagent_step event failed: %r", outcome)
     return result
+
+
+@tool(response_format="content_and_artifact")
+async def assess_substitution(
+    cis: str,
+    config: RunnableConfig,
+    tool_call_id: Annotated[str, InjectedToolCallId],
+) -> tuple[str, dict]:
+    """Assess how a drug in shortage can be substituted: its shortage state and
+    the same-substance alternatives of other holders.
+
+    Call it once per drug. Returns a short summary naming the alternatives by
+    CIS and name.
+
+    Args:
+        cis: The CIS code of the drug in shortage (8 digits).
+    """
+    result, sources = await _run_subagent(
+        f"Assess the substitution of the drug with CIS {cis}.",
+        SUBSTITUTION_AGENT_PROMPT,
+        [get_shortage, list_alternatives],
+        config,
+        tool_call_id,
+    )
+    return result, {"sources": sources}

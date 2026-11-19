@@ -6,6 +6,8 @@ import { approvalReceiptText } from "@/content/ui-text";
 type Receipt = {
   outcome?: string;
   message?: string;
+  reason?: string;
+  approved?: string[];
 };
 
 function parse(result: string): Receipt | undefined {
@@ -26,10 +28,10 @@ export function ApprovalReceipt({ result }: { result: string }) {
   const approved = receipt.outcome === "approved";
   const rejected = receipt.outcome === "rejected";
   const text = approved
-    ? approvalReceiptText.approved
+    ? approvalReceiptText.approved(receipt.approved?.length ?? 0)
     : rejected
       ? approvalReceiptText.rejected
-      : (receipt.message ?? "");
+      : [receipt.reason, receipt.message].filter(Boolean).join(" · ");
   if (!text) return null;
 
   const Icon = approved ? CheckCircle2 : rejected ? Ban : Info;
