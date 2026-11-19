@@ -142,10 +142,20 @@ def test_signals_include_priority_and_mitm(client):
         "priority": "HIGH",
         "synthetic": False,
         "demoCase": False,
+        "substance": {"key": "s1", "label": "S1"},
     }
     tension = signals["300"][0]
     assert (tension["isMitm"], tension["alternatives"], tension["priority"]) == (False, 0, "LOW")
     assert tension["cip13"] == "3400930000300"
+
+
+def test_signals_carry_substance_key_and_label(tmp_path, client_for):
+    dispo = [("100", "3400930000100", 1, "10/11/2026", "12/11/2026"), ("100", "3400930000101", 2, "10/11/2026", "12/11/2026")]
+    write_snapshot(tmp_path, "2026-11-17", "2026-11-03", dispo)
+    signals = client_for(tmp_path).get("/api/shortages/signals").json()["signals"]
+    assert len(signals) == 2
+    assert all(s["substance"]["key"] and s["substance"]["label"] for s in signals)
+    assert {s["substance"]["key"] for s in signals} == {"s1"}
 
 
 def test_signals_merge_diff_kinds(client):

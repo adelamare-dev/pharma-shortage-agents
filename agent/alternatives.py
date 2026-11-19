@@ -6,7 +6,7 @@ never proposed.
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal
@@ -39,6 +39,7 @@ class _Indexes:
     dosages: dict[str, frozenset[tuple[str, str, str]]]
     latest_by_cis: dict[str, list[DispoRow]]
     group_by_cis: dict[str, str]
+    substance_names: dict[str, str]
 
 
 # Keyed on the Snapshot's identity (it hashes by identity): never compare Snapshots by value.
@@ -46,9 +47,11 @@ class _Indexes:
 def _indexes(snapshot: Snapshot) -> _Indexes:
     codes: dict[str, set[str]] = defaultdict(set)
     dosages: dict[str, set[tuple[str, str, str]]] = defaultdict(set)
+    name_counts: dict[str, Counter[str]] = defaultdict(Counter)
     for row in snapshot.compo:
         if row.nature == "SA":
             codes[row.cis].add(row.substance_code)
+            name_counts[row.substance_code][row.substance] += 1
             dosages[row.cis].add((row.substance_code, _norm(row.dosage), _norm(row.reference)))
     substances = {cis: frozenset(c) for cis, c in codes.items()}
     cis_by_substances: dict[frozenset[str], list[str]] = defaultdict(list)
@@ -66,12 +69,31 @@ def _indexes(snapshot: Snapshot) -> _Indexes:
         dosages={cis: frozenset(d) for cis, d in dosages.items()},
         latest_by_cis=dict(latest_by_cis),
         group_by_cis=group_by_cis,
+        # Most frequent spelling per code; a tie goes to the alphabetically first one.
+        substance_names={
+            code: min(counts, key=lambda name: (-counts[name], name)) for code, counts in name_counts.items()
+        },
     )
 
 
 def active_substances(snapshot: Snapshot, cis: str) -> frozenset[str]:
     """Substance codes of the active-substance (`SA`) rows of `cis`."""
     return _indexes(snapshot).substances.get(cis, frozenset())
+
+
+def substance_group(snapshot: Snapshot, cis: str) -> tuple[str, str]:
+    """`(key, label)` of the active-substance group of `cis`.
+
+    The key is the sorted substance codes joined by "+", so every specialty with the same active-substance
+    set shares it; a CIS without any `SA` row is its own group. The label names each code with its most
+    frequent spelling across the snapshot.
+    """
+    index = _indexes(snapshot)
+    codes = sorted(index.substances.get(cis, ()))
+    if codes:
+        return "+".join(codes), " + ".join(index.substance_names[c] for c in codes)
+    specialty = snapshot.specialties.get(cis)
+    return f"cis:{cis}", specialty.name if specialty else f"CIS {cis}"
 
 
 def same_substance_cis(snapshot: Snapshot, cis: str) -> list[str]:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from alternatives import active_substances, find_alternatives, same_substance_cis
+from alternatives import active_substances, find_alternatives, same_substance_cis, substance_group
 from bdpm import CompoRow, GenerRow
 
 from .builders import dispo, sa, snap, spec
@@ -133,3 +133,34 @@ def test_same_substance_cis_ignores_form_and_dosage():
     assert same_substance_cis(s, "A") == ["C"]
     assert same_substance_cis(s, "B") == []
     assert same_substance_cis(s, "unknown") == []
+
+
+def _named(cis: str, code: str, name: str) -> CompoRow:
+    return CompoRow(cis=cis, form="x", substance_code=code, substance=name, dosage="1", nature="SA", reference="r")
+
+
+def test_substance_group_key_is_the_sorted_sa_codes():
+    compo = [sa("A", "200"), sa("A", "100")]
+    assert substance_group(snap(compo=compo), "A")[0] == "100+200"
+
+
+def test_substance_group_label_uses_the_most_frequent_name_per_code():
+    compo = [
+        _named("A", "100", "QUETIAPINE (FUMARATE DE)"),
+        _named("B", "100", "QUETIAPINE (FUMARATE DE)"),
+        _named("C", "100", "QUETIAPINE (HEMIFUMARATE DE)"),
+    ]
+    s = snap(compo=compo)
+    assert [substance_group(s, c)[1] for c in "ABC"] == ["QUETIAPINE (FUMARATE DE)"] * 3
+
+
+def test_substance_group_combination_label_joins_names():
+    compo = [_named("A", "200", "ACIDE CLAVULANIQUE"), _named("A", "100", "AMOXICILLINE")]
+    assert substance_group(snap(compo=compo), "A") == ("100+200", "AMOXICILLINE + ACIDE CLAVULANIQUE")
+
+
+def test_substance_group_without_sa_is_its_own_group():
+    s = snap(specialties=[spec("A", "ALPHA", "Lab One")])
+    assert substance_group(s, "A") == ("cis:A", "ALPHA")
+    assert substance_group(s, "B") == ("cis:B", "CIS B")
+

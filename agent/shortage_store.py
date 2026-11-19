@@ -12,7 +12,7 @@ import threading
 from datetime import date
 from pathlib import Path
 
-from alternatives import find_alternatives
+from alternatives import find_alternatives, substance_group
 from cases import load_cases
 from priority import priority
 from signals import Signal, diff, signals_for_cis, signals_since, sort_signals
@@ -170,6 +170,7 @@ def _serialize(snapshot: Snapshot, signal: Signal, demo_case: bool) -> dict:
     else:
         alternatives = sum(1 for a in find_alternatives(snapshot, signal.cis) if a.availability == "available")
         level = priority(signal.status, is_mitm, alternatives)
+    key, group_label = substance_group(snapshot, signal.cis)
     return {
         "cis": signal.cis,
         "cip13": signal.cip13,
@@ -185,6 +186,7 @@ def _serialize(snapshot: Snapshot, signal: Signal, demo_case: bool) -> dict:
         "priority": level,
         "synthetic": signal.synthetic,
         "demoCase": demo_case,
+        "substance": {"key": key, "label": group_label},
     }
 
 

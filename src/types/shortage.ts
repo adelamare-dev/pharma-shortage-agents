@@ -26,6 +26,7 @@ export type Signal = {
   priority: Priority;
   synthetic: boolean;
   demoCase: boolean;
+  substance: { key: string; label: string };
 };
 
 export type SignalsResponse = {
