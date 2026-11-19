@@ -110,8 +110,8 @@ def request_approval(
         answer.get("approved") is True
         and isinstance(chosen, list)
         and bool(chosen)
-        and len(set(chosen)) == len(chosen)
         and all(isinstance(i, str) and i in shown for i in chosen)
+        and len(set(chosen)) == len(chosen)
     )
     if not valid:
         return _receipt("rejected", cis, "Rejected by the user. Nothing was changed.", declined=shown)

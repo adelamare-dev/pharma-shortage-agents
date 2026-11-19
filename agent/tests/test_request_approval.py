@@ -91,6 +91,7 @@ def test_subset_of_effects_is_accepted(store, interrupt_spy):
         {"approved": False, "effectIds": ["prescriber_note"]},
         {"approved": True, "effectIds": ["prescriber_note", "never_shown"]},
         {"approved": True, "effectIds": ["prescriber_note", "prescriber_note"]},
+        {"approved": True, "effectIds": [{"x": 1}]},
         {"approved": True, "effectIds": "prescriber_note"},
         {"approved": True},
         {"approved": "yes", "effectIds": ["prescriber_note"]},
@@ -99,7 +100,7 @@ def test_subset_of_effects_is_accepted(store, interrupt_spy):
         None,
     ],
 )
-def test_all_unchecked_is_rejected_and_changes_nothing(store, interrupt_spy, answer):
+def test_declined_or_malformed_answer_is_rejected_and_changes_nothing(store, interrupt_spy, answer):
     interrupt_spy.answer = answer
     receipt = call()
     assert receipt["outcome"] == "rejected"
