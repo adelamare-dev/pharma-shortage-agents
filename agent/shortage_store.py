@@ -141,7 +141,7 @@ class ShortageStore:
     def apply_effects(self, key: str, cis: str, effect_ids: list[str], plan: dict) -> list[str]:
         """Apply the approved effects once per `key`; a repeated key returns the first result.
 
-        `plan` carries what each effect needs (`note`). Returns the ids applied.
+        `plan` carries what each effect needs (`note`, `alternativeCis`). Returns the ids applied.
         """
         with self._lock:
             if key in self._applied:
@@ -149,7 +149,9 @@ class ShortageStore:
             applied = []
             for effect_id in effect_ids:
                 if effect_id == "prescriber_note":
-                    self._notes.append({"cis": cis, "note": plan["note"]})
+                    self._notes.append(
+                        {"cis": cis, "note": plan["note"], "alternativeCis": list(plan.get("alternativeCis", []))}
+                    )
                     applied.append(effect_id)
             self._applied[key] = applied
             return list(applied)

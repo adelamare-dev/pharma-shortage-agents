@@ -67,3 +67,33 @@ def test_assess_substitution_hands_the_tool_outputs_back_as_sources(store, monke
     assert json.loads(sources[1])[0]["cis"] == "200"
     # The subagent is told never to leave the substance.
     assert "never propose another molecule" in " ".join(SUBSTITUTION_AGENT_PROMPT.lower().split())
+
+
+def _assess(monkeypatch, model):
+    monkeypatch.setattr(isolated_subagents, "subagent_chat_model", lambda: model)
+    call = {"name": "assess_substitution", "args": {"cis": "100"}, "id": "c1", "type": "tool_call"}
+
+    async def run():
+        return await assess_substitution.ainvoke(call, config=RunnableConfig())
+
+    return asyncio.run(run())
+
+
+def test_assess_substitution_returns_the_structured_answer(store, monkeypatch):
+    answer = {"summary": "One alternative: CIS 200.", "alternative_cis": ["200"]}
+    model = ScriptedToolCaller(
+        script=[
+            ("get_shortage", {"cis": "100"}),
+            ("list_alternatives", {"cis": "100"}),
+            ("SubstitutionAssessment", answer),
+        ]
+    )
+    message = _assess(monkeypatch, model)
+    assert json.loads(message.content) == answer
+    assert len(message.artifact["sources"]) == 2
+
+
+def test_assess_substitution_falls_back_to_the_final_text(store, monkeypatch):
+    model = ScriptedToolCaller(script=[("get_shortage", {"cis": "100"})])
+    message = _assess(monkeypatch, model)
+    assert json.loads(message.content) == {"summary": "", "alternative_cis": []}

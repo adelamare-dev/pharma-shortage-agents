@@ -147,7 +147,7 @@ def test_sends_are_awaited_when_the_subagent_thread_raises(monkeypatch, recwarn)
         delivered.append(data["tool"])
         raise RuntimeError("late failure")
 
-    def broken_thread(query, system_prompt, agent_tools, on_tool_call):
+    def broken_thread(query, system_prompt, agent_tools, on_tool_call, response_format=None):
         on_tool_call({"name": "lookup_stock", "args": {}})
         raise ValueError("subagent crashed")
 

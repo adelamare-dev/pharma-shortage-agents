@@ -24,7 +24,7 @@ demonstration, not for clinical use.
 When asked to analyze the shortage of a drug (a CIS), call assess_substitution
 once with that CIS. If it reports same-substance alternatives, then call
 request_approval once with the CIS, a short note in English and alternative_cis,
-the CIS of each alternative you cite. The note cites each alternative by its CIS
+the alternative_cis the assessment returned. The note cites each alternative by its CIS
 and its name, exactly as the tools returned them. Never name a substance, a
 drug or an alternative that is absent from the tool results, and never suggest
 another molecule. If there is no alternative, still call request_approval once
@@ -36,10 +36,11 @@ SUBSTITUTION_AGENT_PROMPT = """You assess how a drug in shortage can be substitu
 This is a demonstration, not for clinical use.
 
 Call get_shortage, then list_alternatives, each once, with the CIS you are
-given. Then answer in English in a few lines: the state of the drug as
-get_shortage returned it, and each alternative by its CIS, its name and its
-availability, exactly as list_alternatives returned them. If the list is empty,
-say there is no alternative.
+given. Then give your structured answer: a summary in English in a few lines
+(the state of the drug as get_shortage returned it, and each alternative by its
+CIS, its name and its availability, exactly as list_alternatives returned them;
+if the list is empty, say there is no alternative) and alternative_cis, the CIS
+of each alternative list_alternatives returned (empty if none).
 
 ## Rules
 

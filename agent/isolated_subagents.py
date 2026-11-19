@@ -23,10 +23,13 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated, Any, Callable
 
+from langchain.agents.structured_output import ToolStrategy
+
 from langchain_core.callbacks.manager import adispatch_custom_event
 from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import InjectedToolCallId, tool
+from pydantic import BaseModel, Field, ValidationError
 
 from models import SUBAGENT_RECURSION_LIMIT, subagent_chat_model
 from prompts import SUBSTITUTION_AGENT_PROMPT
@@ -41,16 +44,30 @@ MAX_STEP_ARGS_CHARS = 120
 logger = logging.getLogger("uvicorn.error")
 
 
+class SubstitutionAssessment(BaseModel):
+    """The substitution subagent's answer."""
+
+    summary: str = Field(
+        description="A few lines in English: the state of the drug and each alternative by CIS, name and availability."
+    )
+    alternative_cis: list[str] = Field(
+        description="The CIS of each same-substance alternative list_alternatives returned; empty if none."
+    )
+
+
 def _stream_subagent(
     query: str,
     system_prompt: str,
     agent_tools: list,
     on_tool_call: Callable[[dict], None],
+    response_format: type[BaseModel] | None = None,
 ) -> tuple[str, list[str]]:
     """Create and run a deep agent in the current (isolated) thread.
 
-    Returns the subagent's final text and the text each of its own data tools
-    returned: the figures it can legitimately quote.
+    Returns the subagent's answer and the text each of its own data tools
+    returned: the figures it can legitimately quote. The answer is the JSON of
+    its structured response when `response_format` is given and the subagent
+    produced one, else its final text.
     """
     from deepagents import create_deep_agent
 
@@ -58,6 +75,7 @@ def _stream_subagent(
         model=subagent_chat_model(),
         system_prompt=system_prompt,
         tools=agent_tools,
+        response_format=ToolStrategy(response_format) if response_format else None,
         # No middleware — this runs in an isolated thread
     )
 
@@ -90,6 +108,9 @@ def _stream_subagent(
         for m in final_state["messages"]
         if isinstance(m, ToolMessage) and m.name in own_tools
     ]
+    structured = final_state.get("structured_response")
+    if isinstance(structured, BaseModel):
+        return structured.model_dump_json(), sources
     return final_state["messages"][-1].content, sources
 
 
@@ -121,6 +142,7 @@ async def _run_subagent(
     agent_tools: list,
     config: RunnableConfig,
     tool_call_id: str,
+    response_format: type[BaseModel] | None = None,
 ) -> tuple[str, list[str]]:
     """Run the subagent in its own thread and report each of its tool calls."""
     loop = asyncio.get_running_loop()
@@ -144,6 +166,7 @@ async def _run_subagent(
                 system_prompt,
                 agent_tools,
                 on_tool_call,
+                response_format,
             )
     finally:
         # The thread is done, raised or not: every send is registered. Finish
@@ -167,8 +190,9 @@ async def assess_substitution(
     """Assess how a drug in shortage can be substituted: its shortage state and
     the same-substance alternatives of other holders.
 
-    Call it once per drug. Returns a short summary naming the alternatives by
-    CIS and name.
+    Call it once per drug. Returns a JSON object: a short summary naming the
+    alternatives by CIS and name, and alternative_cis, the CIS of each
+    same-substance alternative.
 
     Args:
         cis: The CIS code of the drug in shortage (8 digits).
@@ -179,5 +203,11 @@ async def assess_substitution(
         [get_shortage, list_alternatives],
         config,
         tool_call_id,
+        SubstitutionAssessment,
     )
-    return result, {"sources": sources}
+    try:
+        assessment = SubstitutionAssessment.model_validate_json(result)
+    except ValidationError:
+        # No structured answer: keep the text and name no alternative.
+        assessment = SubstitutionAssessment(summary=_content_text(result), alternative_cis=[])
+    return assessment.model_dump_json(), {"sources": sources}

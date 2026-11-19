@@ -1,7 +1,7 @@
 // A same-substance shortage is analyzed, the plan is approved, and the approval
 // changes the store. The stub plays the model, supervisor and subagent alike,
 // so the queue follows the order of the calls: supervisor, the subagent's two
-// data tools and its summary, supervisor, then the final text.
+// data tools and its structured answer, supervisor, then the final text.
 // Needs the stub stack (`node e2e/fixtures/stack.mjs`, or `pnpm e2e`).
 async (page, h) => {
   // The `same_substance` case of data/cases.json (scenarios cannot read files).
@@ -15,7 +15,15 @@ async (page, h) => {
     { toolCall: { name: "assess_substitution", args: { cis: CIS } } },
     { toolCall: { name: "get_shortage", args: { cis: CIS } } },
     { toolCall: { name: "list_alternatives", args: { cis: CIS } } },
-    { text: "The drug is in tension and alternatives of other holders exist." },
+    {
+      toolCall: {
+        name: "SubstitutionAssessment",
+        args: {
+          summary: "The drug is in tension and alternatives of other holders exist.",
+          alternative_cis: [ALTERNATIVE_CIS],
+        },
+      },
+    },
     {
       toolCall: {
         name: "request_approval",

@@ -91,6 +91,14 @@ def request_approval(
                 reason=f"not a same-substance alternative: {other}",
             )
 
+    if known and not alternative_cis:
+        # The model named none although the data has some: the code names them,
+        # with the values the store holds.
+        alternative_cis = [a["cis"] for a in store.alternatives(cis)]
+        listed = "; ".join(
+            f"{a['name']} (CIS {a['cis']}, {a['availability']})" for a in store.alternatives(cis)
+        )
+        note = f"{note} Same-substance alternatives in the BDPM: {listed}.".strip()
     escalation = not known
     if escalation and not note.startswith(NO_ALTERNATIVE_TEXT):
         note = f"{NO_ALTERNATIVE_TEXT} {note}".strip()

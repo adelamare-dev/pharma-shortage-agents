@@ -166,3 +166,21 @@ def test_no_alternative_refuses_any_named_alternative(store, interrupt_spy):
     receipt = call(cis="300", alternative_cis=["200"])
     assert receipt["outcome"] == "refused"
     assert interrupt_spy.calls == []
+
+
+FILLED_SENTENCE = "Same-substance alternatives in the BDPM: ALPHA GENERIC 500 mg (CIS 200, available)."
+
+
+def test_empty_alternatives_are_filled_in_from_the_store(store, interrupt_spy):
+    call(alternative_cis=[])
+    note = interrupt_spy.calls[0]["args"]["effects"][0]["detail"]["note"]
+    assert note == f"{NOTE} {FILLED_SENTENCE}"
+    assert "escalation" not in interrupt_spy.calls[0]["args"]
+    assert store.notes()[0]["alternativeCis"] == ["200"]
+    assert store.notes()[0]["note"] == note
+
+
+def test_named_alternatives_are_left_untouched(store, interrupt_spy):
+    call(alternative_cis=["200"])
+    assert interrupt_spy.calls[0]["args"]["effects"][0]["detail"]["note"] == NOTE
+    assert store.notes()[0]["alternativeCis"] == ["200"]

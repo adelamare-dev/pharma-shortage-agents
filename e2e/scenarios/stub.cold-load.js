@@ -14,7 +14,15 @@ async (page, h) => {
     { toolCall: { name: "assess_substitution", args: { cis: CIS } } },
     { toolCall: { name: "get_shortage", args: { cis: CIS } } },
     { toolCall: { name: "list_alternatives", args: { cis: CIS } } },
-    { text: "The drug is in tension and alternatives of other holders exist." },
+    {
+      toolCall: {
+        name: "SubstitutionAssessment",
+        args: {
+          summary: "The drug is in tension and alternatives of other holders exist.",
+          alternative_cis: [ALTERNATIVE_CIS],
+        },
+      },
+    },
     {
       toolCall: {
         name: "request_approval",
