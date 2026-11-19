@@ -26,11 +26,23 @@ export const signalWindowText = (since: string, snapshotDate: string) =>
 
 // Window signals and pinned demo cases are counted apart: the pinned rows can fall
 // outside the date window shown next to the count.
-export const signalCountText = (windowCount: number, demoCaseCount: number) => {
-  const signals = `${windowCount} ${windowCount === 1 ? "signal" : "signals"}`;
-  if (demoCaseCount === 0) return signals;
-  return `${signals} · ${demoCaseCount} ${demoCaseCount === 1 ? "demo case" : "demo cases"}`;
+export const signalCountText = (
+  windowCount: number,
+  demoCaseCount: number,
+  substanceCount: number,
+) => {
+  const parts = [
+    `${windowCount} ${windowCount === 1 ? "signal" : "signals"}`,
+    `${substanceCount} ${substanceCount === 1 ? "substance" : "substances"}`,
+  ];
+  if (demoCaseCount > 0) {
+    parts.push(`${demoCaseCount} ${demoCaseCount === 1 ? "demo case" : "demo cases"}`);
+  }
+  return parts.join(" · ");
 };
+
+export const groupCountText = (signals: number, holders: number) =>
+  `${signals} ${signals === 1 ? "signal" : "signals"} · ${holders} ${holders === 1 ? "holder" : "holders"}`;
 
 export const alternativesText = (count: number) =>
   `${count} ${count === 1 ? "alternative" : "alternatives"}`;

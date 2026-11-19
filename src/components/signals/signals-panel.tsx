@@ -6,12 +6,20 @@ import {
   useAgent,
   useCopilotKit,
 } from "@copilotkit/react-core/v2";
+import { ChevronDown } from "lucide-react";
 import { SourceFooter } from "@/components/layout/source-footer";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   alternativesText,
   analyzeMessage,
+  groupCountText,
   noChangeText,
   pinnedSignalKindLabels,
   presentationText,
@@ -35,6 +43,99 @@ type State =
   | { phase: "loading" }
   | { phase: "error"; message: string }
   | { phase: "ready"; data: SignalsResponse };
+
+type Item =
+  | { type: "row"; signal: Signal }
+  | { type: "group"; key: string; label: string; signals: Signal[]; hasDemo: boolean };
+
+// One item per active substance: a lone signal stays a plain row, several become a group.
+// Items holding a demo case come first; the rest keep the served order (an item sits where
+// its first signal sits), and the signals inside a group keep it too.
+export function groupSignals(signals: Signal[]): Item[] {
+  const bySubstance = new Map<string, Signal[]>();
+  for (const s of signals) {
+    const rows = bySubstance.get(s.substance.key);
+    if (rows) rows.push(s);
+    else bySubstance.set(s.substance.key, [s]);
+  }
+  const items: Item[] = [...bySubstance.entries()].map(([key, rows]) =>
+    rows.length === 1
+      ? { type: "row", signal: rows[0] }
+      : {
+          type: "group",
+          key,
+          label: rows[0].substance.label,
+          signals: rows,
+          hasDemo: rows.some((s) => s.demoCase),
+        },
+  );
+  const hasDemo = (item: Item) =>
+    item.type === "row" ? item.signal.demoCase : item.hasDemo;
+  return [...items.filter(hasDemo), ...items.filter((item) => !hasDemo(item))];
+}
+
+const PRIORITY_ORDER: Priority[] = ["HIGH", "MEDIUM", "LOW"];
+
+function SignalGroup({
+  group,
+  since,
+  onAnalyze,
+  disabled,
+}: {
+  group: Extract<Item, { type: "group" }>;
+  since: string;
+  onAnalyze: (cis: string) => void;
+  disabled: boolean;
+}) {
+  const top = PRIORITY_ORDER.find((p) => group.signals.some((s) => s.priority === p))!;
+  const holders = new Set(group.signals.map((s) => s.holder).filter(Boolean)).size;
+  return (
+    <li
+      data-testid="signal-group"
+      data-substance={group.key}
+      className="rounded-2xl border border-border bg-background"
+    >
+      <Accordion type="multiple" defaultValue={group.hasDemo ? [group.key] : []}>
+        <AccordionItem value={group.key}>
+          <AccordionTrigger className="rounded-2xl px-4 py-3">
+            <p
+              className="min-w-0 truncate text-sm font-medium text-foreground"
+              title={group.label}
+            >
+              {group.label}
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                {groupCountText(group.signals.length, holders)}
+              </span>
+              {group.signals.some((s) => s.isMitm) && (
+                <Badge variant="outline">{signalsPanelText.mitm}</Badge>
+              )}
+              <Badge className={cn(PRIORITY_STYLES[top])}>{top}</Badge>
+              <ChevronDown
+                aria-hidden
+                className="size-4 text-muted-foreground transition-transform group-data-[state=open]/accordion-trigger:rotate-180"
+              />
+            </div>
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="space-y-2 px-2 pb-2">
+              {group.signals.map((signal, index) => (
+                <SignalRow
+                  key={`${index}-${signal.cis}-${signal.cip13 ?? "all"}-${signal.kind}`}
+                  signal={signal}
+                  since={since}
+                  onAnalyze={onAnalyze}
+                  disabled={disabled}
+                />
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </li>
+  );
+}
 
 function SignalRow({
   signal,
@@ -161,6 +262,11 @@ export function SignalsPanel() {
               {signalCountText(
                 state.data.signals.filter((s) => !s.demoCase).length,
                 state.data.signals.filter((s) => s.demoCase).length,
+                new Set(
+                  state.data.signals
+                    .filter((s) => !s.demoCase)
+                    .map((s) => s.substance.key),
+                ).size,
               )}
             </span>
           </div>
@@ -170,15 +276,25 @@ export function SignalsPanel() {
             </p>
           ) : (
             <ul className="flex-1 space-y-2 overflow-y-auto px-8 pb-4">
-              {state.data.signals.map((signal, index) => (
-                <SignalRow
-                  key={`${index}-${signal.cis}-${signal.cip13 ?? "all"}-${signal.kind}`}
-                  signal={signal}
-                  since={state.data.since}
-                  onAnalyze={analyze}
-                  disabled={agent.isRunning || !isReady}
-                />
-              ))}
+              {groupSignals(state.data.signals).map((item) =>
+                item.type === "group" ? (
+                  <SignalGroup
+                    key={`group-${item.key}`}
+                    group={item}
+                    since={state.data.since}
+                    onAnalyze={analyze}
+                    disabled={agent.isRunning || !isReady}
+                  />
+                ) : (
+                  <SignalRow
+                    key={`${item.signal.cis}-${item.signal.cip13 ?? "all"}-${item.signal.kind}`}
+                    signal={item.signal}
+                    since={state.data.since}
+                    onAnalyze={analyze}
+                    disabled={agent.isRunning || !isReady}
+                  />
+                ),
+              )}
             </ul>
           )}
         </>

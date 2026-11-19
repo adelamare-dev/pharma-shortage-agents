@@ -8,11 +8,33 @@ async (_page, h) => {
     h.assert(served.signals.length >= 1, "the agent serves at least one signal");
     await h.expectVisible(h.byId("signals-panel"));
     await h.expectVisible(h.byId("signal-row"));
+    // Multi-row groups start closed: open each one before counting its rows.
+    const groups = h.byId("signal-group");
+    for (let i = 0; i < (await groups.count()); i++) {
+      const trigger = groups.nth(i).getByRole("button").first();
+      if ((await trigger.getAttribute("aria-expanded")) === "false") await trigger.click();
+    }
     h.assertEqual(await h.byId("signal-row").count(), served.signals.length, "rows on screen");
     const footer = await h.byId("source-footer").innerText();
     h.assert(footer.includes("Licence Ouverte"), "the footer names the licence");
     h.assert(footer.includes("Demo, not for clinical use"), "the footer says it is a demo");
     return { rows: served.signals.length, since: served.since };
+  });
+
+  await h.test("rows are grouped by active substance and the header counts the groups", async () => {
+    const served = await h.signals();
+    const perKey = new Map();
+    for (const s of served.signals.filter((x) => !x.demoCase)) {
+      perKey.set(s.substance.key, (perKey.get(s.substance.key) ?? 0) + 1);
+    }
+    const multi = [...perKey.values()].filter((n) => n >= 2).length;
+    h.assertEqual(await h.byId("signal-group").count(), multi, "groups on screen");
+    const demo = served.signals.filter((s) => s.demoCase).length;
+    const windowCount = served.signals.length - demo;
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const expected = `${plural(windowCount, "signal", "signals")} · ${plural(perKey.size, "substance", "substances")}` + (demo ? ` · ${plural(demo, "demo case", "demo cases")}` : "");
+    h.assertEqual((await h.byId("signals-count").innerText()).trim(), expected, "header text");
+    return { groups: multi, substances: perKey.size };
   });
 
   await h.test("the demo cases are pinned first with their badge and can be analyzed", async () => {
