@@ -26,7 +26,7 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | Prompts, tools, subagents, models, guards | `agent/prompts.py`, `tools.py`, `frontend_tools.py`, `isolated_subagents.py`, `models.py`, `figure_guard*.py`, `origin_guard.py` |
 | Figure guard cases (Python rule only) + web mark pattern | `agent/tests/data/figure_cases.json`, `src/lib/figure-guard.ts` (`MARK_RE`) |
 | Plan card and receipt (approval UI) | `src/hooks/use-request-approval.tsx`, `src/components/chat/shortage-plan-card.tsx`, `src/components/chat/approval-receipt.tsx` |
-| Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/scenarios/stub.smoke.js`, `e2e/scenarios/stub.same-substance.js`, `stub.no-alternative.js`, `stub.other-molecule.js, `stub.cold-load.js` |
+| Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/scenarios/stub.smoke.js`, `e2e/scenarios/stub.same-substance.js`, `stub.no-alternative.js`, `stub.other-molecule.js, stub.malformed-approval.js, `stub.cold-load.js` |
 | Spec & plans (gitignored, cite nothing from it) | `SETUP/` |
 
 ## Setup & commands
