@@ -19,6 +19,7 @@ export type PlanArgs = {
   cis?: string;
   product?: string | null;
   priority?: string;
+  escalation?: boolean;
   effects?: PlanEffect[];
 };
 
@@ -55,7 +56,17 @@ export function ShortagePlanCard({
       data-testid="plan-card"
       className="my-2 rounded-2xl border border-border bg-card p-4 text-sm text-foreground"
     >
-      <p className="font-medium">{planCardText.title}</p>
+      <p className="flex items-center gap-2 font-medium">
+        {planCardText.title}
+        {plan.escalation ? (
+          <span
+            data-testid="plan-escalation"
+            className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900"
+          >
+            {planCardText.escalation}
+          </span>
+        ) : null}
+      </p>
       <p className="mt-1 text-muted-foreground">
         {plan.product ?? plan.cis}
         {plan.product ? ` · CIS ${plan.cis}` : ""}

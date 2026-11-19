@@ -30,6 +30,10 @@ def _decision(response: object) -> dict:
 
 
 PRESCRIBER_NOTE = "prescriber_note"
+NO_ALTERNATIVE_TEXT = (
+    "No same-substance alternative exists in the BDPM. "
+    "A therapeutic alternative is a clinical decision: escalate to the prescribing team."
+)
 
 
 def _receipt(
@@ -87,6 +91,9 @@ def request_approval(
                 reason=f"not a same-substance alternative: {other}",
             )
 
+    escalation = not known
+    if escalation and not note.startswith(NO_ALTERNATIVE_TEXT):
+        note = f"{NO_ALTERNATIVE_TEXT} {note}".strip()
     effects = [
         {
             "id": PRESCRIBER_NOTE,
@@ -99,10 +106,10 @@ def request_approval(
     shown = [e["id"] for e in effects]
     # The graph re-runs this body on resume: nothing may be written before the
     # interrupt returns.
-    _, response = copilotkit_interrupt(
-        action="request_approval",
-        args={"cis": cis, "product": shortage["name"], "priority": shortage["priority"], "effects": effects},
-    )
+    args = {"cis": cis, "product": shortage["name"], "priority": shortage["priority"], "effects": effects}
+    if escalation:
+        args["escalation"] = True
+    _, response = copilotkit_interrupt(action="request_approval", args=args)
     answer = _decision(response)
     chosen = answer.get("effectIds")
     # Fail closed: an id that was not shown, a repeated id or a missing list rejects the whole answer.

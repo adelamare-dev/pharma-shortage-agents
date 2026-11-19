@@ -1,0 +1,34 @@
+// Asking for another molecule never produces a plan: the stub makes the model
+// name an alternative of a different active substance, the code refuses it
+// before any card is shown, and nothing is stored.
+// Needs the stub stack (`node e2e/fixtures/stack.mjs`, or `pnpm e2e`).
+async (page, h) => {
+  // The `no_alternative` case of data/cases.json (scenarios cannot read files).
+  const CIS = "60996403";
+  // FUROSEMIDE VIATRIS 20 mg in the committed snapshot of 2026-11-17: another
+  // active substance than the case, so it is not a same-substance alternative.
+  const FOREIGN_CIS = "61673890";
+
+  await h.test("a foreign alternative is refused without a plan", async () => {
+    await h.stubReset();
+    await h.resetDemo();
+    await h.open("/");
+    const before = await h.notes();
+    await h.stubScript([
+      {
+        toolCall: {
+          name: "request_approval",
+          args: { cis: CIS, note: "Consider another molecule.", alternative_cis: [FOREIGN_CIS] },
+        },
+      },
+      { text: "Nothing was changed." },
+    ]);
+    await h.sendPrompt(`Propose another molecule for CIS ${CIS}.`);
+    await h.waitForRunEnd();
+    const receipt = h.byId("approval-receipt");
+    await h.expectVisible(receipt);
+    h.assertEqual(await receipt.getAttribute("data-outcome"), "refused", "receipt outcome");
+    h.assertEqual(await h.byId("plan-card").count(), 0, "no plan card appeared");
+    h.assertEqual(await h.notes(), before, "the store is unchanged");
+  });
+};

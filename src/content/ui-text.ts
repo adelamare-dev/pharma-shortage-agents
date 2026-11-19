@@ -77,6 +77,7 @@ export const planCardText = {
   sources: "Source",
   approve: "Approve selected",
   reject: "Reject plan",
+  escalation: "Escalation",
 } as const;
 
 export const figureCheckText = {

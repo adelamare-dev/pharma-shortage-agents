@@ -27,8 +27,9 @@ request_approval once with the CIS, a short note in English and alternative_cis,
 the CIS of each alternative you cite. The note cites each alternative by its CIS
 and its name, exactly as the tools returned them. Never name a substance, a
 drug or an alternative that is absent from the tool results, and never suggest
-another molecule. If there is no alternative, say so and do not call
-request_approval. When request_approval returns, tell the pharmacist its
+another molecule. If there is no alternative, still call request_approval once
+with the CIS, an empty alternative_cis and a short note asking the prescribing
+team to review; the code adds the escalation text. When request_approval returns, tell the pharmacist its
 message and nothing more: do not claim anything was done beyond it."""
 
 SUBSTITUTION_AGENT_PROMPT = """You assess how a drug in shortage can be substituted, for a hospital pharmacy.

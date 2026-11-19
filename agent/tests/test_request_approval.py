@@ -133,3 +133,36 @@ def test_reset_clears_notes_and_applied_keys(store, interrupt_spy):
     assert store.notes() == []
     call()
     assert len(store.notes()) == 1
+
+
+# CIS 300 has no same-substance alternative in the test snapshots.
+MODEL_NOTE = "Ask the prescriber about the therapeutic options."
+
+
+def test_no_alternative_note_starts_with_fixed_text(store, interrupt_spy):
+    call(cis="300", note=MODEL_NOTE, alternative_cis=[])
+    (sent,) = interrupt_spy.calls
+    note = sent["args"]["effects"][0]["detail"]["note"]
+    assert note == f"{frontend_tools.NO_ALTERNATIVE_TEXT} {MODEL_NOTE}"
+    call(cis="300", note=frontend_tools.NO_ALTERNATIVE_TEXT, alternative_cis=[], call_id="call-2")
+    assert interrupt_spy.calls[1]["args"]["effects"][0]["detail"]["note"] == frontend_tools.NO_ALTERNATIVE_TEXT
+
+
+def test_no_alternative_payload_flags_escalation(store, interrupt_spy):
+    call(cis="300", note=MODEL_NOTE, alternative_cis=[])
+    assert interrupt_spy.calls[0]["args"]["escalation"] is True
+    receipt = call(call_id="call-2")
+    assert receipt["outcome"] == "approved"
+    assert "escalation" not in interrupt_spy.calls[1]["args"]
+
+
+def test_no_alternative_stores_the_escalation_note(store, interrupt_spy):
+    receipt = call(cis="300", note=MODEL_NOTE, alternative_cis=[])
+    assert receipt["outcome"] == "approved"
+    assert store.notes()[0]["note"].startswith(frontend_tools.NO_ALTERNATIVE_TEXT)
+
+
+def test_no_alternative_refuses_any_named_alternative(store, interrupt_spy):
+    receipt = call(cis="300", alternative_cis=["200"])
+    assert receipt["outcome"] == "refused"
+    assert interrupt_spy.calls == []
