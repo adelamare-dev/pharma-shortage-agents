@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { VerifiedMarkdown } from "@/components/chat/verified-markdown";
 import { planCardText } from "@/content/ui-text";
+import { httpsUrl } from "@/lib/safe-url";
 
 export type PlanEffect = {
   id: string;
@@ -96,17 +97,28 @@ export function ShortagePlanCard({
                     <VerifiedMarkdown content={effect.detail.note} />
                   </span>
                 ) : null}
-                {effect.detail.sources?.map((source) => (
-                  <a
-                    key={source.cis}
-                    href={source.ansmUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-0.5 block text-xs text-muted-foreground underline"
-                  >
-                    {planCardText.sources}: ANSM, CIS {source.cis}
-                  </a>
-                ))}
+                {effect.detail.sources?.map((source) => {
+                  const label = `${planCardText.sources}: ANSM, CIS ${source.cis}`;
+                  const href = httpsUrl(source.ansmUrl);
+                  return href ? (
+                    <a
+                      key={source.cis}
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-0.5 block text-xs text-muted-foreground underline"
+                    >
+                      {label}
+                    </a>
+                  ) : (
+                    <span
+                      key={source.cis}
+                      className="mt-0.5 block text-xs text-muted-foreground"
+                    >
+                      {label}
+                    </span>
+                  );
+                })}
               </span>
             </label>
           </li>

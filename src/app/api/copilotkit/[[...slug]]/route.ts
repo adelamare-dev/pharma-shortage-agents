@@ -16,6 +16,8 @@ const runtime = new CopilotRuntime({
   },
 });
 
+// No `cors` option on purpose: `refuseForeignRequest` does not check `Origin`
+// on GET, so enabling CORS would make the GET routes readable cross-site.
 const handler = createCopilotRuntimeHandler({
   runtime,
   basePath: "/api/copilotkit",

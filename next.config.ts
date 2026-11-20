@@ -8,6 +8,22 @@ process.env.COPILOTKIT_TELEMETRY_DISABLED ??= "true";
 // must not manage a block in that file.
 const nextConfig: NextConfig = {
   agentRules: false,
+  // No script directive on purpose: a nonce-based policy would force every page
+  // to render dynamically.
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "img-src 'self' data: blob:; frame-ancestors 'none'",
+          },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
