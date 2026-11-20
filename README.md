@@ -40,7 +40,7 @@ cp agent/.env.example agent/.env      # then set MISTRAL_API_KEY in agent/.env
 pnpm demo                             # builds the web app, then web on :3000 and agent on :8123
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Use `localhost`: `127.0.0.1:3000` is refused by CORS. The agent refuses to start without `MISTRAL_API_KEY` and names `agent/.env`. For development with hot reload, use `pnpm dev` instead of `pnpm demo`.
+Open [http://localhost:3000](http://localhost:3000). Use `localhost`: `127.0.0.1:3000` is refused by CORS. The agent refuses to start without `MISTRAL_API_KEY` and names `agent/.env`. Run the video call on `pnpm demo`, never on `pnpm dev`: the dev server can be read by a DNS-rebinding page, the production build sends the security headers and answers only local hosts. `pnpm dev` (hot reload) is for local development only.
 
 ## Environment variables
 

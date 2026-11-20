@@ -26,7 +26,8 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | Prompts, tools, subagents, models, guards | `agent/prompts.py`, `tools.py`, `frontend_tools.py`, `isolated_subagents.py`, `models.py`, `figure_guard*.py`, `origin_guard.py` |
 | Figure guard cases (Python rule only) + web mark pattern | `agent/tests/data/figure_cases.json`, `src/lib/figure-guard.ts` (`MARK_RE`) |
 | Plan card and receipt (approval UI) | `src/hooks/use-request-approval.tsx`, `src/components/chat/shortage-plan-card.tsx`, `src/components/chat/approval-receipt.tsx` |
-| Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/scenarios/stub.smoke.js`, `e2e/scenarios/stub.same-substance.js`, `stub.no-alternative.js`, `stub.other-molecule.js`, `stub.malformed-approval.js`, `stub.empty-alternatives.js`, `stub.marked-note.js`, `stub.cold-load.js` |
+| Web hardening: security headers (CSP `img-src`, `frame-ancestors`, `X-Frame-Options`), https-only source links | `next.config.ts`, `src/lib/safe-url.ts` (`httpsUrl`) |
+| Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/scenarios/stub.smoke.js`, `e2e/scenarios/stub.same-substance.js`, `stub.no-alternative.js`, `stub.other-molecule.js`, `stub.malformed-approval.js`, `stub.empty-alternatives.js`, `stub.marked-note.js`, `stub.cold-load.js`, `stub.unsafe-markdown.js`; specs `e2e/specs/safe-url.unit.spec.ts`, `e2e/specs/security-headers.offline.spec.ts` |
 | Spec & plans (gitignored, cite nothing from it) | `SETUP/` |
 
 ## Setup & commands
@@ -34,8 +35,8 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), uv >= 0.11 (Python 3.12). No Docker.
 
 - `sfw pnpm install` — web deps, then postinstall `scripts/agent-sync.mjs` runs `uv sync` in `agent/` (and explains a malware-check outage on api.osv.dev).
-- `sfw pnpm dev` — web `:3000` + agent `:8123`, both with reload.
-- `sfw pnpm demo` — production build, then both servers without reload.
+- `sfw pnpm dev` — web `:3000` + agent `:8123`, both with reload. Local development only: the dev server is readable by DNS rebinding.
+- `sfw pnpm demo` — production build, then both servers without reload. The video call runs on this, never on `pnpm dev`.
 - `sfw pnpm lint` — ESLint on the web app (`agent/` is not covered).
 - `sfw pnpm test:agent` — pytest in `agent/`; offline, no real key needed (uv's malware-check does need network).
 - `sfw pnpm e2e` — builds the app, starts the Mistral stub (`:8790`), agent and web; runs the `offline` and `stub` projects.
