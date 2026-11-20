@@ -280,11 +280,20 @@ def test_a_foreign_cis_inside_an_unverified_mark_is_refused(store, interrupt_spy
     assert interrupt_spy.calls == []
 
 
-@pytest.mark.parametrize("cis", ["6565240", "65652406x", "A" * 500, "", "10000100 "])
-def test_malformed_cis_is_refused_without_interrupt(store, interrupt_spy, cis):
+@pytest.mark.parametrize("cis", ["6565240", "65652406x", "A" * 500, "", "10000100 ", "٦٥٦٥٢٤٠٦"])
+def test_malformed_cis_is_refused_without_interrupt(store, interrupt_spy, monkeypatch, cis):
+    lookups: list[str] = []
+    real_shortage = store.shortage
+
+    def recording_shortage(value):
+        lookups.append(value)
+        return real_shortage(value)
+
+    monkeypatch.setattr(store, "shortage", recording_shortage)
     receipt = call(cis=cis, alternative_cis=[])
     assert receipt["outcome"] == "refused"
     assert receipt["reason"].startswith("unknown shortage:")
+    assert lookups == []
     assert len(receipt["reason"]) <= len("unknown shortage: ") + frontend_tools.MAX_ECHO_CHARS
     assert len(receipt["cis"]) <= frontend_tools.MAX_ECHO_CHARS
     assert interrupt_spy.calls == []

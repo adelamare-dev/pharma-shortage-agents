@@ -44,8 +44,8 @@ MALFORMED_MESSAGE = "The answer could not be applied. Nothing was changed."
 MAX_ECHO_CHARS = 40
 MAX_NOTE_CHARS = 2000
 
-# A CIS as the BDPM writes it: exactly eight digits.
-CIS_RE = re.compile(r"\d{8}")
+# A CIS as the BDPM writes it: exactly eight ASCII digits (\d would also match other scripts).
+CIS_RE = re.compile(r"[0-9]{8}")
 
 
 def _echo(value: object) -> str:
