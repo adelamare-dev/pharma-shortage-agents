@@ -63,10 +63,13 @@ _CIS_RE = re.compile(r"(?<![\w.,])\d{8}\b")
 _CIP13_RE = re.compile(r"(?<![\w.,])\d{13}\b")
 _ANY_NUMBER_RE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
 
+FigureKind = Literal["money", "percent", "count", "cis", "cip13"]
+_ID_PATTERNS: tuple[tuple[FigureKind, re.Pattern[str]], ...] = (("cis", _CIS_RE), ("cip13", _CIP13_RE))
+
 
 class Figure(NamedTuple):
     raw: str
-    kind: Literal["money", "percent", "count", "cis", "cip13"]
+    kind: FigureKind
     value: float
 
 
@@ -92,7 +95,7 @@ def _scan(text: str) -> list[tuple[int, int, Figure]]:
     hidden = _blank_marks(text)
     found: list[tuple[int, int, Figure]] = []
     id_starts: set[int] = set()
-    for kind, pattern in (("cis", _CIS_RE), ("cip13", _CIP13_RE)):
+    for kind, pattern in _ID_PATTERNS:
         for m in pattern.finditer(hidden):
             id_starts.add(m.start())
             found.append((m.start(), m.end(), Figure(m.group(0), kind, float(m.group(0)))))

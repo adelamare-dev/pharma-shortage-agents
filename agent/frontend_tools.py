@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Annotated
+from typing import Annotated, cast
 
 from copilotkit.langgraph import copilotkit_interrupt
 from langchain_core.runnables import RunnableConfig
@@ -180,7 +180,8 @@ def request_approval(
         return _receipt("rejected", cis, MALFORMED_MESSAGE, declined=shown, reason=problem)
 
     key = f"{config.get('configurable', {}).get('thread_id', '')}:{tool_call_id}"
-    applied = store.apply_effects(key, cis, chosen, {"note": note, "alternativeCis": alternative_cis})
+    # _answer_problem has checked that chosen is a list of shown string ids.
+    applied = store.apply_effects(key, cis, cast("list[str]", chosen), {"note": note, "alternativeCis": alternative_cis})
     return _receipt(
         "approved",
         cis,
