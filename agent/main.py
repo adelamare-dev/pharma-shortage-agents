@@ -28,6 +28,7 @@ from copilotkit import LangGraphAGUIAgent
 from copilotkit.langgraph import copilotkit_customize_config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent import build_agent
 from tools import build_agent_tools
@@ -35,7 +36,8 @@ from models import ORCHESTRATOR_RECURSION_LIMIT
 from origin_guard import OriginGuardMiddleware
 from shortage_api import router as shortage_router
 
-app = FastAPI(title="Pharma Shortage Agent")
+# No interactive docs or schema: the demo's API is not meant to be browsed.
+app = FastAPI(title="Pharma Shortage Agent", docs_url=None, redoc_url=None, openapi_url=None)
 
 # The browser reads the shortage routes directly; only the web app's origin may.
 # CORS only hides responses, so the guard also refuses a foreign-origin write.
@@ -45,8 +47,11 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_methods=["GET", "POST"],
-    allow_headers=["*"],
+    allow_headers=["Content-Type"],
 )
+# Added last so it runs first: a page reaching the agent through a rebound DNS
+# name carries a foreign Host and could otherwise read the responses.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 app.include_router(shortage_router)
 
 agent_graph = build_agent()

@@ -22,6 +22,8 @@ DEFAULT_SNAPSHOT_ROOT = Path(__file__).resolve().parents[1] / "data" / "snapshot
 DEFAULT_CASES_FILE = Path(__file__).resolve().parents[1] / "data" / "cases.json"
 
 
+# Approved notes kept in memory: the oldest is dropped beyond this.
+MAX_STORED_NOTES = 100
 _PRIORITY_RANK = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
 
 
@@ -153,6 +155,7 @@ class ShortageStore:
                         {"cis": cis, "note": plan["note"], "alternativeCis": list(plan.get("alternativeCis", []))}
                     )
                     applied.append(effect_id)
+            del self._notes[: -MAX_STORED_NOTES]
             self._applied[key] = applied
             return list(applied)
 

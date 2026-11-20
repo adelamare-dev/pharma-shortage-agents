@@ -7,7 +7,36 @@ import pytest
 import frontend_tools
 from frontend_tools import request_approval
 
-NOTE = "Prefer ALPHA GENERIC 500 mg (CIS 200) while CIS 100 is short."
+# Eight-digit CIS, as the BDPM writes them: the tool refuses any other shape.
+SHORT = "10000100"
+GENERIC = "10000200"
+NO_ALT = "10000300"
+UNKNOWN = "99999999"
+NOTE = f"Prefer ALPHA GENERIC 500 mg (CIS {GENERIC}) while CIS {SHORT} is short."
+
+
+@pytest.fixture
+def store(tmp_path, monkeypatch):
+    """The shared two-snapshot store, with every CIS rewritten to eight digits."""
+    import shortage_store
+    from tests import test_shortage_api as api
+
+    ids = {"100": SHORT, "200": GENERIC, "300": NO_ALT}
+
+    def widen(cis: str) -> str:
+        return ids.get(cis, cis.ljust(8, "0"))
+
+    def widen_dispo(rows):
+        return [(widen(row[0]), *row[1:]) for row in rows]
+
+    monkeypatch.setattr(api, "SPECIALTIES", {widen(k): v for k, v in api.SPECIALTIES.items()})
+    monkeypatch.setattr(api, "SUBSTANCES", {widen(k): v for k, v in api.SUBSTANCES.items()})
+    monkeypatch.setattr(api, "MITM_CIS", SHORT)
+    api.write_snapshot(tmp_path, "2026-11-03", "2026-10-30", widen_dispo(api.OLD_DISPO))
+    api.write_snapshot(tmp_path, "2026-11-17", "2026-11-03", widen_dispo(api.NEW_DISPO))
+    store = shortage_store.ShortageStore(tmp_path)
+    monkeypatch.setattr(shortage_store, "_store", store)
+    return store
 
 
 @pytest.fixture
@@ -31,17 +60,17 @@ def interrupt_spy(monkeypatch):
 
 def call(thread="thread-1", call_id="call-1", **overrides):
     """The tool's result, decoded: it is always a JSON object."""
-    args = {"cis": "100", "note": NOTE, "alternative_cis": ["200"], **overrides}
+    args = {"cis": SHORT, "note": NOTE, "alternative_cis": [GENERIC], **overrides}
     tool_call = {"name": "request_approval", "args": args, "id": call_id, "type": "tool_call"}
     message = request_approval.invoke(tool_call, config={"configurable": {"thread_id": thread}})
     return json.loads(message.content)
 
 
 def test_foreign_alternative_is_refused_without_interrupt(store, interrupt_spy):
-    receipt = call(alternative_cis=["200", "300"])
+    receipt = call(alternative_cis=[GENERIC, "30000000"])
     assert receipt["outcome"] == "refused"
-    assert receipt["cis"] == "100"
-    assert receipt["reason"] == "not a same-substance alternative: 300"
+    assert receipt["cis"] == SHORT
+    assert receipt["reason"] == "not a same-substance alternative: 30000000"
     assert receipt["message"]
     assert receipt["approved"] == [] and receipt["declined"] == []
     assert interrupt_spy.calls == []
@@ -53,7 +82,7 @@ def test_the_card_carries_code_values_and_the_note(store, interrupt_spy):
     (sent,) = interrupt_spy.calls
     assert sent["action"] == "request_approval"
     assert sent["args"] == {
-        "cis": "100",
+        "cis": SHORT,
         "product": "ALPHA 500 mg",
         "priority": "HIGH",
         "effects": [
@@ -64,7 +93,7 @@ def test_the_card_carries_code_values_and_the_note(store, interrupt_spy):
                 "checked": True,
                 "detail": {
                     "note": NOTE,
-                    "sources": [{"cis": "100", "ansmUrl": "https://ansm.example/100"}],
+                    "sources": [{"cis": SHORT, "ansmUrl": f"https://ansm.example/{SHORT}"}],
                 },
             }
         ],
@@ -80,7 +109,7 @@ def test_subset_of_effects_is_accepted(store, interrupt_spy):
     assert receipt["outcome"] == "approved"
     assert receipt["approved"] == ["prescriber_note"]
     assert receipt["declined"] == []
-    assert [n["cis"] for n in store.notes()] == ["100"]
+    assert [n["cis"] for n in store.notes()] == [SHORT]
     assert store.notes()[0]["note"] == NOTE
 
 
@@ -176,21 +205,21 @@ def test_reset_clears_notes_and_applied_keys(store, interrupt_spy):
     assert len(store.notes()) == 1
 
 
-# CIS 300 has no same-substance alternative in the test snapshots.
+# NO_ALT has no same-substance alternative in the test snapshots.
 MODEL_NOTE = "Ask the prescriber about the therapeutic options."
 
 
 def test_no_alternative_note_starts_with_fixed_text(store, interrupt_spy):
-    call(cis="300", note=MODEL_NOTE, alternative_cis=[])
+    call(cis=NO_ALT, note=MODEL_NOTE, alternative_cis=[])
     (sent,) = interrupt_spy.calls
     note = sent["args"]["effects"][0]["detail"]["note"]
     assert note == f"{frontend_tools.NO_ALTERNATIVE_TEXT} {MODEL_NOTE}"
-    call(cis="300", note=frontend_tools.NO_ALTERNATIVE_TEXT, alternative_cis=[], call_id="call-2")
+    call(cis=NO_ALT, note=frontend_tools.NO_ALTERNATIVE_TEXT, alternative_cis=[], call_id="call-2")
     assert interrupt_spy.calls[1]["args"]["effects"][0]["detail"]["note"] == frontend_tools.NO_ALTERNATIVE_TEXT
 
 
 def test_no_alternative_payload_flags_escalation(store, interrupt_spy):
-    call(cis="300", note=MODEL_NOTE, alternative_cis=[])
+    call(cis=NO_ALT, note=MODEL_NOTE, alternative_cis=[])
     assert interrupt_spy.calls[0]["args"]["escalation"] is True
     receipt = call(call_id="call-2")
     assert receipt["outcome"] == "approved"
@@ -198,18 +227,18 @@ def test_no_alternative_payload_flags_escalation(store, interrupt_spy):
 
 
 def test_no_alternative_stores_the_escalation_note(store, interrupt_spy):
-    receipt = call(cis="300", note=MODEL_NOTE, alternative_cis=[])
+    receipt = call(cis=NO_ALT, note=MODEL_NOTE, alternative_cis=[])
     assert receipt["outcome"] == "approved"
     assert store.notes()[0]["note"].startswith(frontend_tools.NO_ALTERNATIVE_TEXT)
 
 
 def test_no_alternative_refuses_any_named_alternative(store, interrupt_spy):
-    receipt = call(cis="300", alternative_cis=["200"])
+    receipt = call(cis=NO_ALT, alternative_cis=[GENERIC])
     assert receipt["outcome"] == "refused"
     assert interrupt_spy.calls == []
 
 
-FILLED_SENTENCE = "Same-substance alternatives in the BDPM: ALPHA GENERIC 500 mg (CIS 200, available)."
+FILLED_SENTENCE = f"Same-substance alternatives in the BDPM: ALPHA GENERIC 500 mg (CIS {GENERIC}, available)."
 
 
 def test_empty_alternatives_are_filled_in_from_the_store(store, interrupt_spy):
@@ -217,35 +246,60 @@ def test_empty_alternatives_are_filled_in_from_the_store(store, interrupt_spy):
     note = interrupt_spy.calls[0]["args"]["effects"][0]["detail"]["note"]
     assert note == f"{NOTE} {FILLED_SENTENCE}"
     assert "escalation" not in interrupt_spy.calls[0]["args"]
-    assert store.notes()[0]["alternativeCis"] == ["200"]
+    assert store.notes()[0]["alternativeCis"] == [GENERIC]
     assert store.notes()[0]["note"] == note
 
 
 def test_named_alternatives_are_left_untouched(store, interrupt_spy):
-    call(alternative_cis=["200"])
+    call(alternative_cis=[GENERIC])
     assert interrupt_spy.calls[0]["args"]["effects"][0]["detail"]["note"] == NOTE
-    assert store.notes()[0]["alternativeCis"] == ["200"]
+    assert store.notes()[0]["alternativeCis"] == [GENERIC]
 
 
 def test_unknown_shortage_is_refused_without_interrupt(store, interrupt_spy):
-    receipt = call(cis="999", alternative_cis=[])
+    receipt = call(cis=UNKNOWN, alternative_cis=[])
     assert receipt["outcome"] == "refused"
-    assert receipt["reason"] == "unknown shortage: 999"
+    assert receipt["reason"] == f'unknown shortage: "{UNKNOWN}"'
     assert interrupt_spy.calls == []
     assert store.notes() == []
 
 
 def test_a_foreign_cis_in_the_note_is_refused_without_interrupt(store, interrupt_spy):
-    receipt = call(note="Prefer CIS 99999999 instead.")
+    receipt = call(note=f"Prefer CIS {UNKNOWN} instead.")
     assert receipt["outcome"] == "refused"
-    assert receipt["reason"] == "not a same-substance alternative: 99999999"
+    assert receipt["reason"] == f"not a same-substance alternative: {UNKNOWN}"
     assert receipt["message"]
     assert interrupt_spy.calls == []
     assert store.notes() == []
 
 
 def test_a_foreign_cis_inside_an_unverified_mark_is_refused(store, interrupt_spy):
-    receipt = call(note="Prefer CIS ⟦unverified:99999999⟧ instead.")
+    receipt = call(note=f"Prefer CIS ⟦unverified:{UNKNOWN}⟧ instead.")
     assert receipt["outcome"] == "refused"
-    assert receipt["reason"] == "not a same-substance alternative: 99999999"
+    assert receipt["reason"] == f"not a same-substance alternative: {UNKNOWN}"
     assert interrupt_spy.calls == []
+
+
+@pytest.mark.parametrize("cis", ["6565240", "65652406x", "A" * 500, "", "10000100 "])
+def test_malformed_cis_is_refused_without_interrupt(store, interrupt_spy, cis):
+    receipt = call(cis=cis, alternative_cis=[])
+    assert receipt["outcome"] == "refused"
+    assert receipt["reason"].startswith("unknown shortage:")
+    assert len(receipt["reason"]) <= len("unknown shortage: ") + frontend_tools.MAX_ECHO_CHARS
+    assert len(receipt["cis"]) <= frontend_tools.MAX_ECHO_CHARS
+    assert interrupt_spy.calls == []
+    assert store.notes() == []
+
+
+def test_note_at_limit_is_accepted(store, interrupt_spy):
+    receipt = call(note="n" * frontend_tools.MAX_NOTE_CHARS, alternative_cis=[GENERIC])
+    assert receipt["outcome"] == "approved"
+    assert len(interrupt_spy.calls) == 1
+
+
+def test_note_over_limit_is_refused_without_interrupt(store, interrupt_spy):
+    receipt = call(note="n" * (frontend_tools.MAX_NOTE_CHARS + 1))
+    assert receipt["outcome"] == "refused"
+    assert receipt["reason"] == "note too long: 2001 characters (max 2000)"
+    assert interrupt_spy.calls == []
+    assert store.notes() == []

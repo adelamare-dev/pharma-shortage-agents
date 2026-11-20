@@ -12,13 +12,14 @@ import json
 
 from langchain_core.tools import BaseTool, tool
 
+from frontend_tools import MAX_ECHO_CHARS
 from shortage_store import get_store
 
 UNKNOWN_CIS = "no shortage record for this CIS"
 
 
 def _unknown(cis: str) -> str:
-    return json.dumps({"cis": cis, "error": UNKNOWN_CIS}, indent=2)
+    return json.dumps({"cis": cis[:MAX_ECHO_CHARS], "error": UNKNOWN_CIS}, indent=2)
 
 
 @tool

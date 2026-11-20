@@ -25,6 +25,7 @@ SPECIALTIES = {
     "500": ("DELTA 1 mg", "HOLDER FIVE"),
     "600": ("EPSILON 2 mg", "HOLDER SIX"),
 }
+MITM_CIS = "100"
 SUBSTANCES = {"100": "s1", "200": "s1", "300": "s2", "400": "s3", "500": "s4", "600": "s5"}
 
 OLD_DISPO = [
@@ -57,7 +58,7 @@ def write_snapshot(root: Path, name: str, source_updated: str | None, dispo: lis
             "\t".join([cis, name, "comprimé", "orale", "Autorisée", "", "", "", "", "", holder, ""])
             for cis, (name, holder) in SPECIALTIES.items()
         ],
-        "CIS_MITM.txt": ["\t".join(["100", "ALPHA", "ATC", "https://example"])],
+        "CIS_MITM.txt": ["\t".join([MITM_CIS, "ALPHA", "ATC", "https://example"])],
     }
     for filename, lines in files.items():
         (folder / filename).write_bytes("".join(line + crlf for line in lines).encode("cp1252"))
@@ -255,3 +256,13 @@ def test_missing_cases_file_pins_nothing(root, client_for, monkeypatch):
     signals = client_for(root).get("/api/shortages/signals").json()["signals"]
     assert {s["cis"] for s in signals} == {"100", "300", "500", "600"}
     assert all(s["demoCase"] is False for s in signals)
+
+
+def test_stored_notes_are_capped(root):
+    store = ShortageStore(root)
+    for i in range(shortage_store.MAX_STORED_NOTES + 1):
+        store.apply_effects(f"key-{i}", "100", ["prescriber_note"], {"note": f"note {i}"})
+    notes = store.notes()
+    assert len(notes) == shortage_store.MAX_STORED_NOTES == 100
+    assert notes[0]["note"] == "note 1"
+    assert notes[-1]["note"] == "note 100"

@@ -97,3 +97,9 @@ def test_assess_substitution_falls_back_to_the_final_text(store, monkeypatch):
     model = ScriptedToolCaller(script=[("get_shortage", {"cis": "100"})])
     message = _assess(monkeypatch, model)
     assert json.loads(message.content) == {"summary": "", "alternative_cis": []}
+
+
+def test_unknown_cis_echo_is_truncated(store):
+    out = json.loads(get_shortage.invoke({"cis": "9" * 500}))
+    assert len(out["cis"]) <= 40
+    assert out["error"] == "no shortage record for this CIS"

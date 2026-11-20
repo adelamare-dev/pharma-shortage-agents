@@ -42,6 +42,10 @@ CIS_TOKEN_RE = re.compile(r"\b\d{8}\b")
 
 MALFORMED_MESSAGE = "The answer could not be applied. Nothing was changed."
 MAX_ECHO_CHARS = 40
+MAX_NOTE_CHARS = 2000
+
+# A CIS as the BDPM writes it: exactly eight digits.
+CIS_RE = re.compile(r"\d{8}")
 
 
 def _echo(value: object) -> str:
@@ -113,9 +117,20 @@ def request_approval(
         alternative_cis: The CIS codes of the same-substance alternatives the note cites.
     """
     store = get_store()
-    shortage = store.shortage(cis)
+    # Bounds first: a malformed CIS never reaches the store, and neither it nor
+    # an oversized note is echoed or interrupted on in full.
+    shortage = store.shortage(cis) if CIS_RE.fullmatch(cis) else None
     if shortage is None:
-        return _receipt("refused", cis, "Nothing was changed.", reason=f"unknown shortage: {cis}")
+        return _receipt(
+            "refused", cis[:MAX_ECHO_CHARS], "Nothing was changed.", reason=f"unknown shortage: {_echo(cis)}"
+        )
+    if len(note) > MAX_NOTE_CHARS:
+        return _receipt(
+            "refused",
+            cis,
+            "Nothing was changed.",
+            reason=f"note too long: {len(note)} characters (max {MAX_NOTE_CHARS})",
+        )
     known = {a["cis"] for a in store.alternatives(cis)}
     # A CIS written in the note counts as cited: marks hold it too.
     cited_in_note = [n for n in CIS_TOKEN_RE.findall(note) if n != cis]
