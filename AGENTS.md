@@ -23,6 +23,7 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | Signals, same-substance alternatives, priority (pure code) | `agent/signals.py` (`signals_since`, `diff`, `latest_dispo`), `agent/alternatives.py` (`find_alternatives`), `agent/priority.py` (`priority`) |
 | Demo cases (one real CIS per scenario), BDPM to Ph. Eur. mapping | `agent/cases.py` (`load_cases`, `check_case`, `load_cep_monographs`), `data/cases.json`, `data/mapping/bdpm_to_ph_eur.csv` |
 | Snapshot collector, real snapshots (committed) | `agent/scripts/collect_snapshot.py`, `data/snapshots/<YYYY-MM-DD>/` |
+| Frozen two-snapshot e2e fixture and its generator (e2e runs on it, not on `data/snapshots/`) | `agent/scripts/build_e2e_fixture.py`, `e2e/fixtures/snapshots/`, `e2e/fixtures/cases.json` |
 | Prompts, tools, subagents, models, guards | `agent/prompts.py`, `tools.py`, `frontend_tools.py`, `isolated_subagents.py`, `models.py`, `figure_guard*.py`, `origin_guard.py` |
 | Figure guard cases (Python rule only) + web mark pattern | `agent/tests/data/figure_cases.json`, `src/lib/figure-guard.ts` (`MARK_RE`) |
 | Plan card and receipt (approval UI) | `src/hooks/use-request-approval.tsx`, `src/components/chat/shortage-plan-card.tsx`, `src/components/chat/approval-receipt.tsx` |

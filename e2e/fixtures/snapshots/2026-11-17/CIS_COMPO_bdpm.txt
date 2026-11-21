@@ -1,0 +1,109 @@
+60042349	solution	40628	CHLORHYDRATE D'ÉPIRUBICINE	2 mg	1 mL de solution	SA	1
+60192594	comprimé	01958	FUROSÉMIDE	40 mg	un comprimé	SA	1
+60574505	gélule	84452	APRÉPITANT	125 mg	une gélule	SA	1
+60996403	comprimé	13274	PRAZIQUANTEL	600 mg	un comprimé	SA	1
+61003267	solution	01958	FUROSÉMIDE	20 mg	une ampoule bouteille de 2 ml	SA	1
+61070180	gélule	84452	APRÉPITANT	80 mg	une gélule	SA	1
+61337509	comprimé	01958	FUROSÉMIDE	40 mg	un comprimé	SA	1
+61380670	gélule	84452	APRÉPITANT	80 mg	une gélule	SA	1
+61547571	comprimé	01958	FUROSÉMIDE	500 mg	un comprimé	SA	1
+61633134	gélule (125 mg)	84452	APRÉPITANT	125 mg	une gélule	SA	1
+61633134	gélule (80 mg)	84452	APRÉPITANT	80 mg	une gélule	SA	9
+61673890	comprimé	01958	FUROSÉMIDE	20 mg	un comprimé	SA	1
+61763619	comprimé	01958	FUROSÉMIDE	40 mg	un comprimé	SA	1
+61928914	poudre	38050	GEMCITABINE	1000 mg	un flacon	FT	1
+61928914	poudre	40424	CHLORHYDRATE DE GEMCITABINE			SA	1
+61951090	poudre	84452	APRÉPITANT	125 mg	un sachet	SA	1
+62099847	solution	38050	GEMCITABINE	38 mg	1 ml de solution à diluer pour perfusion	FT	1
+62099847	solution	40424	CHLORHYDRATE DE GEMCITABINE			SA	1
+62308535	solution	38050	GEMCITABINE	10 mg	1 ml de solution	FT	1
+62308535	solution	40424	CHLORHYDRATE DE GEMCITABINE			SA	1
+62362497	poudre	40628	ÉPIRUBICINE (CHLORHYDRATE D')	50 mg	un flacon	SA	1
+62435116	comprimé	01958	FUROSÉMIDE	500 mg	un comprimé	SA	1
+62454764	solution	38050	GEMCITABINE	38 mg	1 ml de solution à diluer pour perfusion	FT	1
+62454764	solution	40424	CHLORHYDRATE DE GEMCITABINE			SA	1
+62499439	comprimé	01958	FUROSÉMIDE	20 mg	un comprimé	SA	1
+62606108	gélule	84452	APRÉPITANT	80 mg	une gélule	SA	1
+62977049	gélule	84452	APRÉPITANT	80 mg	une gélule	SA	1
+63076303	comprimé	01958	FUROSÉMIDE	40 mg	un comprimé	SA	1
+63153493	solution	01958	FUROSÉMIDE	10 mg	1 mL de solution	SA	1
+63193915	gélule 125 mg	84452	APRÉPITANT	125 mg	une gélule	SA	10
+63193915	gélule 80 mg	84452	APRÉPITANT	80 mg	une gélule	SA	1
+63439854	gélule blanche	84452	APRÉPITANT	80 mg	une gélule de 80 mg	SA	1
+63439854	gélule rose et blanche	84452	APRÉPITANT	125 mg	une gélule de 125 mg	SA	10
+63518554	comprimé	01958	FUROSÉMIDE	20 mg	un comprimé	SA	1
+63669727	gélule	84452	APRÉPITANT	80 mg	une gélule	SA	1
+63693564	solution	38050	GEMCITABINE	38 mg	1 ml de solution à diluer	FT	1
+63693564	solution	40424	CHLORHYDRATE DE GEMCITABINE			SA	1
+63703396	gélule blanche	84452	APRÉPITANT	80 mg	une gélule de 80 mg	SA	1
+63703396	gélule blanche et rose	84452	APRÉPITANT	125 mg	une gélule de 125 mg	SA	10
+63736250	solution	01958	FUROSÉMIDE	0,600 g	un flacon	SA	1
+63824615	comprimé	01958	FUROSÉMIDE	40 mg	un comprimé	SA	4
+63824615	comprimé	03149	AMILORIDE (CHLORHYDRATE D') HYDRATÉ	5,68 mg	un comprimé	SA	5
+63824615	comprimé	96013	AMILORIDE (CHLORHYDRATE D') ANHYDRE	5 mg	un comprimé	FT	5
+63921217	comprimé	01958	FUROSÉMIDE	20 mg	un comprimé	SA	1
+63961770	solution	38050	GEMCITABINE	40 mg	1 ml	FT	1
+63961770	solution	40424	CHLORHYDRATE DE GEMCITABINE			SA	1
+64021886	gélule blanche	84452	APRÉPITANT	80 mg	une gélule de 80 mg	SA	1
+64021886	gélule blanche et rose	84452	APRÉPITANT	125 mg	une gélule de 125 mg	SA	10
+64077205	poudre	38050	GEMCITABINE	2 000 mg	un flacon	FT	1
+64077205	poudre	40424	CHLORHYDRATE DE GEMCITABINE			SA	1
+64270535	comprimé	01958	FUROSÉMIDE	500 mg	un comprimé	SA	1
+64354517	solution	40628	ÉPIRUBICINE (CHLORHYDRATE D')	2,00 mg	1 ml	SA	1
+64468061	gélule	84452	APRÉPITANT	80 mg	une gélule	SA	1
+64622919	poudre	38050	GEMCITABINE	1000 mg	un flacon	FT	1
+64622919	poudre	40424	CHLORHYDRATE DE GEMCITABINE			SA	1
+64803271	gélule	84452	APRÉPITANT	125 mg	une gélule	SA	1
+64982194	gélule blanche	84452	APRÉPITANT	80 mg	une gélule	SA	1
+64982194	gélule blanche et rose	84452	APRÉPITANT	125 mg	une gélule	SA	10
+64986762	gélule	84452	APRÉPITANT	125 mg	une gélule	SA	1
+65232651	gélule	84452	APRÉPITANT	80 mg	une gélule	SA	1
+65314130	gélule blanche	84452	APRÉPITANT	80 mg	une gélule de 80 mg	SA	1
+65314130	gélule blanche et rose	84452	APRÉPITANT	125 mg	une gélule de 125 mg	SA	10
+65432869	solution	38050	GEMCITABINE	100 mg	1 ml de solution à diluer	FT	1
+65432869	solution	40424	CHLORHYDRATE DE GEMCITABINE			SA	1
+65449480	solution	01958	FUROSÉMIDE	20 mg	2 ml	SA	1
+65534009	solution	40628	CHLORHYDRATE D'ÉPIRUBICINE	2 mg	1 ml	SA	1
+65606743	comprimé	01958	FUROSÉMIDE	40 mg	un comprimé	SA	1
+65652406	gélule	84452	APRÉPITANT	125 mg	une gélule	SA	1
+65843062	gélule blanche	84452	APRÉPITANT	80 mg	une gélule de 80 mg	SA	1
+65843062	gélule blanche et rose	84452	APRÉPITANT	125 mg	une gélule de 125 mg	SA	9
+66046596	gélule	84452	APRÉPITANT	80 mg	une gélule	SA	1
+66256064	gélule	84452	APRÉPITANT	80 mg	une gélule	SA	1
+66441419	solution	01958	FUROSÉMIDE	20 mg	une ampoule de 2 mL	SA	1
+66503721	gélule (125 mg)	84452	APRÉPITANT	125 mg	une gélule	SA	9
+66503721	gélule (80 mg)	84452	APRÉPITANT	80 mg	une gélule	SA	1
+66539322	gélule	84452	APRÉPITANT	125 mg	une gélule	SA	1
+66652793	comprimé	01958	FUROSÉMIDE	40 mg	un comprimé	SA	1
+66824150	gélule blanche	84452	APRÉPITANT	80 mg	une gélule	SA	1
+66824150	gélule blanche et rose	84452	APRÉPITANT	125 mg	une gélule	SA	9
+66842981	gélule	84452	APRÉPITANT	80 mg	une gélule	SA	1
+66951557	comprimé	01958	FUROSÉMIDE	40 mg	un comprimé	SA	1
+67131583	gélule	01958	FUROSÉMIDE	60 mg	une gélule	SA	1
+67240789	solution	01958	FUROSÉMIDE	20 mg	une ampoule de 2 ml	SA	1
+67299638	solution	40628	CHLORHYDRATE D'ÉPIRUBICINE	2 mg	1 ml de solution pour perfusion	SA	1
+67491777	poudre	38050	GEMCITABINE	200 mg	un flacon	FT	1
+67491777	poudre	40424	CHLORHYDRATE DE GEMCITABINE			SA	1
+67528574	comprimé	01958	FUROSÉMIDE	40 mg	un comprimé	SA	1
+67537203	solution	01958	FUROSÉMIDE	250 mg	une ampoule de 25 ml	SA	1
+67692495	poudre	38050	GEMCITABINE	200 mg	un flacon	FT	1
+67692495	poudre	40424	CHLORHYDRATE DE GEMCITABINE			SA	1
+68009803	comprimé	01958	FUROSÉMIDE	20 mg	un comprimé	SA	1
+68360453	solution	40628	CHLORHYDRATE D'ÉPIRUBICINE	2 mg	1 ml	SA	1
+68399755	gélule blanche	84452	APRÉPITANT	80 mg	une gélule de 80 mg	SA	1
+68399755	gélule rose et blanche	84452	APRÉPITANT	125 mg	une gélule de 125 mg	SA	10
+68646248	solution	40628	CHLORHYDRATE D'ÉPIRUBICINE	2 mg	1 ml de solution	SA	1
+68888874	solution	01958	FUROSÉMIDE	250 mg	une ampoule de 25 mL	SA	1
+69148236	comprimé	01958	FUROSÉMIDE	40 mg	un comprimé	SA	1
+69170784	comprimé	01958	FUROSÉMIDE	40 mg	un comprimé	SA	1
+69304938	comprimé	01958	FUROSÉMIDE	20 mg	un comprimé	SA	1
+69320173	gélule	84452	APRÉPITANT	80 mg	une gélule	SA	1
+69392443	comprimé	01958	FUROSÉMIDE	20 mg	un comprimé	SA	1
+69440571	gélule (125 mg)	84452	APRÉPITANT	125 mg	une gélule	SA	1
+69440571	gélule (80 mg)	84452	APRÉPITANT	80 mg	une gélule	SA	9
+69608841	poudre	40628	ÉPIRUBICINE (CHLORHYDRATE D')	10 mg	un flacon	SA	1
+69692800	gélule blanche	84452	APRÉPITANT	80 mg	une gélule de 80 mg	SA	1
+69692800	gélule rose et blanche	84452	APRÉPITANT	125 mg	une gélule de 125 mg	SA	10
+69753527	solution	38050	GEMCITABINE	40 mg	1 ml de solution à diluer pour perfusion	FT	1
+69753527	solution	40424	CHLORHYDRATE DE GEMCITABINE	45,6 mg	1 ml de solution à diluer pour perfusion	SA	1
+69940007	comprimé	01958	FUROSÉMIDE	20 mg	un comprimé	SA	1

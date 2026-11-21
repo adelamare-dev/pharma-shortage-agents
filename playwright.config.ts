@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 // The stack is the one e2e/fixtures/stack.mjs starts: the Mistral stub, the
@@ -32,6 +33,9 @@ export default defineConfig({
         MISTRAL_BASE_URL: "http://127.0.0.1:8790/v1",
         MISTRAL_API_KEY: "stub-key",
         PYTHONUNBUFFERED: "1",
+        // The frozen two-snapshot fixture, not the data collected each month.
+        SNAPSHOT_ROOT: resolve("e2e/fixtures/snapshots"),
+        CASES_FILE: resolve("e2e/fixtures/cases.json"),
       },
       url: "http://127.0.0.1:8123/health",
       ...server,

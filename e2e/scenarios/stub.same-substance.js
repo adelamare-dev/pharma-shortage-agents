@@ -6,8 +6,8 @@
 async (page, h) => {
   // The `same_substance` case of data/cases.json (scenarios cannot read files).
   const CIS = "65652406";
-  // An available same-substance alternative of that case in the committed
-  // snapshot of 2026-11-17 (`find_alternatives`, first one in its order).
+  // An available same-substance alternative of that case in the e2e fixture
+  // (e2e/fixtures/snapshots; `find_alternatives`, first one in its order).
   const ALTERNATIVE_CIS = "66539322";
   const ALTERNATIVE_NAME = "APREPITANT REDDY PHARMA 125 mg";
 

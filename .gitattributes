@@ -1,2 +1,3 @@
 agent/tests/data/bdpm/** -text
 data/snapshots/** -text
+e2e/fixtures/snapshots/** -text

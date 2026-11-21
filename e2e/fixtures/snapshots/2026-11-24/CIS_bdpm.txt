@@ -1,0 +1,82 @@
+63439854	APREPITANT ACCORD 125 mg et APREPITANT ACCORD 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	18/01/2019			 ACCORD HEALTHCARE FRANCE	Non
+64803271	APREPITANT ACCORD 125 mg, gélule	gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	18/01/2019			 ACCORD HEALTHCARE FRANCE	Non
+61380670	APREPITANT ACCORD 80 mg, gélule	gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	18/01/2019			 ACCORD HEALTHCARE FRANCE	Non
+65652406	APREPITANT ARROW 125 mg, gélule	gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	14/01/2019			 ARROW GENERIQUES	Non
+63703396	APREPITANT ARROW 125 mg, gélule et APREPITANT ARROW 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	14/01/2019			 ARROW GENERIQUES	Non
+69320173	APREPITANT ARROW 80 mg, gélule	gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	14/01/2019			 ARROW GENERIQUES	Non
+69440571	APREPITANT BIOGARAN 125 mg, gélule et APREPITANT BIOGARAN 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure nationale	Commercialisée	13/03/2018			 BIOGARAN	Non
+66842981	APREPITANT BIOGARAN 80 mg, gélule	gélule	orale	Autorisation active	Procédure nationale	Commercialisée	13/03/2018			 BIOGARAN	Non
+63193915	APREPITANT CRISTERS 125 mg, gélule et APREPITANT CRISTERS 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure nationale	Commercialisée	07/08/2019			 CRISTERS	Non
+65232651	APREPITANT CRISTERS 80 mg, gélule	gélule	orale	Autorisation active	Procédure nationale	Commercialisée	07/08/2019			 CRISTERS	Non
+64021886	APREPITANT EG 125 mg et APREPITANT EG 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	14/01/2019			 EG LABO - LABORATOIRES EUROGENERICS	Non
+61070180	APREPITANT EG 80 mg, gélule	gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	14/01/2019			 EG LABO - LABORATOIRES EUROGENERICS	Non
+65314130	APREPITANT EVOLUGEN 125 mg, gélule et APREPITANT EVOLUGEN 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure nationale	Commercialisée	23/01/2019			 EVOLUPHARM	Non
+66539322	APREPITANT REDDY PHARMA 125 mg, gélule	gélule	orale	Autorisation abrogée	Procédure décentralisée	Non commercialisée	11/01/2019	Warning disponibilité		 REDDY PHARMA	Non
+68399755	APREPITANT REDDY PHARMA 125 mg, gélule et APREPITANT REDDY PHARMA 80 mg, gélule	gélule et  gélule	orale	Autorisation abrogée	Procédure décentralisée	Non commercialisée	11/01/2019	Warning disponibilité		 REDDY PHARMA	Non
+62606108	APREPITANT REDDY PHARMA 80 mg, gélule	gélule	orale	Autorisation abrogée	Procédure décentralisée	Non commercialisée	11/01/2019	Warning disponibilité		 REDDY PHARMA	Non
+61633134	APREPITANT SANDOZ 125 mg, gélule et APREPITANT SANDOZ 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	22/02/2018			 SANDOZ	Non
+64468061	APREPITANT SANDOZ 80 mg, gélule	gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	22/02/2018			 SANDOZ	Non
+66503721	APREPITANT TEVA 125 mg, gélule et APREPITANT TEVA 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	18/06/2018			 TEVA (PAYS-BAS)	Non
+62977049	APREPITANT TEVA 80 mg, gélule	gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	18/06/2018			 TEVA (PAYS-BAS)	Non
+64986762	APREPITANT VIATRIS 125 mg, gélule	gélule	orale	Autorisation active	Procédure décentralisée	Non commercialisée	16/01/2018	Warning disponibilité		 VIATRIS SANTE	Non
+65843062	APREPITANT VIATRIS 125 mg, gélule et APREPITANT VIATRIS 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	16/01/2018			 VIATRIS SANTE	Non
+63669727	APREPITANT VIATRIS 80 mg, gélule	gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	16/01/2018			 VIATRIS SANTE	Non
+64982194	APREPITANT ZENTIVA 125 mg, gélule et APREPITANT ZENTIVA 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	11/01/2019			 ZENTIVA FRANCE	Non
+69692800	ATANTO 125 mg, gélule et ATANTO 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	02/01/2019			 ZYDUS FRANCE	Non
+66046596	ATANTO 80 mg, gélule	gélule	orale	Autorisation active	Procédure décentralisée	Commercialisée	02/01/2019			 ZYDUS FRANCE	Non
+60996403	BILTRICIDE 600 mg, comprimé pelliculé quadrisécable	comprimé pelliculé quadrisécable	orale	Autorisation active	Procédure nationale	Commercialisée	07/12/1981			 BAYER HEALTHCARE	Non
+60574505	EMEND 125 mg, gélule	gélule	orale	Autorisation active	Procédure centralisée	Commercialisée	11/11/2003		EU/1/03/262	 MERCK SHARP & DOHME (PAYS-BAS)	Non
+66824150	EMEND 125 mg, gélule et EMEND 80 mg, gélule	gélule et  gélule	orale	Autorisation active	Procédure centralisée	Commercialisée	11/11/2003		EU/1/03/262	 MERCK SHARP & DOHME (PAYS-BAS)	Non
+61951090	EMEND 125 mg, poudre pour suspension buvable	poudre pour suspension buvable	orale	Autorisation active	Procédure centralisée	Commercialisée	16/12/2015		EU/1/03/262	 MERCK SHARP & DOHME (PAYS-BAS)	Non
+66256064	EMEND 80 mg, gélule	gélule	orale	Autorisation active	Procédure centralisée	Commercialisée	11/11/2003		EU/1/03/262	 MERCK SHARP & DOHME (PAYS-BAS)	Non
+68360453	EPIRUBICINE ACCORD 2 mg/ml, solution injectable ou pour perfusion	solution injectable ou pour perfusion	intraveineuse;intravésicale	Autorisation active	Procédure nationale	Commercialisée	25/09/2009			 ACCORD HEALTHCARE FRANCE	Non
+67299638	EPIRUBICINE ARROW 2 mg/ml, solution pour perfusion	solution pour perfusion	intraveineuse	Autorisation abrogée	Procédure nationale	Non commercialisée	02/04/2008	Warning disponibilité		 ARROW GENERIQUES	Non
+60042349	EPIRUBICINE HIKMA 2 mg/ml, solution intravésicale/solution injectable	solution ou injectable	intraveineuse;intravésicale	Autorisation active	Procédure de reconnaissance mutuelle	Commercialisée	04/03/2020			 HIKMA FARMACEUTICA (PORTUGAL)	Non
+65534009	EPIRUBICINE MEDAC 2 mg/ml, solution pour perfusion	solution pour perfusion	intraveineuse	Autorisation active	Procédure nationale	Commercialisée	17/03/2008			 MEDAC GESELLSCHAFT FUR KLINISCHE SPEZIALPRAPARATE (ALLEMAGNE)	Non
+68646248	EPIRUBICINE TEVA CLASSICS 2 mg/ml, solution injectable ou pour perfusion	solution injectable ou pour perfusion	intraveineuse;intravésicale	Autorisation active	Procédure décentralisée	Commercialisée	17/06/2009			 TEVA SANTE	Non
+64354517	EPIRUBICINE VIATRIS 2 mg/ml, solution pour perfusion/solution intravésicale	solution pour perfusion ou	intraveineuse;intravésicale	Autorisation active	Procédure nationale	Commercialisée	23/07/2007			 VIATRIS SANTE	Non
+69608841	FARMORUBICINE 10 mg, poudre pour solution pour perfusion	poudre pour solution pour perfusion	intraveineuse	Autorisation active	Procédure nationale	Commercialisée	05/03/1990			 PFIZER HOLDING FRANCE	Non
+62362497	FARMORUBICINE 50 mg, poudre pour solution pour perfusion	poudre pour solution pour perfusion	intraveineuse	Autorisation active	Procédure nationale	Commercialisée	05/03/1990			 PFIZER HOLDING FRANCE	Non
+65449480	FUROSEMIDE ACCORD 20 mg/2 ml, solution injectable	solution injectable	intramusculaire;intraveineuse	Autorisation active	Procédure de reconnaissance mutuelle	Commercialisée	28/07/2017			 ACCORD HEALTHCARE FRANCE	Non
+68009803	FUROSEMIDE ARROW 20 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	02/11/2004			 ARROW GENERIQUES	Non
+60192594	FUROSEMIDE ARROW 40 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	30/07/2004			 ARROW GENERIQUES	Non
+63921217	FUROSEMIDE BIOGARAN 20 mg, comprimé	comprimé	orale	Autorisation active	Procédure nationale	Commercialisée	14/05/1982			 BIOGARAN	Non
+61337509	FUROSEMIDE BIOGARAN 40 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	14/05/1982			 BIOGARAN	Non
+69392443	FUROSEMIDE EG 20 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	19/03/2003			 EG LABO - LABORATOIRES EUROGENERICS	Non
+63076303	FUROSEMIDE EG 40 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	19/03/2003			 EG LABO - LABORATOIRES EUROGENERICS	Non
+66652793	FUROSEMIDE EVOLUGEN 40 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Non commercialisée	30/01/1981	Warning disponibilité		 EVOLUPHARM	Non
+63153493	FUROSEMIDE KALCEKS 20 mg/2 mL, solution injectable/pour perfusion	solution injectable ou pour perfusion	intramusculaire;intraveineuse	Autorisation active	Procédure de reconnaissance mutuelle	Commercialisée	25/05/2021			 AS KALCEKS (LETTONIE)	Non
+61003267	FUROSEMIDE LAVOISIER 20 mg/2 ml, solution injectable (IM-IV)	solution injectable	intramusculaire;intraveineuse	Autorisation active	Procédure nationale	Commercialisée	28/10/1998			 CHAIX ET DU MARAIS	Non
+67240789	FUROSEMIDE RENAUDIN 20 mg/2 mL, solution injectable (IM-IV)	solution injectable	intramusculaire;intraveineuse	Autorisation active	Procédure nationale	Commercialisée	02/12/1998			 LABORATOIRE RENAUDIN	Non
+68888874	FUROSEMIDE RENAUDIN 250 mg/25 mL, solution injectable	solution injectable	intraveineuse	Autorisation active	Procédure nationale	Commercialisée	04/09/2002			 LABORATOIRE RENAUDIN	Non
+69940007	FUROSEMIDE SANDOZ 20 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	03/07/2003			 SANDOZ	Non
+67528574	FUROSEMIDE SANDOZ 40 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	03/07/2003			 SANDOZ	Non
+61763619	FUROSEMIDE TEVA 40 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	09/07/2002			 TEVA SANTE	Non
+64270535	FUROSEMIDE TEVA 500 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	27/05/2011			 TEVA SANTE	Non
+61673890	FUROSEMIDE VIATRIS 20 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	20/12/2004			 VIATRIS SANTE	Non
+69170784	FUROSEMIDE VIATRIS 40 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	30/07/2004			 VIATRIS SANTE	Non
+62499439	FUROSEMIDE ZENTIVA 20 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	14/05/1982			 ZENTIVA FRANCE	Non
+69148236	FUROSEMIDE ZENTIVA 40 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	14/05/1982			 ZENTIVA FRANCE	Non
+62435116	FUROSEMIDE ZENTIVA 500 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	06/11/2014			 ZENTIVA FRANCE	Non
+63518554	FUROSEMIDE ZYDUS 20 mg, comprimé	comprimé	orale	Autorisation active	Procédure nationale	Commercialisée	01/04/2015			 ZYDUS FRANCE	Non
+66951557	FUROSEMIDE ZYDUS 40 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	01/04/2015			 ZYDUS FRANCE	Non
+65432869	GEMCITABINE ACCORD 100 mg/ml, solution à diluer pour perfusion	solution à diluer pour perfusion	intraveineuse	Autorisation active	Procédure nationale	Commercialisée	30/12/2011			 ACCORD HEALTHCARE FRANCE	Non
+64622919	GEMCITABINE ACCORD 1000 mg, poudre pour solution pour perfusion	poudre pour solution pour perfusion	intraveineuse	Autorisation abrogée	Procédure nationale	Non commercialisée	22/04/2008	Warning disponibilité		 ACCORD HEALTHCARE FRANCE	Non
+67692495	GEMCITABINE ACCORD 200 mg, poudre pour solution pour perfusion	poudre pour solution pour perfusion	intraveineuse	Autorisation abrogée	Procédure nationale	Non commercialisée	22/04/2008	Warning disponibilité		 ACCORD HEALTHCARE FRANCE	Non
+64077205	GEMCITABINE ACCORD 2000 mg, poudre pour solution pour perfusion	poudre pour solution pour perfusion	intraveineuse	Autorisation abrogée	Procédure nationale	Non commercialisée	17/02/2010	Warning disponibilité		 ACCORD HEALTHCARE FRANCE	Non
+69753527	GEMCITABINE ARROW 40 mg/mL, solution à diluer pour perfusion	solution à diluer pour perfusion	intraveineuse	Autorisation active	Procédure nationale	Commercialisée	27/04/2010			 EUGIA PHARMA (MALTA) (MALTE)	Non
+63693564	GEMCITABINE HIKMA 38 mg/mL, solution à diluer pour perfusion	solution à diluer pour perfusion	intraveineuse	Autorisation active	Procédure décentralisée	Commercialisée	29/06/2020			 HIKMA FARMACEUTICA (PORTUGAL)	Non
+62454764	GEMCITABINE HOSPIRA 38 mg/mL, solution à diluer pour perfusion	solution à diluer pour perfusion	intraveineuse	Autorisation active	Procédure décentralisée	Commercialisée	14/04/2011			 PFIZER HOLDING FRANCE	Non
+62099847	GEMCITABINE KABI 38 mg/mL, solution à diluer pour perfusion	solution à diluer pour perfusion	intraveineuse	Autorisation active	Procédure décentralisée	Non commercialisée	25/04/2016	Warning disponibilité		 FRESENIUS KABI FRANCE	Non
+63961770	GEMCITABINE SANDOZ 40 mg/ml, solution à diluer pour perfusion	solution à diluer pour perfusion	intraveineuse	Autorisation active	Procédure décentralisée	Commercialisée	29/12/2010			 SANDOZ	Non
+62308535	GEMCITABINE SUN 10 mg/mL, solution pour perfusion	solution pour perfusion	intraveineuse	Autorisation active	Procédure décentralisée	Commercialisée	23/12/2016			 SUN PHARMACEUTICAL INDUSTRIES EUROPE (PAYS BAS)	Non
+61928914	GEMZAR 1000 mg, poudre pour solution pour perfusion	poudre pour solution pour perfusion	intraveineuse	Autorisation active	Procédure de reconnaissance mutuelle	Commercialisée	22/06/1996			 CHEPLAPHARM ARZNEIMITTEL (ALLEMAGNE)	Non
+67491777	GEMZAR 200 mg, poudre pour solution pour perfusion	poudre pour solution pour perfusion	intraveineuse	Autorisation active	Procédure de reconnaissance mutuelle	Commercialisée	22/06/1996			 CHEPLAPHARM ARZNEIMITTEL (ALLEMAGNE)	Non
+63736250	LASILIX 10 mg/ml, solution buvable	solution buvable	orale	Autorisation active	Procédure nationale	Commercialisée	20/10/1987			 SANOFI WINTHROP INDUSTRIE	Non
+66441419	LASILIX 20 mg/2 ml, solution injectable en ampoule	solution injectable	intramusculaire;intraveineuse	Autorisation active	Procédure nationale	Commercialisée	06/05/1988			 SANOFI WINTHROP INDUSTRIE	Non
+65606743	LASILIX 40 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	16/10/1987			 SANOFI WINTHROP INDUSTRIE	Non
+69304938	LASILIX FAIBLE 20 mg, comprimé	comprimé	orale	Autorisation active	Procédure nationale	Commercialisée	05/04/1977			 SANOFI WINTHROP INDUSTRIE	Non
+67131583	LASILIX RETARD 60 mg, gélule	gélule	orale	Autorisation active	Procédure nationale	Non commercialisée	31/07/1981	Warning disponibilité		 SANOFI WINTHROP INDUSTRIE	Non
+67537203	LASILIX SPECIAL 250 mg/25 ml, solution injectable en ampoule	solution injectable	intraveineuse	Autorisation active	Procédure nationale	Commercialisée	28/10/1987			 SANOFI WINTHROP INDUSTRIE	Non
+61547571	LASILIX SPECIAL 500 mg, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	28/10/1987			 SANOFI WINTHROP INDUSTRIE	Non
+63824615	LOGIRENE, comprimé sécable	comprimé sécable	orale	Autorisation active	Procédure nationale	Commercialisée	10/07/1987			 LABORATOIRE XO	Non

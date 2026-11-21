@@ -113,6 +113,9 @@ start("agent", "uv", ["run", "uvicorn", "main:app", "--host", "127.0.0.1", "--po
     MISTRAL_BASE_URL: `http://127.0.0.1:${STUB_PORT}/v1`,
     MISTRAL_API_KEY: "stub-key",
     PYTHONUNBUFFERED: "1",
+    // The frozen two-snapshot fixture, not the data collected each month.
+    SNAPSHOT_ROOT: join(root, "e2e", "fixtures", "snapshots"),
+    CASES_FILE: join(root, "e2e", "fixtures", "cases.json"),
   },
 });
 await waitFor("http://127.0.0.1:8123/health", "agent");

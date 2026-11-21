@@ -1,4 +1,4 @@
-// The Signals screen lists what the agent serves from the real snapshot, with
+// The Signals screen lists what the agent serves from the e2e fixture snapshots, with
 // the source notice below it. No model is involved.
 // Needs the stack (`node e2e/fixtures/stack.mjs`, or `pnpm e2e`).
 async (_page, h) => {

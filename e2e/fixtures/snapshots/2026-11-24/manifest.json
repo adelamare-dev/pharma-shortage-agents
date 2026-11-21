@@ -1,0 +1,11 @@
+{
+  "snapshotDate": "2026-11-24",
+  "sourceUpdated": "2026-11-10",
+  "files": {
+    "CIS_bdpm.txt": "9519ce8ca9d0c0782660370b6fb8bd00cd6ca36cebfec92e0b88f520bf25b5c1",
+    "CIS_COMPO_bdpm.txt": "b696720c38bdebcf4c3a4c0c0b4ec2627bfb332deb61b9332a083c4e311a612f",
+    "CIS_GENER_bdpm.txt": "21ac9b66a486917348ee39078eb2fe1f594a426c6d3863565aa44dca27dfc0c9",
+    "CIS_CIP_Dispo_Spec.txt": "af00eab9f0313a6bfd23498f67afa5f6fecce7ba8894c364c3904d98ec1111b6",
+    "CIS_MITM.txt": "217c5ee5997468c90970adcae623daaef9b831c476dfcf0af40f9eb2d9b7cc89"
+  }
+}

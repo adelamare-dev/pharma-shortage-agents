@@ -6,7 +6,7 @@
 async (page, h) => {
   // The `no_alternative` case of data/cases.json (scenarios cannot read files).
   const CIS = "60996403";
-  // FUROSEMIDE VIATRIS 20 mg in the committed snapshot of 2026-11-17: another
+  // FUROSEMIDE VIATRIS 20 mg in the e2e fixture (e2e/fixtures/snapshots): another
   // active substance than the case, so it is not a same-substance alternative.
   const FOREIGN_CIS = "61673890";
   // The `same_substance` case of data/cases.json (scenarios cannot read files).

@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "scenario": "same_substance",
+      "cis": "65652406",
+      "synthetic": false,
+      "why": "Tension on a MITM product with two available same-substance alternatives from other holders."
+    },
+    {
+      "scenario": "ght_transfer",
+      "cis": "62308535",
+      "synthetic": false,
+      "why": "Shortage (status 1) of a MITM product, the case where stock is sought inside the GHT."
+    },
+    {
+      "scenario": "other_strength_or_form",
+      "cis": "69608841",
+      "synthetic": false,
+      "why": "Shortage of a MITM product with 7 other CIS of the same substance but none with the same form and dosage."
+    },
+    {
+      "scenario": "no_alternative",
+      "cis": "60996403",
+      "synthetic": false,
+      "why": "Shortage of a MITM product whose active substance appears in no other CIS."
+    }
+  ]
+}
