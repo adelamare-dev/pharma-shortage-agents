@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 
 import pytest
+from langgraph.errors import GraphInterrupt
+from pydantic import ValidationError
 
 import frontend_tools
 from frontend_tools import request_approval
@@ -310,5 +312,40 @@ def test_note_over_limit_is_refused_without_interrupt(store, interrupt_spy):
     receipt = call(note="n" * (frontend_tools.MAX_NOTE_CHARS + 1))
     assert receipt["outcome"] == "refused"
     assert receipt["reason"] == "note too long: 2001 characters (max 2000)"
+    assert interrupt_spy.calls == []
+    assert store.notes() == []
+
+
+def test_an_empty_thread_id_is_refused_without_interrupt(store, interrupt_spy):
+    receipt = call(thread="")
+    assert receipt["outcome"] == "refused"
+    assert receipt["reason"] == "missing thread id"
+    assert receipt["cis"] == SHORT
+    assert receipt["message"] == "The conversation could not be identified. Nothing was changed."
+    assert interrupt_spy.calls == []
+    assert store.notes() == []
+
+
+def test_an_answer_after_a_reset_applies_once(store, interrupt_spy, monkeypatch):
+    # First pass: the card is shown and the graph parks on the interrupt.
+    def park(message=None, action=None, args=None):
+        raise GraphInterrupt()
+
+    monkeypatch.setattr(frontend_tools, "copilotkit_interrupt", park)
+    with pytest.raises(GraphInterrupt):
+        call()
+    store.reset()
+    # Resume: the same call id, now with the pharmacist's answer.
+    monkeypatch.setattr(frontend_tools, "copilotkit_interrupt", lambda **_: (json.dumps(interrupt_spy.answer), interrupt_spy.answer))
+    assert call()["outcome"] == "approved"
+    assert len(store.notes()) == 1
+    assert call()["outcome"] == "approved"
+    assert len(store.notes()) == 1
+
+
+def test_a_non_string_note_is_rejected_by_the_tool_schema_without_interrupt(store, interrupt_spy):
+    # The tool's argument schema refuses it before the body runs.
+    with pytest.raises(ValidationError, match="note"):
+        call(note=123)
     assert interrupt_spy.calls == []
     assert store.notes() == []

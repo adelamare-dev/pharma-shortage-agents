@@ -214,11 +214,11 @@ def test_the_message_kept_for_the_retry_has_no_tool_call_anywhere():
     assert "tool_calls" not in convert(kept)
 
 
-def _approval(note: str, call_id: str = "call1") -> AIMessage:
+def _approval(note: str, call_id: str = "call1", text: str = "") -> AIMessage:
     import json
 
     return AIMessage(
-        "",
+        text,
         tool_calls=[{"id": call_id, "name": "request_approval", "args": {"note": note}}],
         additional_kwargs={
             "tool_calls": [
@@ -256,6 +256,27 @@ def test_note_marked_after_second_failure_keeps_tool_call():
     kept = [m for m in messages if isinstance(m, AIMessage) and m.tool_calls]
     assert len(kept) == 1
     assert kept[0].tool_calls[0]["name"] == "request_approval"
+    assert kept[0].tool_calls[0]["args"]["note"] == "Switch to CIS ⟦unverified:69999999⟧."
+    streamed = json.loads(kept[0].additional_kwargs["tool_calls"][0]["function"]["arguments"])
+    assert streamed == kept[0].tool_calls[0]["args"]
+    assert any(isinstance(m, ToolMessage) for m in messages)
+
+
+def test_valid_text_with_a_failing_note_retries_once_then_marks_the_note():
+    import json
+
+    text = "Submitting the plan for approval."
+    model, messages = run(
+        [
+            _approval("Switch to CIS 69999999.", text=text),
+            _approval("Switch to CIS 69999999.", "call2", text=text),
+            AIMessage("Done."),
+        ]
+    )
+    assert len(model.calls) == 3
+    kept = [m for m in messages if isinstance(m, AIMessage) and m.tool_calls]
+    assert len(kept) == 1
+    assert kept[0].content == text
     assert kept[0].tool_calls[0]["args"]["note"] == "Switch to CIS ⟦unverified:69999999⟧."
     streamed = json.loads(kept[0].additional_kwargs["tool_calls"][0]["function"]["arguments"])
     assert streamed == kept[0].tool_calls[0]["args"]

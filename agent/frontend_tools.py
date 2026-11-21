@@ -131,6 +131,15 @@ def request_approval(
             "Nothing was changed.",
             reason=f"note too long: {len(note)} characters (max {MAX_NOTE_CHARS})",
         )
+    thread_id = config.get("configurable", {}).get("thread_id", "")
+    if not thread_id:
+        # Without a conversation id the idempotency key is shared by every thread.
+        return _receipt(
+            "refused",
+            cis,
+            "The conversation could not be identified. Nothing was changed.",
+            reason="missing thread id",
+        )
     known = {a["cis"] for a in store.alternatives(cis)}
     # A CIS written in the note counts as cited: marks hold it too.
     cited_in_note = [n for n in CIS_TOKEN_RE.findall(note) if n != cis]
@@ -179,7 +188,7 @@ def request_approval(
             return _receipt("rejected", cis, "Rejected by the user. Nothing was changed.", declined=shown)
         return _receipt("rejected", cis, MALFORMED_MESSAGE, declined=shown, reason=problem)
 
-    key = f"{config.get('configurable', {}).get('thread_id', '')}:{tool_call_id}"
+    key = f"{thread_id}:{tool_call_id}"
     # _answer_problem has checked that chosen is a list of shown string ids.
     applied = store.apply_effects(key, cis, cast("list[str]", chosen), {"note": note, "alternativeCis": alternative_cis})
     return _receipt(
