@@ -3,5 +3,6 @@
   "exclude": ["**/.venv", "**/node_modules"],
   "venvPath": "agent",
   "venv": ".venv",
+  "typeCheckingMode": "standard",
   "executionEnvironments": [{ "root": "agent" }]
 }

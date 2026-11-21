@@ -82,7 +82,7 @@ def write_cases(path: Path, cis_by_scenario: dict[str, str]) -> Path:
 def case_file(tmp_path: Path, monkeypatch, first: str) -> None:
     # `first` is the CIS of one scenario; the three others point at unknown CIS.
     scenarios = ("same_substance", "ght_transfer", "other_strength_or_form", "no_alternative")
-    mapping = dict(zip(scenarios, [first, "9001", "9002", "9003"]))
+    mapping: dict[str, str] = dict(zip(scenarios, [first, "9001", "9002", "9003"]))
     monkeypatch.setenv("CASES_FILE", str(write_cases(tmp_path / "cases.json", mapping)))
 
 

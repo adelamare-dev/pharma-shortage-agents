@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import sys
 from pathlib import Path
 
@@ -58,7 +59,8 @@ def describe(snapshot: Snapshot, cis: str, scenario: str) -> str:
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     snapshot = load_snapshot(latest_snapshot_dirs(Path(__file__).resolve().parents[2] / "data" / "snapshots")[0])
     print(f"Snapshot {snapshot.date}")
     for scenario in SCENARIOS:

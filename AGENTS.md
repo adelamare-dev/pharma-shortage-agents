@@ -39,6 +39,8 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), u
 - `sfw pnpm demo` — production build, then both servers without reload. The video call runs on this, never on `pnpm dev`.
 - `sfw pnpm lint` — ESLint on the web app (`agent/` is not covered).
 - `sfw pnpm test:agent` — pytest in `agent/`; offline, no real key needed (uv's malware-check does need network).
+- `sfw pnpm typecheck:agent` — basedpyright on `agent/`, `standard` mode, config in `pyrightconfig.json`.
+- `sfw pnpm check` — lint + web types + agent types + pytest; no e2e, no ports.
 - `sfw pnpm e2e` — builds the app, starts the Mistral stub (`:8790`), agent and web; runs the `offline` and `stub` projects.
 - `sfw pnpm e2e:live` — `live` project (`e2e/scenarios/live.smoke.js`, one real model call) against a running `sfw pnpm demo` with a real key; the agent log then shows a `model_usage` line.
 - Mistral access: the API needs billing activation (pay-as-you-go); free mode only covers Vibe and Studio. Monthly spending cap: 2 USD, set in the console on 2026-11-17; reaching it suspends API access until next month. Per-model rate limits are not published: read them on the console's Limits page. A live check on 2026-11-17 got an answer from `ministral-14b-2512`.
@@ -56,6 +58,7 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), u
 - Validated at **1280×720**; no mobile work.
 - **Conventional Commits**, no AI attribution. No pushes. No `--force`/`--hard`, no deletion beyond what the task produces.
 - Machine has 7.65 GB RAM: at most two parallel sub-agents at a time; never run grep/glob over `node_modules`.
+- **An agent session never leaves the app running.** It does not start `pnpm demo`/`pnpm dev` in the background and walk away; before handing back, it stops the tree with `taskkill /PID <concurrently pid> /T /F` and checks that ports 3000 and 8123 are free. Never kill by process name: `node` and `python` also run the session's MCP servers.
 
 ## Conventions
 

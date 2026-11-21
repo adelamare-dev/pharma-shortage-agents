@@ -11,7 +11,7 @@ The orchestrator's tools are `assess_substitution` and `request_approval` (`tool
 - Resync the environment: `uv sync` (run by `sfw pnpm install` through `scripts/agent-sync.mjs`, which keeps the malware check and explains an api.osv.dev outage).
 - Dev server: `uv run uvicorn main:app --host 127.0.0.1 --port 8123 --reload`.
 - Tests: `uv run pytest -q`. They run offline: `tests/conftest.py` sets a fake key and the model is simulated or stopped before any network call. `tests/test_brand_names.py` walks `src/`, `agent/` and `e2e/` for blocklisted names.
-- Type check (Pylance's checker): `sfw pnpm dlx pyright@1.1.414 -p pyrightconfig.json` from the repo root. The version is pinned past the 7-day cooldown and nothing is added to the project. Two known errors remain: `scripts/case_candidates.py:61` and `tests/test_shortage_api.py:86`.
+- Type check: `sfw pnpm typecheck:agent` from the repo root (basedpyright, `standard` mode, config in `pyrightconfig.json`).
 - Add a dependency: `uv add <pkg>`, then check `exclude-newer`, `no-build` and `malware-check` in `pyproject.toml` do not refuse it. An exception is exact and justified, never a loosened rule.
 
 ## Conventions
