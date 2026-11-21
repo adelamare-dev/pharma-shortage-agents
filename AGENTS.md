@@ -28,7 +28,7 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | Figure guard cases (Python rule only) + web mark pattern | `agent/tests/data/figure_cases.json`, `src/lib/figure-guard.ts` (`MARK_RE`) |
 | Plan card and receipt (approval UI) | `src/hooks/use-request-approval.tsx`, `src/components/chat/shortage-plan-card.tsx`, `src/components/chat/approval-receipt.tsx` |
 | Web hardening: security headers (CSP `img-src`, `frame-ancestors`, `X-Frame-Options`), https-only source links | `next.config.ts`, `src/lib/safe-url.ts` (`httpsUrl`) |
-| Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/scenarios/stub.smoke.js`, `e2e/scenarios/stub.same-substance.js`, `stub.no-alternative.js`, `stub.other-molecule.js`, `stub.malformed-approval.js`, `stub.empty-alternatives.js`, `stub.marked-note.js`, `stub.cold-load.js`, `stub.unsafe-markdown.js`; specs `e2e/specs/safe-url.unit.spec.ts`, `e2e/specs/security-headers.offline.spec.ts` |
+| Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/fixtures/run-agent.mjs` (agent wrapper that writes `.playwright-mcp/e2e-agent.log`), `e2e/lib/forbidden-log-lines.mjs`, `e2e/specs/agent-log.guard.spec.ts`, `e2e/scenarios/stub.smoke.js`, `e2e/scenarios/stub.same-substance.js`, `stub.no-alternative.js`, `stub.other-molecule.js`, `stub.malformed-approval.js`, `stub.empty-alternatives.js`, `stub.marked-note.js`, `stub.cold-load.js`, `stub.unsafe-markdown.js`; specs `e2e/specs/safe-url.unit.spec.ts`, `e2e/specs/security-headers.offline.spec.ts` |
 | Spec & plans (gitignored, cite nothing from it) | `SETUP/` |
 
 ## Setup & commands
@@ -42,7 +42,7 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), u
 - `sfw pnpm test:agent` — pytest in `agent/`; offline, no real key needed (uv's malware-check does need network).
 - `sfw pnpm typecheck:agent` — basedpyright on `agent/`, `standard` mode, config in `pyrightconfig.json`.
 - `sfw pnpm check` — lint + web types + agent types + pytest; no e2e, no ports.
-- `sfw pnpm e2e` — builds the app, starts the Mistral stub (`:8790`), agent and web; runs the `offline` and `stub` projects.
+- `sfw pnpm e2e` — builds the app, starts the Mistral stub (`:8790`), agent and web; runs the `offline` and `stub` projects, then the `agent-log` guard that fails on a forbidden line in the agent log.
 - `sfw pnpm e2e:live` — `live` project (`e2e/scenarios/live.smoke.js`, one real model call) against a running `sfw pnpm demo` with a real key; the agent log then shows a `model_usage` line.
 - Mistral access: the API needs billing activation (pay-as-you-go); free mode only covers Vibe and Studio. Monthly spending cap: 2 USD, set in the console on 2026-11-17; reaching it suspends API access until next month. Per-model rate limits are not published: read them on the console's Limits page. A live check on 2026-11-17 got an answer from `ministral-14b-2512`.
 - `sfw pnpm exec playwright install chromium` — once.

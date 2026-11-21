@@ -3,12 +3,14 @@
 Scenarios are plain JavaScript files with two runners over one source: `@playwright/test` (`sfw pnpm e2e`, `sfw pnpm e2e:live`) and the Playwright MCP plugin (`browser_run_code_unsafe`).
 
 ```
-playwright.config.ts           projects offline / stub / live, and the stub stack as webServer
+playwright.config.ts           projects offline / stub / live / agent-log, and the stub stack as webServer
 e2e/
   build.mjs                    pnpm e2e:build (plugin files)
   playwright.live.config.ts    the live project only, no webServer
   lib/helpers.js               (page) => helpers, one expression
   lib/load-scenario.mjs        assembles helpers + one scenario (used by build.mjs and the spec)
+  lib/forbidden-log-lines.mjs  the substrings the agent log must not hold
+  fixtures/run-agent.mjs       starts the agent and copies its output to the log file
   scenarios/<group>.<name>.js  async (page, h) => { ... }, one expression
   specs/scenarios.spec.ts      one test per scenario file
 ```
@@ -17,7 +19,8 @@ e2e/
 
 On the maintainer's machine every pnpm command runs through Socket Firewall (`sfw pnpm …`).
 
-- `sfw pnpm e2e` builds the web app, starts the stub stack (stub, agent, web) and runs the `offline` and `stub` projects. The runner starts and stops the servers; ports 8790, 8123 and 3000 must be free (`reuseExistingServer` is off).
+- `sfw pnpm e2e` builds the web app, starts the stub stack (stub, agent, web) and runs the `offline`, `stub` and `agent-log` projects. The runner starts and stops the servers; ports 8790, 8123 and 3000 must be free (`reuseExistingServer` is off).
+- The agent runs through `fixtures/run-agent.mjs`, which truncates `.playwright-mcp/e2e-agent.log` at start and copies the agent's stdout and stderr into it; stopping the runner stops the agent's whole process tree. Once `offline` and `stub` are done, the `agent-log` project (`specs/agent-log.guard.spec.ts`, test `guard.agent log holds no forbidden line`) reads that file and fails when it is missing, empty, or holds a line containing one of the substrings in `FORBIDDEN_LOG_LINES` (`lib/forbidden-log-lines.mjs`, today `Deserializing unregistered type`); the message quotes each offending line with its number. To add a pattern, add a string to that list.
 - One scenario: `sfw pnpm e2e -g stub.smoke` (pnpm appends the arguments to `playwright test`; the build still runs first).
 - `sfw pnpm e2e:live` runs the `live` project against a `sfw pnpm demo` you started yourself with a real `MISTRAL_API_KEY`; it starts no server. Live runs need Mistral's "API pay-as-you-go": free mode is held to low request limits, so most runs end on a 429.
 - Each test logs `<name>: n/n cases passed` and fails when a case fails, with the failed cases in the error. A `live.*` test also prints one line `live-result <JSON>` before it can fail.

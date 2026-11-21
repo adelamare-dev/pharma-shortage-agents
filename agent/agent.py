@@ -17,6 +17,7 @@ from deepagents import (
 )
 from langchain.agents.middleware import AgentMiddleware
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
 from figure_guard_middleware import FigureGuardMiddleware
 from models import orchestrator_chat_model
@@ -38,6 +39,20 @@ register_harness_profile(
 )
 
 
+# Types the checkpoint may rebuild on resume, beyond LangGraph's built-in safe
+# list. Anything else is refused; each entry was observed in a run.
+CHECKPOINT_TYPES: list[tuple[str, str]] = [
+    # The AG-UI run context (`Context`) that CopilotKitMiddleware keeps in the
+    # agent state under `copilotkit.context`.
+    ("ag_ui._generated.models", "Context"),
+]
+
+
+def checkpointer() -> MemorySaver:
+    """An in-memory checkpointer that restores only `CHECKPOINT_TYPES`."""
+    return MemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=CHECKPOINT_TYPES))
+
+
 def build_agent():
     """Build the shortage orchestrator."""
     # Typed with `Any` state: CopilotKitMiddleware declares its own state schema,
@@ -51,5 +66,5 @@ def build_agent():
         tools=build_agent_tools(),
         system_prompt=ORCHESTRATOR_PROMPT,
         middleware=middleware,
-        checkpointer=MemorySaver(),
+        checkpointer=checkpointer(),
     )

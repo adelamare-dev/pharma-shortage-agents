@@ -25,7 +25,7 @@
     "typecheck:agent": "cd agent && uv run basedpyright -p ../pyrightconfig.json",
     "typecheck:web": "tsc --noEmit",
     "check": "pnpm lint && pnpm typecheck:web && pnpm typecheck:agent && pnpm test:agent",
-    "e2e": "pnpm build && playwright test --project=offline --project=stub",
+    "e2e": "pnpm build && playwright test --project=offline --project=stub --project=agent-log",
     "e2e:live": "playwright test --config e2e/playwright.live.config.ts",
     "e2e:build": "node e2e/build.mjs",
     "postinstall": "node scripts/agent-sync.mjs"

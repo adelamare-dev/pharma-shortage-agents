@@ -19,6 +19,8 @@ export default defineConfig({
     { name: "offline", grep: /offline\./ },
     { name: "stub", grep: /stub\./ },
     { name: "live", grep: /live\./ },
+    // Reads the agent log once the other projects are done.
+    { name: "agent-log", grep: /(^|\s)guard\./, dependencies: ["offline", "stub"] },
   ],
   webServer: [
     {
@@ -27,8 +29,7 @@ export default defineConfig({
       ...server,
     },
     {
-      command: "uv run uvicorn main:app --host 127.0.0.1 --port 8123",
-      cwd: "agent",
+      command: "node e2e/fixtures/run-agent.mjs .playwright-mcp/e2e-agent.log",
       env: {
         MISTRAL_BASE_URL: "http://127.0.0.1:8790/v1",
         MISTRAL_API_KEY: "stub-key",
