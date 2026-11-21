@@ -68,15 +68,18 @@ Copy `.env.example` to `.env` to change a default; the web app works without it.
 | `pnpm demo`        | Build, then run web and agent without hot reload     |
 | `pnpm build`       | Production build of the web app                      |
 | `pnpm lint`        | ESLint (web app only)                                |
+| `pnpm typecheck:agent` | Type check of the agent (basedpyright, `agent/`) |
+| `pnpm check`       | Lint, both type checks and agent tests (no e2e) |
 | `pnpm test:agent`  | Agent tests (pytest, offline)                        |
-| `pnpm e2e`         | Browser scenarios, offline and stub (starts its servers) |
+| `pnpm e2e`         | Browser scenarios, offline, stub and agent-log guard (starts its servers) |
 | `pnpm e2e:live`    | Live scenarios against a running `pnpm demo`         |
 | `pnpm e2e:build`   | Assemble the scenarios for the Playwright plugin     |
 
 ## Tests
 
 - **Agent:** `pnpm test:agent` runs pytest in `agent/`. It makes no model call and needs no real key (`uv` itself needs network access for its malware check).
-- **Browser scenarios:** they live in `e2e/scenarios/` and run under `@playwright/test` or through the Playwright MCP plugin, from one source. `pnpm exec playwright install chromium` once, then `pnpm e2e` builds the web app, starts the Mistral stub, the agent and the web app (ports 8790, 8123 and 3000 must be free) and runs the `offline` and `stub` projects.
+- **Type checks:** `pnpm typecheck:agent` (basedpyright) and `pnpm typecheck:web` (`tsc`) run alone; `pnpm check` runs them with lint and the agent tests.
+- **Browser scenarios:** they live in `e2e/scenarios/` and run under `@playwright/test` or through the Playwright MCP plugin, from one source. `pnpm exec playwright install chromium` once, then `pnpm e2e` builds the web app, starts the Mistral stub, the agent and the web app (ports 8790, 8123 and 3000 must be free) and runs the `offline`, `stub` and `agent-log` projects on the frozen fixture under `e2e/fixtures/` (not `data/snapshots/`); see `e2e/README.md` to regenerate it.
 
 See `e2e/README.md` for the details.
 
