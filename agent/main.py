@@ -1,6 +1,7 @@
 """Pharma Shortage Agent — FastAPI + CopilotKit AG-UI entry point."""
 
 import os
+from typing import Optional, Union
 
 from dotenv import load_dotenv
 
@@ -28,6 +29,8 @@ from copilotkit import LangGraphAGUIAgent
 from copilotkit.langgraph import copilotkit_customize_config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from langchain_core.runnables import RunnableConfig
+from langgraph.graph.state import CompiledStateGraph
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent import build_agent
@@ -79,10 +82,10 @@ class _StandardInterruptAgent(LangGraphAGUIAgent):
     def __init__(
         self,
         *,
-        name,
-        graph,
-        description=None,
-        config=None,
+        name: str,
+        graph: CompiledStateGraph,
+        description: Optional[str] = None,
+        config: Union[Optional[RunnableConfig], dict] = None,
         enable_legacy_on_interrupt_event: bool = True,
         emit_interrupt_outcome: bool = False,
     ):
@@ -109,6 +112,7 @@ add_langgraph_fastapi_endpoint(
     agent=pharma_agent,
     path="/copilotkit/agents/pharma_shortage_agent",
 )
+
 
 @app.get("/health")
 async def health():

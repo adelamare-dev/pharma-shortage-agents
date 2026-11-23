@@ -157,6 +157,14 @@ def test_main_with_prune_removes_the_oldest(tmp_path, monkeypatch):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["2026-10-01", "2026-11-01"]
 
 
+def test_main_with_prune_says_when_nothing_is_removed(tmp_path, monkeypatch, capsys):
+    for name in ("2026-10-01", "2026-11-01"):
+        _snapshot(tmp_path, name, name)
+    _run_main(monkeypatch, "--out", str(tmp_path), "--prune")
+    assert "Nothing to prune" in capsys.readouterr().out
+    assert len(list(tmp_path.iterdir())) == 2
+
+
 def test_main_warns_when_availability_is_unchanged(tmp_path, monkeypatch, capsys):
     _snapshot(tmp_path, "2026-10-01", "2026-10-01", dispo=b"y")
     _run_main(monkeypatch, "--out", str(tmp_path), "--source-updated", "2026-11-01")

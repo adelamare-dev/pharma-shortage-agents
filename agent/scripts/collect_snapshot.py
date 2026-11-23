@@ -157,7 +157,10 @@ def main() -> None:
         if args.source_updated is not None:
             parser.error("--prune does not collect: drop --source-updated")
         root = args.out.resolve()
-        for folder in prunable(args.out):
+        old = prunable(args.out)
+        if not old:
+            print("Nothing to prune: at most two snapshots.")
+        for folder in old:
             if root not in folder.resolve().parents:
                 raise SystemExit(f"refusing to remove {folder}: outside {args.out}")
             shutil.rmtree(folder)

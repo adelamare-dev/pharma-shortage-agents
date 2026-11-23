@@ -16,13 +16,13 @@ import {
 
 // The standard interrupt as the runtime delivers it: the tool's value sits
 // under `metadata.langgraph.raw`.
-type Interrupt = {
+type ApprovalInterrupt = {
   reason?: string;
   metadata?: { langgraph?: { raw?: { plan?: PlanArgs } } };
 };
 
 // The one place that knows where the plan sits inside the interrupt.
-export function approvalPlan(interrupt: Interrupt | null): PlanArgs | undefined {
+export function approvalPlan(interrupt: ApprovalInterrupt | null): PlanArgs | undefined {
   return interrupt?.reason === "request_approval"
     ? interrupt.metadata?.langgraph?.raw?.plan
     : undefined;
@@ -61,9 +61,9 @@ export function useRequestApproval() {
   useInterrupt({
     agentId: "pharma_shortage_agent",
     enabled: (event) =>
-      (event.value as Interrupt | undefined)?.reason === "request_approval",
+      (event.value as ApprovalInterrupt | undefined)?.reason === "request_approval",
     render: ({ interrupt, resolve }) => {
-      const args = approvalPlan(interrupt as Interrupt | null);
+      const args = approvalPlan(interrupt as ApprovalInterrupt | null);
       // The interrupt API requires an element; an empty fragment renders nothing.
       if (!args) return <></>;
 
