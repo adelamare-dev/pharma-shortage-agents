@@ -20,6 +20,7 @@ import {
   alternativesText,
   analyzeMessage,
   groupCountText,
+  localhostHintText,
   noChangeText,
   pinnedSignalKindLabels,
   presentationText,
@@ -250,6 +251,8 @@ export function SignalsPanel() {
       {state.phase === "error" && (
         <p role="alert" className="flex-1 p-8 text-sm text-destructive">
           {signalsPanelText.error} {state.message}
+          {window.location.hostname !== "localhost" &&
+            ` ${localhostHintText(window.location.port)}`}
         </p>
       )}
       {state.phase === "ready" && (

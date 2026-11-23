@@ -19,6 +19,9 @@ export const signalsPanelText = {
   demoCase: "demo case",
 } as const;
 
+export const localhostHintText = (port: string) =>
+  `Open http://localhost:${port || "3000"}`;
+
 export const noChangeText = (since: string) => `No change since ${since}.`;
 
 export const signalWindowText = (since: string, snapshotDate: string) =>
