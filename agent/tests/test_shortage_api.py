@@ -270,7 +270,7 @@ def test_stored_notes_are_capped(root):
 
 def test_previous_status_is_served_only_when_known(client):
     rows = {(s["cis"], s["cip13"]): s for s in client.get("/api/shortages/signals").json()["signals"]}
-    # CIS 500 went from tension (2) to shortage (1); the others have no earlier line.
+    # CIS 500 went from tension (2) to shortage (1); CIS 100 and 300 are new, CIS 600 was removed.
     assert rows[("500", None)]["previousStatus"] == 2
     assert "previousStatus" not in rows[("100", None)]
     assert "previousStatus" not in rows[("300", "3400930000300")]
