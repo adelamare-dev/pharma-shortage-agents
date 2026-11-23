@@ -13,7 +13,7 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 
 | What | Where |
 |---|---|
-| Web: Next 16.4.6 (App Router), CopilotKit 1.85.0, React 19, Tailwind v4, shadcn/radix | `src/app`, `src/components`, `src/hooks`, `src/lib` |
+| Web: Next 16.4.6 (App Router), CopilotKit 1.88.0, React 19, Tailwind v4, shadcn/radix | `src/app`, `src/components`, `src/hooks`, `src/lib` |
 | CopilotKit runtime → agent (only Next route) | `src/app/api/copilotkit/[[...slug]]/route.ts` |
 | Brand, suggestions, UI text (single source) | `src/content/brand.ts`, `src/content/ui-text.ts` |
 | Agent: FastAPI + LangGraph on `:8123` | `agent/main.py`, `agent/agent.py` (`pharma_shortage_agent`) |
