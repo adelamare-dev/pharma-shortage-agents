@@ -54,7 +54,7 @@ __pycache__/
 *.pem
 
 # LLM
-.serena
+.serena/
 .playwright-mcp/
 .playwright
 .superpowers
