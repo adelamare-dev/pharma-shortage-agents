@@ -47,7 +47,7 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), u
 - Mistral access: the API needs billing activation (pay-as-you-go); free mode only covers Vibe and Studio. Monthly spending cap: 2 USD, set in the console on 2026-11-17; reaching it suspends API access until next month. Per-model rate limits are not published: read them on the console's Limits page. A live check on 2026-11-17 got an answer from `ministral-14b-2512`.
 - `sfw pnpm exec playwright install chromium` — once.
 - Demo cases (from `agent/`): `uv run python scripts/case_candidates.py` lists real candidate CIS per scenario; `uv run python scripts/validate_cases.py` checks `data/cases.json` and the mapping against the latest snapshot (prints `4 cases OK, N monographs found`, exit 0).
-- Collect a BDPM snapshot (from `agent/`): `uv run python scripts/collect_snapshot.py --out ../data/snapshots --source-updated YYYY-MM-DD` (date shown on the BDPM download page).
+- Collect a BDPM snapshot (from `agent/`): `uv run python scripts/collect_snapshot.py --out ../data/snapshots --source-updated YYYY-MM-DD` (date shown on the BDPM download page). A date that does not advance is refused; `--prune` alone removes snapshots beyond the two newest.
 - Binaries: `sfw pnpm exec <bin>` — never `npm`/`npx`/`yarn`/`bun`. Python: `uv run`, always from `agent/`.
 
 ## Repo rules
