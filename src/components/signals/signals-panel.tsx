@@ -251,8 +251,11 @@ export function SignalsPanel() {
       {state.phase === "error" && (
         <p role="alert" className="flex-1 p-8 text-sm text-destructive">
           {signalsPanelText.error} {state.message}
-          {window.location.hostname !== "localhost" &&
-            ` ${localhostHintText(window.location.port)}`}
+          {window.location.hostname !== "localhost" && (
+            <span className="block">
+              {localhostHintText(window.location.port)}
+            </span>
+          )}
         </p>
       )}
       {state.phase === "ready" && (

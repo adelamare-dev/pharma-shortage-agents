@@ -9,6 +9,8 @@ test("offline.localhost-hint names the localhost URL when the app is opened on 1
   const alert = page.getByTestId("signals-panel").getByRole("alert");
   await expect(alert).toContainText("Signals could not be loaded.");
   await expect(alert).toContainText("Open http://localhost:3000");
+  // The hint sits on its own line, not glued to the browser's error message.
+  expect(await alert.innerText()).toContain("\nOpen http://localhost:3000");
 });
 
 test("offline.localhost-hint stays silent on localhost", async ({ page }) => {
