@@ -27,6 +27,8 @@ export type Signal = {
   synthetic: boolean;
   demoCase: boolean;
   substance: { key: string; label: string };
+  // The status this line had in the previous snapshot; present only when it differs.
+  previousStatus?: number;
 };
 
 export type SignalsResponse = {

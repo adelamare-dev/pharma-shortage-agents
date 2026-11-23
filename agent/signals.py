@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Literal
 
@@ -29,6 +29,7 @@ class Signal:
     updated: date
     ansm_url: str
     synthetic: bool
+    previous_status: int | None = None
 
 
 def latest_dispo(rows: list[DispoRow]) -> dict[tuple[str, str | None], DispoRow]:
@@ -95,3 +96,15 @@ def diff(old: Snapshot, new: Snapshot) -> list[Signal]:
         elif new_row.status != old_row.status:
             out.append(_signal(new_row, "status_change"))
     return sort_signals(out)
+
+
+def with_previous_status(signals: list[Signal], old: Snapshot) -> list[Signal]:
+    """Fill `previous_status` on each non-removed signal whose (CIS, CIP13) had another status in `old`."""
+    old_rows = latest_dispo(old.dispo)
+    out = []
+    for s in signals:
+        old_row = old_rows.get((s.cis, s.cip13))
+        if s.kind != "removed" and old_row is not None and old_row.status != s.status:
+            s = replace(s, previous_status=old_row.status)
+        out.append(s)
+    return out

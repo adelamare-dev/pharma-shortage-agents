@@ -22,10 +22,9 @@ import {
   groupCountText,
   localhostHintText,
   noChangeText,
-  pinnedSignalKindLabels,
   presentationText,
   signalCountText,
-  signalKindLabels,
+  signalKindText,
   signalWindowText,
   signalsPanelText,
   unknownSpecialtyText,
@@ -156,7 +155,6 @@ function SignalRow({
   // A discontinued product's alternatives count is what makes it HIGH, so it is shown too.
   const showAlternatives =
     signal.kind !== "removed" && (signal.status === 1 || signal.status === 2 || signal.status === 3);
-  const kindLabels = signal.updated < since ? pinnedSignalKindLabels : signalKindLabels;
   return (
     <li
       data-testid="signal-row"
@@ -170,7 +168,7 @@ function SignalRow({
           {signal.name ?? unknownSpecialtyText(signal.cis)}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          {signal.updated} · {kindLabels[signal.kind]} ·{" "}
+          {signal.updated} · {signalKindText(signal, since)} ·{" "}
           {presentationText(signal.cip13)} · {signal.label}
         </p>
       </div>

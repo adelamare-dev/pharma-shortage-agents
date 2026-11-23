@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from signals import diff, signals_since
+from signals import diff, signals_since, with_previous_status
 
 from .builders import dispo, snap
 
@@ -115,3 +115,41 @@ def test_diff_reports_status_change_and_removed():
     assert by_cis["2"].kind == "removed"
     assert by_cis["2"].status == 1
     assert [x.cis for x in out] == ["1", "2"]
+
+
+def test_with_previous_status_fills_a_changed_status():
+    old = snap([dispo("1", 2, None), dispo("2", 1, "3400930000002")])
+    new = snap(
+        [
+            dispo("1", 1, None, updated=date(2026, 11, 10)),
+            dispo("2", 4, "3400930000002", updated=date(2026, 11, 10)),
+        ]
+    )
+    out = with_previous_status(signals_since(new, date(2026, 11, 3)), old)
+    assert {s.cis: s.previous_status for s in out} == {"1": 2, "2": 1}
+
+
+def test_with_previous_status_leaves_unchanged_and_unknown_keys_alone():
+    old = snap([dispo("1", 1, None), dispo("2", 2, "3400930000002")])
+    new = snap(
+        [
+            dispo("1", 1, None, updated=date(2026, 11, 10)),
+            dispo("2", 2, None, updated=date(2026, 11, 10)),
+            dispo("3", 1, None, updated=date(2026, 11, 10)),
+        ]
+    )
+    found = signals_since(new, date(2026, 11, 3))
+    out = with_previous_status(found, old)
+    # Same status, a presentation the old snapshot lacks (cip13 differs) and a new CIS: nothing is filled.
+    assert [s.previous_status for s in out] == [None, None, None]
+    assert [(s.cis, s.cip13) for s in out] == [(s.cis, s.cip13) for s in found]
+
+
+def test_with_previous_status_skips_removed_signals():
+    old = snap([dispo("1", 1, None), dispo("2", 2, None)])
+    new = snap([dispo("2", 1, None, updated=date(2026, 11, 10))])
+    found = diff(old, new) + signals_since(new, date(2026, 11, 3))
+    out = with_previous_status(found, old)
+    by_cis = {s.cis: s for s in out}
+    assert by_cis["1"].kind == "removed" and by_cis["1"].previous_status is None
+    assert by_cis["2"].previous_status == 2

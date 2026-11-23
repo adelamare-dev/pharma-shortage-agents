@@ -1,4 +1,5 @@
 import { brand } from "@/content/brand";
+import type { Signal } from "@/types/shortage";
 
 export const welcomeTitle = "Ask about a drug shortage.";
 
@@ -74,6 +75,32 @@ export const pinnedSignalKindLabels = {
   new_shortage: "Shortage",
   new_tension: "Tension",
 } as const;
+
+export const signalStatusLabels: Record<number, string> = {
+  1: "Shortage",
+  2: "Tension",
+  3: "Discontinued",
+  4: "Back in stock",
+};
+
+const statusLabel = (status: number) =>
+  signalStatusLabels[status] ?? `Status ${status}`;
+
+// The kind column of a signal row: a status change names both statuses, a removed row
+// names its last status, anything else keeps the kind label.
+export const signalKindText = (
+  signal: Pick<Signal, "kind" | "status" | "previousStatus" | "updated">,
+  since: string,
+): string => {
+  if (signal.kind === "removed") {
+    return `${signalKindLabels.removed} (was ${statusLabel(signal.status)})`;
+  }
+  if (signal.previousStatus !== undefined) {
+    return `${statusLabel(signal.previousStatus)} → ${statusLabel(signal.status)}`;
+  }
+  const labels = signal.updated < since ? pinnedSignalKindLabels : signalKindLabels;
+  return labels[signal.kind];
+};
 
 export const sourceFooterText = (sourceUpdated: string | null) =>
   `Source: Base de données publique des médicaments, updated ${sourceUpdated ?? "unknown"}, Licence Ouverte (Etalab). Not endorsed by ANSM. Demo, not for clinical use.`;

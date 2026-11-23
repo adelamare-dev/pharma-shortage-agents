@@ -15,7 +15,7 @@ from pathlib import Path
 from alternatives import find_alternatives, substance_group
 from cases import load_cases
 from priority import priority
-from signals import Signal, diff, signals_for_cis, signals_since, sort_signals
+from signals import Signal, diff, signals_for_cis, signals_since, sort_signals, with_previous_status
 from snapshot import Snapshot, latest_snapshot_dirs, load_snapshot
 
 DEFAULT_SNAPSHOT_ROOT = Path(__file__).resolve().parents[1] / "data" / "snapshots"
@@ -93,6 +93,8 @@ class ShortageStore:
             found = sort_signals(found + [s for s in diff(previous, active) if (s.cis, s.cip13) not in listed])
         listed = {(s.cis, s.cip13) for s in found}
         found = sort_signals(found + [s for s in signals_for_cis(active, demo) if (s.cis, s.cip13) not in listed])
+        if previous is not None:
+            found = with_previous_status(found, previous)
         serialized = [_serialize(active, s, s.cis in demo) for s in found]
         # Stable sort: within one group and priority the date-then-CIS order of `sort_signals` is kept.
         serialized.sort(key=lambda s: (not s["demoCase"], _PRIORITY_RANK[s["priority"]]))
@@ -174,7 +176,7 @@ def _serialize(snapshot: Snapshot, signal: Signal, demo_case: bool) -> dict:
         alternatives = sum(1 for a in find_alternatives(snapshot, signal.cis) if a.availability == "available")
         level = priority(signal.status, is_mitm, alternatives)
     key, group_label = substance_group(snapshot, signal.cis)
-    return {
+    row = {
         "cis": signal.cis,
         "cip13": signal.cip13,
         "name": specialty.name if specialty else None,
@@ -191,6 +193,9 @@ def _serialize(snapshot: Snapshot, signal: Signal, demo_case: bool) -> dict:
         "demoCase": demo_case,
         "substance": {"key": key, "label": group_label},
     }
+    if signal.previous_status is not None:
+        row["previousStatus"] = signal.previous_status
+    return row
 
 
 # One store per process, not per request: tools run outside requests and in threads.

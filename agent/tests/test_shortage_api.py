@@ -266,3 +266,19 @@ def test_stored_notes_are_capped(root):
     assert len(notes) == shortage_store.MAX_STORED_NOTES == 100
     assert notes[0]["note"] == "note 1"
     assert notes[-1]["note"] == "note 100"
+
+
+def test_previous_status_is_served_only_when_known(client):
+    rows = {(s["cis"], s["cip13"]): s for s in client.get("/api/shortages/signals").json()["signals"]}
+    # CIS 500 went from tension (2) to shortage (1); the others have no earlier line.
+    assert rows[("500", None)]["previousStatus"] == 2
+    assert "previousStatus" not in rows[("100", None)]
+    assert "previousStatus" not in rows[("300", "3400930000300")]
+    assert "previousStatus" not in rows[("600", None)]
+
+
+def test_one_snapshot_serves_no_previous_status(tmp_path, client_for):
+    write_snapshot(tmp_path, "2026-11-17", "2026-11-03", NEW_DISPO)
+    body = client_for(tmp_path).get("/api/shortages/signals").json()
+    assert body["signals"]
+    assert all("previousStatus" not in s for s in body["signals"])
