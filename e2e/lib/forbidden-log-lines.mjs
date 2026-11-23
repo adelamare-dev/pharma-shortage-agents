@@ -6,3 +6,11 @@ export const FORBIDDEN_LOG_LINES = [
   "Deserializing unregistered type",
   "Blocked deserialization of",
 ];
+
+// The lines of a log that hold a forbidden substring, with 1-based numbers.
+export function findForbiddenLines(text) {
+  return text
+    .split(/\r?\n/)
+    .map((line, index) => ({ number: index + 1, line }))
+    .filter(({ line }) => FORBIDDEN_LOG_LINES.some((pattern) => line.includes(pattern)));
+}

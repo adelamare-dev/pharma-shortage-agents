@@ -10,6 +10,7 @@ e2e/
   lib/helpers.js               (page) => helpers, one expression
   lib/load-scenario.mjs        assembles helpers + one scenario (used by build.mjs and the spec)
   lib/forbidden-log-lines.mjs  the substrings the agent log must not hold
+  lib/check-agent-log.mjs      checks a log file against those substrings (CLI)
   fixtures/run-agent.mjs       starts the agent and copies its output to the log file
   scenarios/<group>.<name>.js  async (page, h) => { ... }, one expression
   specs/scenarios.spec.ts      one test per scenario file
@@ -59,6 +60,8 @@ node e2e/fixtures/stack.mjs stop
 ```
 
 `stack.mjs` starts the stub (`:8790`, `STUB_PORT` to change it, and keep `STUB_URL` in `lib/helpers.js` in step), then the agent with `MISTRAL_BASE_URL` pointing at the stub and a fake key, then the web app. It refuses to start when 8790, 8123 or 3000 is taken. `stop` kills the whole tree it started. The launcher is Windows only: it stops processes with `taskkill`. `sfw pnpm e2e` does not use it: the runner starts the same three servers itself. Without `--allow-agent-exit` the launcher brings the whole stack down when the agent exits.
+
+Each start truncates the logs in `<dir>`, so `agent.log` holds one run. `node e2e/lib/check-agent-log.mjs <dir>/agent.log` checks it against the same forbidden lines as `sfw pnpm e2e` (exit 0 clean, 1 forbidden lines, 2 file missing or empty); it works on any log, for instance a `sfw pnpm demo` log.
 
 A scenario scripts the model with `h.stubScript([...])`. Each model call takes the next step; an empty queue answers 500. Steps:
 

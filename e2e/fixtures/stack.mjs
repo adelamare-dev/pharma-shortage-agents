@@ -9,6 +9,9 @@
 // `--allow-agent-exit` the stack keeps the stub and the web app up when the
 // agent exits, which is how a scenario about a missing agent is played.
 //
+// Each start truncates the server logs in the log dir, so agent.log holds one
+// run.
+//
 // Run `start` in the background (`nohup node e2e/fixtures/stack.mjs ... &`). It
 // prints "stack ready" once the three servers answer. Ports: stub 8790 (override
 // with STUB_PORT, and keep STUB_URL in e2e/lib/helpers.js in step), agent 8123,
@@ -60,7 +63,7 @@ writeFileSync(pidFile, String(process.pid));
 
 const children = [];
 const start = (name, command, args, options = {}) => {
-  const out = openSync(join(logDir, `${name}.log`), "a");
+  const out = openSync(join(logDir, `${name}.log`), "w");
   // One command string: the shell is needed to find `pnpm` and `uv` on Windows.
   const child = spawn([command, ...args].join(" "), {
     cwd: options.cwd ?? root,
