@@ -40,7 +40,7 @@ cp agent/.env.example agent/.env      # then set MISTRAL_API_KEY in agent/.env
 pnpm demo                             # builds the web app, then web on :3000 and agent on :8123
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Use `localhost`: `127.0.0.1:3000` is refused by CORS. The agent refuses to start without `MISTRAL_API_KEY` and names `agent/.env`. Run the video call on `pnpm demo`, never on `pnpm dev`: the dev server can be read by a DNS-rebinding page, the agent answers only local hosts, and the production build sends the security headers. `pnpm dev` (hot reload) is for local development only.
+Open [http://localhost:3000](http://localhost:3000). Use `localhost`: `127.0.0.1:3000` is refused by CORS, and when the Signals panel cannot load off `localhost` it shows a hint naming the localhost URL. The agent refuses to start without `MISTRAL_API_KEY` and names `agent/.env`. Run the video call on `pnpm demo`, never on `pnpm dev`: the dev server can be read by a DNS-rebinding page, the agent answers only local hosts, and the production build sends the security headers. `pnpm dev` (hot reload) is for local development only.
 
 ## Environment variables
 
@@ -96,7 +96,7 @@ A local process can still call both servers, and no per-run limit bounds model s
 
 ## Data
 
-Drug availability data comes from the French public medicines database (BDPM, ANSM / base-donnees-publique.medicaments.gouv.fr), published under the Licence Ouverte (Etalab). `data/snapshots/2026-11-17/` holds the snapshot collected on 2026-11-17 (source last updated 2026-11-03); the EDQM CEP export sits beside it. Refresh with `uv run python scripts/collect_snapshot.py` from `agent/`.
+Drug availability data comes from the French public medicines database (BDPM, ANSM / base-donnees-publique.medicaments.gouv.fr), published under the Licence Ouverte (Etalab). `data/snapshots/2026-11-17/` holds the snapshot collected on 2026-11-17 (source last updated 2026-11-03); the EDQM CEP export sits beside it. Refresh from `agent/` with `uv run python scripts/collect_snapshot.py --source-updated YYYY-MM-DD`: a collection whose source date does not advance past the latest snapshot's is refused, and `--prune` (alone) removes the snapshots beyond the two newest.
 
 ## Known limits
 
