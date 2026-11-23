@@ -1,6 +1,6 @@
 """Frontend tools: the human-in-the-loop approval.
 
-The tool pauses the graph with `copilotkit_interrupt()`, so the pharmacist
+The tool pauses the graph with LangGraph's `interrupt()`, so the pharmacist
 approves or rejects in the web app before anything is carried out. The plan it
 shows and the effects it applies are built by code from the store; the model
 only supplies the CIS, the note and the alternatives it cites, and the code
@@ -13,9 +13,9 @@ import json
 import re
 from typing import Annotated, cast
 
-from copilotkit.langgraph import copilotkit_interrupt
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import InjectedToolCallId, tool
+from langgraph.types import interrupt
 
 from shortage_store import get_store
 
@@ -178,7 +178,7 @@ def request_approval(
     args = {"cis": cis, "product": shortage["name"], "priority": shortage["priority"], "effects": effects}
     if escalation:
         args["escalation"] = True
-    _, response = copilotkit_interrupt(action="request_approval", args=args)
+    response = interrupt({"reason": "request_approval", "toolCallId": tool_call_id, "plan": args})
     answer = _decision(response)
     chosen = answer.get("effectIds")
     # Fail closed: an id that was not shown, a repeated id or a missing list rejects the whole answer.

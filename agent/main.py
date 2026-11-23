@@ -68,21 +68,47 @@ agui_config = copilotkit_customize_config(
 )
 agui_config["recursion_limit"] = ORCHESTRATOR_RECURSION_LIMIT
 
-add_langgraph_fastapi_endpoint(
-    app=app,
-    agent=LangGraphAGUIAgent(
-        name="pharma_shortage_agent",
-        description=(
-            "A drug shortage assistant for hospital pharmacies: it reads the "
-            "shortage signals and helps the pharmacist plan an action. Demo, "
-            "not for clinical use."
-        ),
-        graph=agent_graph,
-        config=agui_config,
+
+class _StandardInterruptAgent(LangGraphAGUIAgent):
+    """`LangGraphAGUIAgent` with the standard interrupt flags.
+
+    The CopilotKit constructor does not forward them, and `clone()` re-creates
+    the agent from its constructor arguments, so they must be explicit parameters.
+    """
+
+    def __init__(
+        self,
+        *,
+        name,
+        graph,
+        description=None,
+        config=None,
+        enable_legacy_on_interrupt_event: bool = True,
+        emit_interrupt_outcome: bool = False,
+    ):
+        super().__init__(name=name, graph=graph, description=description, config=config)
+        self.enable_legacy_on_interrupt_event = enable_legacy_on_interrupt_event
+        self.emit_interrupt_outcome = emit_interrupt_outcome
+
+
+pharma_agent = _StandardInterruptAgent(
+    name="pharma_shortage_agent",
+    description=(
+        "A drug shortage assistant for hospital pharmacies: it reads the "
+        "shortage signals and helps the pharmacist plan an action. Demo, "
+        "not for clinical use."
     ),
-    path="/copilotkit/agents/pharma_shortage_agent",
+    graph=agent_graph,
+    config=agui_config,
+    enable_legacy_on_interrupt_event=False,
+    emit_interrupt_outcome=True,
 )
 
+add_langgraph_fastapi_endpoint(
+    app=app,
+    agent=pharma_agent,
+    path="/copilotkit/agents/pharma_shortage_agent",
+)
 
 @app.get("/health")
 async def health():

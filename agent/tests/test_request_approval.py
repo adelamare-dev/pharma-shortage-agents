@@ -43,7 +43,7 @@ def store(tmp_path, monkeypatch):
 
 @pytest.fixture
 def interrupt_spy(monkeypatch):
-    """Stand in for copilotkit_interrupt: records the card and answers with `.answer`."""
+    """Stand in for langgraph's interrupt: records the value and answers with `.answer`."""
 
     class Spy:
         calls: list = []
@@ -52,11 +52,11 @@ def interrupt_spy(monkeypatch):
     spy = Spy()
     spy.calls = []
 
-    def fake(message=None, action=None, args: dict | None = None):
-        spy.calls.append({"action": action, "args": args})
-        return json.dumps(spy.answer), spy.answer
+    def fake(value: dict) -> object:
+        spy.calls.append(value)
+        return spy.answer
 
-    monkeypatch.setattr(frontend_tools, "copilotkit_interrupt", fake)
+    monkeypatch.setattr(frontend_tools, "interrupt", fake)
     return spy
 
 
@@ -82,8 +82,7 @@ def test_foreign_alternative_is_refused_without_interrupt(store, interrupt_spy):
 def test_the_card_carries_code_values_and_the_note(store, interrupt_spy):
     call()
     (sent,) = interrupt_spy.calls
-    assert sent["action"] == "request_approval"
-    assert sent["args"] == {
+    assert sent["plan"] == {
         "cis": SHORT,
         "product": "ALPHA 500 mg",
         "priority": "HIGH",
@@ -100,6 +99,14 @@ def test_the_card_carries_code_values_and_the_note(store, interrupt_spy):
             }
         ],
     }
+
+
+def test_the_interrupt_value_names_the_action_and_the_tool_call(store, interrupt_spy):
+    call()
+    (sent,) = interrupt_spy.calls
+    assert sent["reason"] == "request_approval"
+    assert sent["toolCallId"] == "call-1"
+    assert {"cis", "product", "priority", "effects"} <= set(sent["plan"])
 
 
 def test_the_model_passes_only_the_plan_arguments():
@@ -214,18 +221,18 @@ MODEL_NOTE = "Ask the prescriber about the therapeutic options."
 def test_no_alternative_note_starts_with_fixed_text(store, interrupt_spy):
     call(cis=NO_ALT, note=MODEL_NOTE, alternative_cis=[])
     (sent,) = interrupt_spy.calls
-    note = sent["args"]["effects"][0]["detail"]["note"]
+    note = sent["plan"]["effects"][0]["detail"]["note"]
     assert note == f"{frontend_tools.NO_ALTERNATIVE_TEXT} {MODEL_NOTE}"
     call(cis=NO_ALT, note=frontend_tools.NO_ALTERNATIVE_TEXT, alternative_cis=[], call_id="call-2")
-    assert interrupt_spy.calls[1]["args"]["effects"][0]["detail"]["note"] == frontend_tools.NO_ALTERNATIVE_TEXT
+    assert interrupt_spy.calls[1]["plan"]["effects"][0]["detail"]["note"] == frontend_tools.NO_ALTERNATIVE_TEXT
 
 
 def test_no_alternative_payload_flags_escalation(store, interrupt_spy):
     call(cis=NO_ALT, note=MODEL_NOTE, alternative_cis=[])
-    assert interrupt_spy.calls[0]["args"]["escalation"] is True
+    assert interrupt_spy.calls[0]["plan"]["escalation"] is True
     receipt = call(call_id="call-2")
     assert receipt["outcome"] == "approved"
-    assert "escalation" not in interrupt_spy.calls[1]["args"]
+    assert "escalation" not in interrupt_spy.calls[1]["plan"]
 
 
 def test_no_alternative_stores_the_escalation_note(store, interrupt_spy):
@@ -245,16 +252,16 @@ FILLED_SENTENCE = f"Same-substance alternatives in the BDPM: ALPHA GENERIC 500 m
 
 def test_empty_alternatives_are_filled_in_from_the_store(store, interrupt_spy):
     call(alternative_cis=[])
-    note = interrupt_spy.calls[0]["args"]["effects"][0]["detail"]["note"]
+    note = interrupt_spy.calls[0]["plan"]["effects"][0]["detail"]["note"]
     assert note == f"{NOTE} {FILLED_SENTENCE}"
-    assert "escalation" not in interrupt_spy.calls[0]["args"]
+    assert "escalation" not in interrupt_spy.calls[0]["plan"]
     assert store.notes()[0]["alternativeCis"] == [GENERIC]
     assert store.notes()[0]["note"] == note
 
 
 def test_named_alternatives_are_left_untouched(store, interrupt_spy):
     call(alternative_cis=[GENERIC])
-    assert interrupt_spy.calls[0]["args"]["effects"][0]["detail"]["note"] == NOTE
+    assert interrupt_spy.calls[0]["plan"]["effects"][0]["detail"]["note"] == NOTE
     assert store.notes()[0]["alternativeCis"] == [GENERIC]
 
 
@@ -328,15 +335,15 @@ def test_an_empty_thread_id_is_refused_without_interrupt(store, interrupt_spy):
 
 def test_an_answer_after_a_reset_applies_once(store, interrupt_spy, monkeypatch):
     # First pass: the card is shown and the graph parks on the interrupt.
-    def park(message=None, action=None, args=None):
+    def park(value):
         raise GraphInterrupt()
 
-    monkeypatch.setattr(frontend_tools, "copilotkit_interrupt", park)
+    monkeypatch.setattr(frontend_tools, "interrupt", park)
     with pytest.raises(GraphInterrupt):
         call()
     store.reset()
     # Resume: the same call id, now with the pharmacist's answer.
-    monkeypatch.setattr(frontend_tools, "copilotkit_interrupt", lambda **_: (json.dumps(interrupt_spy.answer), interrupt_spy.answer))
+    monkeypatch.setattr(frontend_tools, "interrupt", lambda value: interrupt_spy.answer)
     assert call()["outcome"] == "approved"
     assert len(store.notes()) == 1
     assert call()["outcome"] == "approved"

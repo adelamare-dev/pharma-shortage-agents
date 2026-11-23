@@ -27,7 +27,9 @@ async (page, h) => {
     { text: "Done." },
   ];
 
-  // Replaces every `effectIds` in a parsed body, also inside JSON-encoded strings.
+  // Replaces every `effectIds` in a parsed body, also inside JSON-encoded strings,
+  // and counts the replacements actually made.
+  let rewritten = 0;
   const rewrite = (value, effectIds) => {
     if (typeof value === "string") {
       try {
@@ -39,7 +41,10 @@ async (page, h) => {
     if (Array.isArray(value)) return value.map((v) => rewrite(v, effectIds));
     if (value && typeof value === "object") {
       const out = {};
-      for (const [k, v] of Object.entries(value)) out[k] = k === "effectIds" ? effectIds : rewrite(v, effectIds);
+      for (const [k, v] of Object.entries(value)) {
+        if (k === "effectIds") rewritten++;
+        out[k] = k === "effectIds" ? effectIds : rewrite(v, effectIds);
+      }
       return out;
     }
     return value;
@@ -67,11 +72,10 @@ async (page, h) => {
       await h.expectVisible(h.byId("plan-card"));
       const before = await h.notes();
       const pattern = "**/api/copilotkit**";
-      let rewritten = 0;
+      rewritten = 0;
       await page.route(pattern, async (route) => {
         const body = route.request().postData();
         if (body && body.includes("effectIds")) {
-          rewritten++;
           return route.continue({ postData: JSON.stringify(rewrite(JSON.parse(body), effectIds)) });
         }
         return route.continue();
@@ -82,7 +86,7 @@ async (page, h) => {
       } finally {
         await page.unroute(pattern);
       }
-      h.assert(rewritten > 0, "the resume request was rewritten");
+      h.assert(rewritten > 0, "the resume request was not rewritten: no effectIds was replaced");
       const receipt = h.byId("approval-receipt");
       await h.expectVisible(receipt);
       h.assertEqual(await receipt.getAttribute("data-outcome"), "rejected", "receipt outcome");

@@ -14,26 +14,18 @@ import {
   type PlanArgs,
 } from "@/components/chat/shortage-plan-card";
 
-type InterruptValue = {
-  __copilotkit_interrupt_value__?: {
-    action?: string;
-    args?: PlanArgs;
-  };
+// The standard interrupt as the runtime delivers it: the tool's value sits
+// under `metadata.langgraph.raw`.
+type Interrupt = {
+  reason?: string;
+  metadata?: { langgraph?: { raw?: { plan?: PlanArgs } } };
 };
 
-// `event.value` arrives as a JSON-encoded string from the runtime, not an
-// object. Decode here so the rest of the hook can work with structured data.
-function parseInterruptValue(raw: unknown): InterruptValue | undefined {
-  if (raw == null) return undefined;
-  if (typeof raw === "string") {
-    try {
-      return JSON.parse(raw) as InterruptValue;
-    } catch {
-      return undefined;
-    }
-  }
-  if (typeof raw === "object") return raw as InterruptValue;
-  return undefined;
+// The one place that knows where the plan sits inside the interrupt.
+export function approvalPlan(interrupt: Interrupt | null): PlanArgs | undefined {
+  return interrupt?.reason === "request_approval"
+    ? interrupt.metadata?.langgraph?.raw?.plan
+    : undefined;
 }
 
 // Flags the approval as pending while its card is mounted. The flag clears when
@@ -49,7 +41,7 @@ function PendingMarker() {
 
 export function useRequestApproval() {
   // The approval card itself comes from useInterrupt below: the agent's
-  // `copilotkit_interrupt(action="request_approval", ...)` pauses the run. Once
+  // native interrupt (`reason: "request_approval"`) pauses the run. Once
   // the user has answered, the tool call completes and this renderer leaves a
   // receipt in the thread. A reload starts a new thread, so a receipt is never
   // replayed. It also keeps
@@ -68,15 +60,10 @@ export function useRequestApproval() {
 
   useInterrupt({
     agentId: "pharma_shortage_agent",
-    enabled: (event) => {
-      const value = parseInterruptValue(event.value);
-      return (
-        value?.__copilotkit_interrupt_value__?.action === "request_approval"
-      );
-    },
-    render: ({ event, resolve }) => {
-      const value = parseInterruptValue(event.value);
-      const args = value?.__copilotkit_interrupt_value__?.args;
+    enabled: (event) =>
+      (event.value as Interrupt | undefined)?.reason === "request_approval",
+    render: ({ interrupt, resolve }) => {
+      const args = approvalPlan(interrupt as Interrupt | null);
       // The interrupt API requires an element; an empty fragment renders nothing.
       if (!args) return <></>;
 
