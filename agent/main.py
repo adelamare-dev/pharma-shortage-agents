@@ -1,7 +1,8 @@
 """Pharma Shortage Agent — FastAPI + CopilotKit AG-UI entry point."""
 
+from __future__ import annotations
+
 import os
-from typing import Optional, Union
 
 from dotenv import load_dotenv
 
@@ -84,8 +85,8 @@ class _StandardInterruptAgent(LangGraphAGUIAgent):
         *,
         name: str,
         graph: CompiledStateGraph,
-        description: Optional[str] = None,
-        config: Union[Optional[RunnableConfig], dict] = None,
+        description: str | None = None,
+        config: RunnableConfig | dict | None = None,
         enable_legacy_on_interrupt_event: bool = True,
         emit_interrupt_outcome: bool = False,
     ):
