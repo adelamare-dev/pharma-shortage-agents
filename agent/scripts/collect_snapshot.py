@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import sys
 import urllib.request
@@ -34,6 +35,7 @@ CEP_URL = "https://extranet.edqm.eu/4DLink1/4DCGI/EXPORT_WEB_CEP.txt"
 SOURCES = {**{name: BDPM_BASE + name for name in BDPM_FILES}, "EXPORT_WEB_CEP.txt": CEP_URL}
 
 AVAILABILITY_FILE = "CIS_CIP_Dispo_Spec.txt"
+_DATED_NAME = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 class StaleSourceError(Exception):
@@ -47,6 +49,8 @@ def _dated_folders(out_root: Path) -> list[Path]:
         return []
     found: list[Path] = []
     for entry in root.iterdir():
+        if not _DATED_NAME.match(entry.name):
+            continue
         try:
             date.fromisoformat(entry.name)
         except ValueError:
@@ -176,7 +180,7 @@ def main() -> None:
         print("Snapshots beyond the two newest (nothing was deleted):")
         for folder in old:
             print(f"  {folder}")
-        print(f"To remove them: uv run python scripts/collect_snapshot.py --out {args.out} --prune")
+        print(f"To remove them: uv run python scripts/collect_snapshot.py --out \"{args.out}\" --prune")
 
 
 if __name__ == "__main__":

@@ -147,7 +147,7 @@ def test_main_without_prune_deletes_nothing_and_prints_the_command(tmp_path, mon
     out = capsys.readouterr().out
     assert (tmp_path / "2026-09-01").exists()
     assert "2026-09-01" in out
-    assert "collect_snapshot.py --out" in out and "--prune" in out
+    assert f'collect_snapshot.py --out "{tmp_path}" --prune' in out
 
 
 def test_main_with_prune_removes_the_oldest(tmp_path, monkeypatch):
@@ -170,3 +170,12 @@ def test_main_exits_2_on_a_stale_source(tmp_path, monkeypatch, capsys):
         _run_main(monkeypatch, "--out", str(tmp_path), "--source-updated", "2026-10-01")
     assert exc.value.code == 2
     assert "does not advance" in capsys.readouterr().err
+
+
+def test_only_exact_iso_folder_names_are_snapshots(tmp_path):
+    for name in ("2026-10-01", "2026-11-01", "2026-12-01", "20261104", "2026-W45-3"):
+        _snapshot(tmp_path, name, None)
+    latest = latest_manifest(tmp_path)
+    assert latest is not None
+    assert latest["snapshotDate"] == "2026-12-01"
+    assert [p.name for p in prunable(tmp_path)] == ["2026-10-01"]
