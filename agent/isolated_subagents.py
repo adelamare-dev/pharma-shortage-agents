@@ -24,12 +24,13 @@ from typing import Annotated, Any, Callable
 
 from langchain.agents.structured_output import ToolStrategy
 
-from langchain_core.messages import HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import InjectedToolCallId, tool
 from pydantic import BaseModel, Field, ValidationError
 
-from models import SUBAGENT_RECURSION_LIMIT, subagent_chat_model
+from models import SUBAGENT_MODEL, SUBAGENT_RECURSION_LIMIT, subagent_chat_model
+from pricing import cost_usd
 from prompts import SUBSTITUTION_AGENT_PROMPT
 from timeline import Lane, TimelineStep, emit, make_step
 from shortage_store import get_store
@@ -94,6 +95,21 @@ def _stream_subagent(
             if not isinstance(messages, list):
                 continue
             for message in messages:
+                usage = message.usage_metadata if isinstance(message, AIMessage) else None
+                if usage:
+                    input_tokens = usage.get("input_tokens", 0)
+                    output_tokens = usage.get("output_tokens", 0)
+                    on_step(
+                        make_step(
+                            lane,
+                            "model",
+                            SUBAGENT_MODEL,
+                            None,
+                            input=input_tokens,
+                            output=output_tokens,
+                            costUsd=cost_usd(SUBAGENT_MODEL, input_tokens, output_tokens),
+                        )
+                    )
                 for call in getattr(message, "tool_calls", None) or []:
                     # The structured answer is not a lookup: it is no step.
                     if response_format is None or call["name"] != response_format.__name__:

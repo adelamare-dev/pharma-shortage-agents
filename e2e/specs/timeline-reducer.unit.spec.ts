@@ -3,8 +3,10 @@ import {
   EMPTY_TIMELINE,
   LANE_ORDER,
   durationMs,
+  laneUsage,
   parseTimelineStep,
   reduceTimeline,
+  runUsage,
   type Lane,
   type Timeline,
   type TimelineInput,
@@ -368,4 +370,64 @@ test("offline.timeline accepts a well-formed step", () => {
   };
   expect(parseTimelineStep(value)).toEqual(value);
   expect(parseTimelineStep({ ...value, parentToolCallId: null })).not.toBeNull();
+});
+
+const modelStep = (lane: TimelineStep["lane"], input: number, output: number, costUsd: number | null, tech = "ministral-14b-2512"): TimelineStep => ({
+  lane,
+  kind: "model",
+  tech,
+  parentToolCallId: null,
+  data: { input, output, costUsd },
+});
+
+const usageRun = (steps: TimelineStep[]): Timeline =>
+  fold([
+    { type: "run_started", resume: false, at: 0 },
+    ...steps.map((s, i): TimelineInput => ({ type: "step", step: s, at: 10 * (i + 1) })),
+  ]);
+
+test("offline.timeline run cost sums priced calls", () => {
+  const t = usageRun([modelStep("supervisor", 10, 5, 0.0001), modelStep("substitution", 20, 8, 0.0002)]);
+  const total = runUsage(t);
+  expect(total.usd).toBeCloseTo(0.0003);
+  expect(total).toMatchObject({ calls: 2, input: 30, output: 13, models: ["ministral-14b-2512"] });
+  expect(laneUsage(t, "substitution")).toMatchObject({ calls: 1, input: 20, output: 8 });
+});
+
+test("offline.timeline run cost is null when one call is unpriced", () => {
+  const t = usageRun([modelStep("supervisor", 10, 5, 0.0001), modelStep("supervisor", 1, 1, null, "other-model")]);
+  expect(runUsage(t).usd).toBeNull();
+  expect(runUsage(t).models).toEqual(["ministral-14b-2512", "other-model"]);
+  expect(laneUsage(t, "code")).toEqual({ calls: 0, input: 0, output: 0, usd: 0, models: [] });
+});
+
+test("offline.timeline a model step adds no cell", () => {
+  const t = usageRun([modelStep("supervisor", 10, 5, 0.0001)]);
+  expect(t.cells).toHaveLength(0);
+  expect(t.modelCalls).toHaveLength(1);
+});
+
+test("offline.timeline a model step closes the open sub-step of its lane", () => {
+  const t = fold([
+    { type: "run_started", resume: false, at: 0 },
+    { type: "tool_start", toolCallId: "A", name: "assess_substitution", at: 10 },
+    { type: "step", step: step("substitution", "get_shortage", "A"), at: 20 },
+    { type: "step", step: modelStep("substitution", 3, 2, 0.0001), at: 35 },
+  ]);
+  const sub = cell(t, "substitution");
+  expect(sub.endedAt).toBe(35);
+  expect(t.cells.filter((c) => c.lane === "substitution")).toHaveLength(1);
+});
+
+test("offline.timeline model usage survives a resume and is cleared by a fresh run", () => {
+  const paused = fold([
+    { type: "run_started", resume: false, at: 0 },
+    { type: "tool_start", toolCallId: "B", name: "request_approval", parentMessageId: "N", at: 5 },
+    { type: "step", step: modelStep("supervisor", 10, 5, 0.0001), at: 10 },
+    { type: "run_finished", outcome: "interrupt", interruptReason: "request_approval", at: 20 },
+  ]);
+  const resumed = reduceTimeline(paused, { type: "run_started", resume: true, at: 30 });
+  expect(resumed.modelCalls).toHaveLength(1);
+  const fresh = reduceTimeline(resumed, { type: "run_started", resume: false, at: 40 });
+  expect(fresh.modelCalls).toHaveLength(0);
 });

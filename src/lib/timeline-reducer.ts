@@ -50,8 +50,19 @@ export type TimelineCell = {
   messageId?: string;
 };
 
+// One model answer: its tokens and cost, both computed agent-side.
+export type ModelCall = {
+  lane: Lane;
+  tech: string;
+  input: number;
+  output: number;
+  costUsd: number | null;
+};
+
 export type Timeline = {
   cells: TimelineCell[];
+  // Model usage is reported per lane and for the run, not as cells.
+  modelCalls: ModelCall[];
   awaitingResume: boolean;
   startedAt: number | null;
   // When the last failure was recorded: a failure is reported by two callbacks
@@ -59,7 +70,7 @@ export type Timeline = {
   failedAt: number | null;
 };
 
-export const EMPTY_TIMELINE: Timeline = { cells: [], awaitingResume: false, startedAt: null, failedAt: null };
+export const EMPTY_TIMELINE: Timeline = { cells: [], modelCalls: [], awaitingResume: false, startedAt: null, failedAt: null };
 
 const FAILURE_DEDUPE_MS = 250;
 
@@ -218,6 +229,22 @@ function onToolResult(state: Timeline, input: Extract<TimelineInput, { type: "to
 function onStep(state: Timeline, input: Extract<TimelineInput, { type: "step" }>): Timeline {
   const { step, at } = input;
   const { cells } = state;
+  if (step.kind === "model") {
+    const { input: tokensIn, output: tokensOut, costUsd } = step.data;
+    const call: ModelCall = {
+      lane: step.lane,
+      tech: step.tech,
+      input: typeof tokensIn === "number" ? tokensIn : 0,
+      output: typeof tokensOut === "number" ? tokensOut : 0,
+      costUsd: typeof costUsd === "number" ? costUsd : null,
+    };
+    // A model answer means the lane's previous tool result was consumed.
+    return {
+      ...state,
+      cells: closeWhere(cells, (c) => c.lane === step.lane && c.toolCallId === undefined, at),
+      modelCalls: [...state.modelCalls, call],
+    };
+  }
   const parent = cells.find(
     (c) => c.lane === "supervisor" && c.toolCallId !== undefined && c.toolCallId === step.parentToolCallId,
   );
@@ -286,3 +313,18 @@ export function reduceTimeline(state: Timeline, input: TimelineInput): Timeline 
       return onStep(state, input);
   }
 }
+
+export type Usage = { calls: number; input: number; output: number; usd: number | null; models: string[] };
+
+const usageOf = (calls: ModelCall[]): Usage => ({
+  calls: calls.length,
+  input: calls.reduce((sum, c) => sum + c.input, 0),
+  output: calls.reduce((sum, c) => sum + c.output, 0),
+  usd: calls.some((c) => c.costUsd === null) ? null : calls.reduce((sum, c) => sum + (c.costUsd ?? 0), 0),
+  models: [...new Set(calls.map((c) => c.tech))],
+});
+
+export const runUsage = (t: Timeline): Usage => usageOf(t.modelCalls);
+
+export const laneUsage = (t: Timeline, lane: Lane): Usage =>
+  usageOf(t.modelCalls.filter((c) => c.lane === lane));

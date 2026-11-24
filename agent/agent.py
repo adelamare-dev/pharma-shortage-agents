@@ -23,6 +23,7 @@ from figure_guard_middleware import FigureGuardMiddleware
 from models import orchestrator_chat_model
 from prompts import ORCHESTRATOR_PROMPT
 from tools import build_agent_tools
+from usage_middleware import UsageTimelineMiddleware
 
 # Deep Agents adds a virtual filesystem and a `task` tool by default. The demo
 # agent needs neither: its subagents run as isolated tools. The profile key is
@@ -60,6 +61,8 @@ def build_agent():
     middleware: list[AgentMiddleware[Any, Any, Any]] = [
         CopilotKitMiddleware(),
         FigureGuardMiddleware(),
+        # Last: its hook runs first, before the guard can send the run back to the model.
+        UsageTimelineMiddleware(),
     ]
     return create_deep_agent(
         model=orchestrator_chat_model(),

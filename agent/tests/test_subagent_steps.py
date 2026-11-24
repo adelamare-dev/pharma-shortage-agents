@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Annotated
+from typing import Annotated, Any, cast
 
 import pytest
 from langchain.agents import create_agent
@@ -261,3 +261,38 @@ def test_no_code_step_for_an_unknown_cis(store, monkeypatch):
         ]
 
     assert not _timeline_steps(asyncio.run(collect()), "code")
+
+
+def test_subagent_calls_report_usage(monkeypatch):
+    subagent_model = ScriptedToolCaller(
+        script=SUBAGENT_SCRIPT,
+        usage={"input_tokens": 5, "output_tokens": 2, "total_tokens": 7},
+    )
+    monkeypatch.setattr(isolated_subagents, "subagent_chat_model", lambda: subagent_model)
+    parent = create_agent(
+        model=ScriptedToolCaller(script=[("do_lookup", {"query": "q"})]),
+        tools=[do_lookup],
+    )
+
+    async def collect():
+        return [
+            e
+            async for e in parent.astream_events(
+                {"messages": [HumanMessage(content="hi")]}, version="v2"
+            )
+        ]
+
+    events = asyncio.run(collect())
+    tool_end = next(
+        e for e in events if e["event"] == "on_tool_end" and e["name"] == "do_lookup"
+    )
+    call_id = cast(Any, tool_end["data"].get("output")).tool_call_id
+    steps: list[dict[str, Any]] = [dict(d) for d in _timeline_steps(events, "model")]
+    # One per answer of the subagent: two tool requests and the final reply.
+    assert len(steps) == 3
+    for step in steps:
+        assert step["lane"] == "substitution"
+        assert step["tech"] == isolated_subagents.SUBAGENT_MODEL
+        assert step["parentToolCallId"] == call_id
+        assert step["data"]["input"] == 5 and step["data"]["output"] == 2
+        assert step["data"]["costUsd"] == pytest.approx(7 * 0.2 / 1e6)

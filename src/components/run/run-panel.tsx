@@ -7,6 +7,8 @@ import { stepLabel } from "@/lib/subagent-steps";
 import {
   LANE_ORDER,
   durationMs,
+  laneUsage,
+  runUsage,
   type CellStatus,
   type TimelineCell,
 } from "@/lib/timeline-reducer";
@@ -66,12 +68,12 @@ function TechName({ tech }: { tech: string }) {
   const parts = tech.split("_");
   return (
     <>
-      {parts.map((part, i) => (
-        <Fragment key={i}>
-          {i < parts.length - 1 ? `${part}_` : part}
-          {i < parts.length - 1 && <wbr />}
-        </Fragment>
-      ))}
+        {parts.map((part, i) => (
+          <Fragment key={i}>
+            {i < parts.length - 1 ? `${part}_` : part}
+            {i < parts.length - 1 && <wbr />}
+          </Fragment>
+        ))}
     </>
   );
 }
@@ -80,37 +82,42 @@ function Cell({ cell }: { cell: TimelineCell }) {
   const { label, note } = describe(cell);
   const duration = durationMs(cell);
   return (
-    <div
-      data-testid="run-cell"
-      data-lane={cell.lane}
-      data-status={cell.status}
-      data-column={cell.column}
-      className={cn(
-        "min-w-0 rounded-md border px-2 py-1.5 text-xs text-foreground",
-        STATUS_STYLE[cell.status],
-      )}
-      style={{ gridColumn: cell.column + 1 }}
-    >
-      <p className="font-medium leading-snug">{label}</p>
-      {note && <p className="mt-0.5 leading-snug text-muted-foreground">{note}</p>}
-      {cell.lane !== "pharmacist" && (
-        <p className="mt-0.5 break-normal font-mono text-[10px] text-muted-foreground [overflow-wrap:anywhere]">
-          <TechName tech={cell.tech} />
-        </p>
-      )}
-      {duration !== null && (
-        <p className="mt-0.5 text-[10px] text-muted-foreground">
-          {timelineText.duration(duration)}
-        </p>
-      )}
-    </div>
+      <div
+        data-testid="run-cell"
+        data-lane={cell.lane}
+        data-status={cell.status}
+        data-column={cell.column}
+        className={cn(
+          "min-w-0 rounded-md border px-2 py-1.5 text-xs text-foreground",
+          STATUS_STYLE[cell.status],
+        )}
+        style={{ gridColumn: cell.column + 1 }}
+      >
+        <p className="font-medium leading-snug">{label}</p>
+        {note && <p className="mt-0.5 leading-snug text-muted-foreground">{note}</p>}
+        {cell.lane !== "pharmacist" && (
+          <p className="mt-0.5 break-normal font-mono text-[10px] text-muted-foreground [overflow-wrap:anywhere]">
+            <TechName tech={cell.tech} />
+          </p>
+        )}
+        {duration !== null && (
+          <p className="mt-0.5 text-[10px] text-muted-foreground">
+            {timelineText.duration(duration)}
+          </p>
+        )}
+      </div>
   );
 }
 
 export function RunPanel() {
-  const { cells, startedAt } = useRunTimeline();
-  const lanes = LANE_ORDER.filter((lane) => cells.some((c) => c.lane === lane));
-  const columns = cells.length === 0 ? 0 : 1 + Math.max(...cells.map((c) => c.column));
+  const timeline = useRunTimeline();
+  const { cells, modelCalls, startedAt } = timeline;
+  const lanes = LANE_ORDER.filter(
+    (lane) => cells.some((c) => c.lane === lane) || modelCalls.some((m) => m.lane === lane),
+  );
+  const total = runUsage(timeline);
+  // A lane that only has model calls still draws one (empty) column.
+  const columns = cells.length === 0 ? 1 : 1 + Math.max(...cells.map((c) => c.column));
   const template = `repeat(${columns}, minmax(${CELL_MIN_REM}rem, 1fr))`;
   // The narrowest the grid may get before its own container scrolls.
   const minWidth = `${columns * CELL_MIN_REM + (columns - 1) * GAP_REM}rem`;
@@ -120,7 +127,7 @@ export function RunPanel() {
       data-testid="run-panel"
       className="h-[calc(100vh-3rem)] overflow-y-auto p-4"
     >
-      {cells.length === 0 ? (
+      {lanes.length === 0 ? (
         startedAt === null ? (
           <p data-testid="run-empty" className="text-sm text-muted-foreground">
             {timelineText.empty}
@@ -131,31 +138,46 @@ export function RunPanel() {
           </p>
         )
       ) : (
-        <div className="overflow-x-auto pb-2">
-          <div className="flex flex-col gap-3" style={{ minWidth }}>
-            {lanes.map((lane) => (
-              <div
-                key={lane}
-                data-testid="run-lane"
-                data-lane={lane}
-              >
-                <h2 className="mb-1 rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                  {timelineText.lanes[lane]}
-                </h2>
-                <div
-                  className="grid items-start gap-2"
-                  style={{ gridTemplateColumns: template }}
-                >
-                  {cells
-                    .filter((c) => c.lane === lane)
-                    .map((c) => (
-                      <Cell key={c.id} cell={c} />
-                    ))}
-                </div>
-              </div>
-            ))}
+        <>
+          {total.calls > 0 && (
+            <p data-testid="run-total" className="mb-2 text-xs font-medium text-foreground">
+              {timelineText.runTotal(total.input, total.output, total.usd)}
+            </p>
+          )}
+          <div className="overflow-x-auto pb-2">
+            <div className="flex flex-col gap-3" style={{ minWidth }}>
+              {lanes.map((lane) => {
+                const usage = laneUsage(timeline, lane);
+                return (
+                  <div
+                    key={lane}
+                    data-testid="run-lane"
+                    data-lane={lane}
+                  >
+                    <h2 className="mb-1 rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      {timelineText.lanes[lane]}
+                      {usage.calls > 0 && (
+                        <span data-testid="lane-usage" data-lane={lane} className="ml-2 font-normal">
+                          {timelineText.laneUsage(usage.models.join(", "), usage.calls, usage.input, usage.output, usage.usd)}
+                        </span>
+                      )}
+                    </h2>
+                    <div
+                      className="grid items-start gap-2"
+                      style={{ gridTemplateColumns: template }}
+                    >
+                      {cells
+                        .filter((c) => c.lane === lane)
+                        .map((c) => (
+                          <Cell key={c.id} cell={c} />
+                        ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </>
       )}
     </section>
   );

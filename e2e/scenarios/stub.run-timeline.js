@@ -64,6 +64,13 @@ async (page, h) => {
     await page.getByRole("button", { name: "Approve selected" }).click();
     await h.waitForRunEnd();
     h.assertEqual(await pharmacistCell().getAttribute("data-status"), "ok", "approved");
+    // The stub reports 1 token in and 1 out per call: the cost is below the display floor.
+    const total = await h.byId("run-total").innerText();
+    h.assert(total.includes("< $0.0001"), `run total shows the cost floor: ${total}`);
+    const supervisorUsage = await page.locator('[data-testid="lane-usage"][data-lane="supervisor"]').innerText();
+    h.assert(supervisorUsage.includes("ministral-14b-2512"), `supervisor usage names the model: ${supervisorUsage}`);
+    h.assert(supervisorUsage.includes(" in · "), `supervisor usage shows tokens: ${supervisorUsage}`);
+    await h.expectVisible(page.locator('[data-testid="lane-usage"][data-lane="substitution"]'));
     h.assert((await h.byId("run-panel").innerText()).includes("Approved 1/1 effects"), "decision text");
     // The timeline of a nominal run fits the panel without a horizontal scrollbar.
     const widths = await h.byId("run-panel").evaluate((panel) => {
@@ -105,7 +112,7 @@ async (page, h) => {
     h.assert(text.includes("1 figure(s) marked unverified"), "marked label");
   });
 
-  await h.test("a chat-only run says it had no agent step instead of no run", async () => {
+  await h.test("a chat-only run draws the supervisor with its usage instead of no run", async () => {
     await h.stubReset();
     await h.resetDemo();
     await h.open("/");
@@ -113,7 +120,8 @@ async (page, h) => {
     await h.sendPrompt("Hello.");
     await h.waitForRunEnd();
     h.assertEqual(await h.byId("main-tab-run").getAttribute("aria-selected"), "true", "the Run tab is selected");
-    await h.expectVisible(h.byId("run-no-steps"));
+    await h.expectVisible(page.locator('[data-testid="lane-usage"][data-lane="supervisor"]'));
+    h.assertEqual(await h.byId("run-no-steps").count(), 0, "a model call is a step");
     h.assertEqual(await h.byId("run-empty").count(), 0, "it is not shown as a missing run");
   });
 };

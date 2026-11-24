@@ -31,6 +31,8 @@ class ScriptedToolCaller(BaseChatModel):
     calls: list = Field(default_factory=list)
     # Names of the tools the agent bound to the model, in order.
     bound_tools: set[str] = Field(default_factory=set)
+    # Token usage every reply reports, when set.
+    usage: dict | None = None
 
     @property
     def _llm_type(self) -> str:
@@ -55,9 +57,10 @@ class ScriptedToolCaller(BaseChatModel):
                 tool_calls=[
                     {"id": f"call{len(self.calls)}", "name": name, "args": args}
                 ],
+                usage_metadata=self.usage,
             )
         else:
-            reply = AIMessage(content="")
+            reply = AIMessage(content="", usage_metadata=self.usage)
         return ChatResult(generations=[ChatGeneration(message=reply)])
 
 

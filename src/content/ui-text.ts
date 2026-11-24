@@ -122,6 +122,9 @@ export const planCardText = {
   escalation: "Escalation",
 } as const;
 
+const usdText = (v: number | null) =>
+  v === null ? "cost unavailable" : v < 0.0001 ? "< $0.0001" : `$${v.toFixed(4)}`;
+
 export const timelineText = {
   tabSignals: "Signals",
   tabRun: "Run",
@@ -157,6 +160,10 @@ export const timelineText = {
     marked: (failed: number) => `${failed} figure(s) marked unverified`,
   },
   duration: (ms: number) => `${(ms / 1000).toFixed(1)} s`,
+  laneUsage: (models: string, calls: number, input: number, output: number, usd: number | null) =>
+    `${models} · ${calls} ${calls === 1 ? "call" : "calls"} · ${input} in · ${output} out · ${usdText(usd)}`,
+  runTotal: (input: number, output: number, usd: number | null) =>
+    `Run total · ${input} in · ${output} out · ${usdText(usd)}`,
 } as const;
 
 export const figureCheckText = {
