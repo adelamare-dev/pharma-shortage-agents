@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   EMPTY_TIMELINE,
   LANE_ORDER,
+  RUN_FAILED_TECH,
   durationMs,
   laneUsage,
   parseTimelineStep,
@@ -254,7 +255,7 @@ test("offline.timeline a failure with nothing open adds a supervisor error", () 
     { type: "run_failed", at: 5 },
   ]);
   expect(t.cells).toHaveLength(1);
-  expect(t.cells[0]).toMatchObject({ lane: "supervisor", status: "error", startedAt: 5, endedAt: 5 });
+  expect(t.cells[0]).toMatchObject({ lane: "supervisor", status: "error", tech: RUN_FAILED_TECH, startedAt: 5, endedAt: 5 });
 });
 
 test("offline.timeline two failures reported at the same instant give one error cell", () => {

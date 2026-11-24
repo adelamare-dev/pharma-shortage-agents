@@ -70,6 +70,9 @@ export type Timeline = {
   failedAt: number | null;
 };
 
+// The technical name of the cell a failed run adds when no step was open.
+export const RUN_FAILED_TECH = "run";
+
 export const EMPTY_TIMELINE: Timeline = { cells: [], modelCalls: [], awaitingResume: false, startedAt: null, failedAt: null };
 
 const FAILURE_DEDUPE_MS = 250;
@@ -302,7 +305,7 @@ export function reduceTimeline(state: Timeline, input: TimelineInput): Timeline 
         failedAt: input.at,
         cells: hadOpen
           ? cells
-          : addCell(cells, { lane: "supervisor", kind: "tool", tech: "run", status: "error", endedAt: input.at }, input.at),
+          : addCell(cells, { lane: "supervisor", kind: "tool", tech: RUN_FAILED_TECH, status: "error", endedAt: input.at }, input.at),
       };
     }
     case "tool_start":

@@ -6,6 +6,7 @@ import { useRunTimeline } from "@/lib/run-timeline";
 import { stepLabel } from "@/lib/subagent-steps";
 import {
   LANE_ORDER,
+  RUN_FAILED_TECH,
   durationMs,
   laneUsage,
   runUsage,
@@ -39,7 +40,7 @@ function describe(cell: TimelineCell): { label: string; note?: string } {
   }
   if (kind === "retry") return { label: timelineText.retry(Number(data.waitS)) };
   // The cell a failed run adds when no step was open to turn red.
-  if (status === "error" && tech === "run") return { label: timelineText.failed };
+  if (status === "error" && tech === RUN_FAILED_TECH) return { label: timelineText.failed };
   if (kind === "tool") return { label: knownTools[tech] ?? stepLabel(tech) };
   if (lane === "code" && tech === "request_approval") {
     if (status === "refused") {
@@ -71,12 +72,12 @@ function TechName({ tech }: { tech: string }) {
   const parts = tech.split("_");
   return (
     <>
-        {parts.map((part, i) => (
-          <Fragment key={i}>
-            {i < parts.length - 1 ? `${part}_` : part}
-            {i < parts.length - 1 && <wbr />}
-          </Fragment>
-        ))}
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i < parts.length - 1 ? `${part}_` : part}
+          {i < parts.length - 1 && <wbr />}
+        </Fragment>
+      ))}
     </>
   );
 }
@@ -85,30 +86,30 @@ function Cell({ cell }: { cell: TimelineCell }) {
   const { label, note } = describe(cell);
   const duration = durationMs(cell);
   return (
-      <div
-        data-testid="run-cell"
-        data-lane={cell.lane}
-        data-status={cell.status}
-        data-column={cell.column}
-        className={cn(
-          "min-w-0 rounded-md border px-2 py-1.5 text-xs text-foreground",
-          STATUS_STYLE[cell.status],
-        )}
-        style={{ gridColumn: cell.column + 1 }}
-      >
-        <p className="font-medium leading-snug">{label}</p>
-        {note && <p className="mt-0.5 leading-snug text-muted-foreground">{note}</p>}
-        {cell.lane !== "pharmacist" && (
-          <p className="mt-0.5 break-normal font-mono text-[10px] text-muted-foreground [overflow-wrap:anywhere]">
-            <TechName tech={cell.tech} />
-          </p>
-        )}
-        {duration !== null && (
-          <p className="mt-0.5 text-[10px] text-muted-foreground">
-            {timelineText.duration(duration)}
-          </p>
-        )}
-      </div>
+    <div
+      data-testid="run-cell"
+      data-lane={cell.lane}
+      data-status={cell.status}
+      data-column={cell.column}
+      className={cn(
+        "min-w-0 rounded-md border px-2 py-1.5 text-xs text-foreground",
+        STATUS_STYLE[cell.status],
+      )}
+      style={{ gridColumn: cell.column + 1 }}
+    >
+      <p className="font-medium leading-snug">{label}</p>
+      {note && <p className="mt-0.5 leading-snug text-muted-foreground">{note}</p>}
+      {cell.lane !== "pharmacist" && (
+        <p className="mt-0.5 break-normal font-mono text-[10px] text-muted-foreground [overflow-wrap:anywhere]">
+          <TechName tech={cell.tech} />
+        </p>
+      )}
+      {duration !== null && (
+        <p className="mt-0.5 text-[10px] text-muted-foreground">
+          {timelineText.duration(duration)}
+        </p>
+      )}
+    </div>
   );
 }
 
