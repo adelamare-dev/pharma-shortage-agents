@@ -12,8 +12,10 @@ from langchain_core.tools import InjectedToolCallId, tool
 from pydantic import BaseModel
 
 import isolated_subagents
-from isolated_subagents import MAX_STEP_ARGS_CHARS, SUBAGENT_STEP_EVENT
+import timeline
+from isolated_subagents import MAX_STEP_ARGS_CHARS
 from tests.fakes import ScriptedToolCaller
+from timeline import TIMELINE_EVENT, make_step
 
 
 @tool
@@ -73,15 +75,17 @@ def parent_events(monkeypatch):
 def _steps(events):
     return [
         e for e in events
-        if e["event"] == "on_custom_event" and e["name"] == SUBAGENT_STEP_EVENT
+        if e["event"] == "on_custom_event"
+        and e["name"] == TIMELINE_EVENT
+        and e["data"]["kind"] == "tool"
     ]
 
 
 def test_steps_are_emitted_in_order_while_the_tool_runs(parent_events):
     steps = _steps(parent_events)
-    assert [s["data"]["tool"] for s in steps] == ["lookup_stock", "lookup_history"]
-    assert all(len(s["data"]["args"]) <= MAX_STEP_ARGS_CHARS for s in steps)
-    assert json.loads(steps[0]["data"]["args"]) == {"status": "low"}
+    assert [s["data"]["tech"] for s in steps] == ["lookup_stock", "lookup_history"]
+    assert all(len(s["data"]["data"]["args"]) <= MAX_STEP_ARGS_CHARS for s in steps)
+    assert json.loads(steps[0]["data"]["data"]["args"]) == {"status": "low"}
 
     # Both steps arrive before the tool's own end event.
     names = [(e["event"], e.get("name")) for e in parent_events]
@@ -100,7 +104,7 @@ def test_steps_carry_the_id_of_the_call_that_started_them(parent_events):
     assert call_id.startswith("call")
     steps = _steps(parent_events)
     assert steps
-    assert {s["data"]["toolCallId"] for s in steps} == {call_id}
+    assert {s["data"]["parentToolCallId"] for s in steps} == {call_id}
 
 
 def test_subagent_tokens_do_not_leak_to_the_parent_stream(parent_events):
@@ -130,7 +134,7 @@ def test_a_failing_step_event_does_not_discard_the_result(monkeypatch, caplog):
     async def broken_dispatch(*args, **kwargs):
         raise RuntimeError("stream closed")
 
-    monkeypatch.setattr(isolated_subagents, "adispatch_custom_event", broken_dispatch)
+    monkeypatch.setattr(timeline, "adispatch_custom_event", broken_dispatch)
     with caplog.at_level("WARNING", logger="uvicorn.error"):
         out = _run_parent(monkeypatch, ScriptedToolCaller(script=SUBAGENT_SCRIPT))
     tool_message = next(m for m in out["messages"] if m.type == "tool")
@@ -145,14 +149,14 @@ def test_sends_are_awaited_when_the_subagent_thread_raises(monkeypatch, recwarn)
 
     async def slow_dispatch(name, data, config=None):
         await asyncio.sleep(0.05)
-        delivered.append(data["tool"])
+        delivered.append(data["tech"])
         raise RuntimeError("late failure")
 
-    def broken_thread(query, system_prompt, agent_tools, on_tool_call, response_format=None):
-        on_tool_call({"name": "lookup_stock", "args": {}})
+    def broken_thread(query, system_prompt, agent_tools, on_step, lane, response_format=None):
+        on_step(make_step(lane, "tool", "lookup_stock", None, args="{}"))
         raise ValueError("subagent crashed")
 
-    monkeypatch.setattr(isolated_subagents, "adispatch_custom_event", slow_dispatch)
+    monkeypatch.setattr(timeline, "adispatch_custom_event", slow_dispatch)
     monkeypatch.setattr(isolated_subagents, "_stream_subagent", broken_thread)
 
     with pytest.raises(ValueError, match="subagent crashed"):
@@ -193,7 +197,7 @@ def test_the_structured_answer_tool_is_not_reported_as_a_step(monkeypatch):
     monkeypatch.setattr(isolated_subagents, "subagent_chat_model", lambda: model)
     reported = []
     answer, _ = isolated_subagents._stream_subagent(
-        "q", "p", [lookup_stock], reported.append, Verdict
+        "q", "p", [lookup_stock], reported.append, "substitution", Verdict
     )
     assert json.loads(answer) == {"text": "done"}
-    assert [c["name"] for c in reported] == ["lookup_stock"]
+    assert [c["tech"] for c in reported] == ["lookup_stock"]

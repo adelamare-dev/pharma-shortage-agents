@@ -1,15 +1,20 @@
 import { useSyncExternalStore } from "react";
 
-// Name of the custom event the agent dispatches for each tool call a subagent
-// makes while its tool card is running.
-export const SUBAGENT_STEP_EVENT = "subagent_step";
+// Name of the custom event the agent dispatches for every step of a run. The
+// tool card only lists the steps of kind "tool": a subagent's tool calls.
+export const TIMELINE_STEP_EVENT = "timeline_step";
 
 export type SubagentStep = {
   tool: string;
   args: string;
 };
 
-type StepEvent = { toolCallId?: unknown; tool?: unknown; args?: unknown };
+type StepEvent = {
+  kind?: unknown;
+  tech?: unknown;
+  parentToolCallId?: unknown;
+  data?: { args?: unknown } | null;
+};
 
 // Steps by tool call id, so each card shows its own. The map is replaced on
 // every change: that is what lets `useSyncExternalStore` see a new snapshot.
@@ -22,14 +27,18 @@ function emit() {
 }
 
 export function recordSubagentStep(value: unknown) {
-  const { toolCallId, tool, args } = (value ?? {}) as StepEvent;
+  const { kind, tech, parentToolCallId, data } = (value ?? {}) as StepEvent;
+  const args = data?.args;
   if (
-    typeof toolCallId !== "string" ||
-    typeof tool !== "string" ||
+    kind !== "tool" ||
+    typeof tech !== "string" ||
+    typeof parentToolCallId !== "string" ||
     typeof args !== "string"
   ) {
     return;
   }
+  const toolCallId = parentToolCallId;
+  const tool = tech;
   const next = new Map(stepsByCall);
   next.set(toolCallId, [...(stepsByCall.get(toolCallId) ?? []), { tool, args }]);
   stepsByCall = next;

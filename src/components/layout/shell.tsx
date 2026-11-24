@@ -16,7 +16,7 @@ import { ToolCard } from "@/components/chat/tool-card";
 import { RunErrorBanner } from "@/components/chat/run-error-banner";
 import { VerifiedMarkdown } from "@/components/chat/verified-markdown";
 import { cn } from "@/lib/utils";
-import { SUBAGENT_STEP_EVENT, recordSubagentStep } from "@/lib/subagent-steps";
+import { TIMELINE_STEP_EVENT, recordSubagentStep } from "@/lib/subagent-steps";
 import { useRequestApproval } from "@/hooks/use-request-approval";
 import { Sidebar } from "./sidebar";
 import {
@@ -107,7 +107,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const subscription = agent.subscribe({
       onCustomEvent: ({ event }) => {
-        if (event.name === SUBAGENT_STEP_EVENT) recordSubagentStep(event.value);
+        if (event.name === TIMELINE_STEP_EVENT) recordSubagentStep(event.value);
       },
     });
     return () => subscription.unsubscribe();

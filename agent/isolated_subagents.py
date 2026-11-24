@@ -8,7 +8,7 @@ it are `async`, use `response_format="content_and_artifact"` and return the
 sources `_run_subagent` gives back as the artifact.
 
 The tool calls the subagent makes are reported on purpose, as one custom
-event each (`subagent_step`) dispatched from the parent's event loop, so the
+event each (`timeline_step`) dispatched from the parent's event loop, so the
 chat card of the running tool can list them live while no other subagent
 event crosses the thread boundary.
 
@@ -19,13 +19,11 @@ from __future__ import annotations
 
 import asyncio
 import json
-import logging
 from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated, Any, Callable
 
 from langchain.agents.structured_output import ToolStrategy
 
-from langchain_core.callbacks.manager import adispatch_custom_event
 from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import InjectedToolCallId, tool
@@ -33,15 +31,11 @@ from pydantic import BaseModel, Field, ValidationError
 
 from models import SUBAGENT_RECURSION_LIMIT, subagent_chat_model
 from prompts import SUBSTITUTION_AGENT_PROMPT
+from timeline import Lane, TimelineStep, emit, make_step
 from tools import get_shortage, list_alternatives
 
-# Name of the custom event carrying one subagent tool call.
-SUBAGENT_STEP_EVENT = "subagent_step"
 # A step shows its arguments as a short preview, never the full payload.
 MAX_STEP_ARGS_CHARS = 120
-
-# Same logger as the server's own output, so the lines reach its log.
-logger = logging.getLogger("uvicorn.error")
 
 
 class SubstitutionAssessment(BaseModel):
@@ -59,7 +53,8 @@ def _stream_subagent(
     query: str,
     system_prompt: str,
     agent_tools: list,
-    on_tool_call: Callable[[dict], None],
+    on_step: Callable[[TimelineStep], None],
+    lane: Lane,
     response_format: type[BaseModel] | None = None,
 ) -> tuple[str, list[str]]:
     """Create and run a deep agent in the current (isolated) thread.
@@ -101,7 +96,16 @@ def _stream_subagent(
                 for call in getattr(message, "tool_calls", None) or []:
                     # The structured answer is not a lookup: it is no step.
                     if response_format is None or call["name"] != response_format.__name__:
-                        on_tool_call(call)
+                        args = json.dumps(call.get("args") or {}, default=str)
+                        on_step(
+                            make_step(
+                                lane,
+                                "tool",
+                                call["name"],
+                                None,
+                                args=args[:MAX_STEP_ARGS_CHARS],
+                            )
+                        )
     if final_state is None:
         raise RuntimeError("Subagent stream ended without a final state")
     own_tools = {getattr(t, "name", None) or t.__name__ for t in agent_tools}
@@ -128,36 +132,24 @@ def _content_text(content: object) -> str:
     return ""
 
 
-async def _emit_step(call: dict, config: RunnableConfig, tool_call_id: str) -> None:
-    args = json.dumps(call.get("args") or {}, default=str)[:MAX_STEP_ARGS_CHARS]
-    logger.info("subagent_step tool=%s", call["name"])
-    await adispatch_custom_event(
-        SUBAGENT_STEP_EVENT,
-        {"toolCallId": tool_call_id, "tool": call["name"], "args": args},
-        config=config,
-    )
-
-
 async def _run_subagent(
     query: str,
     system_prompt: str,
     agent_tools: list,
     config: RunnableConfig,
     tool_call_id: str,
+    lane: Lane = "substitution",
     response_format: type[BaseModel] | None = None,
 ) -> tuple[str, list[str]]:
     """Run the subagent in its own thread and report each of its tool calls."""
     loop = asyncio.get_running_loop()
     sends: list = []
 
-    def on_tool_call(call: dict) -> None:
+    def on_step(step: TimelineStep) -> None:
         # Runs in the subagent thread: the event must be dispatched on the
         # parent's loop, where the parent's callbacks live.
-        sends.append(
-            asyncio.run_coroutine_threadsafe(
-                _emit_step(call, config, tool_call_id), loop
-            )
-        )
+        step["parentToolCallId"] = tool_call_id
+        sends.append(asyncio.run_coroutine_threadsafe(emit(step, config), loop))
 
     try:
         with ThreadPoolExecutor(max_workers=1) as executor:
@@ -167,19 +159,17 @@ async def _run_subagent(
                 query,
                 system_prompt,
                 agent_tools,
-                on_tool_call,
+                on_step,
+                lane,
                 response_format,
             )
     finally:
         # The thread is done, raised or not: every send is registered. Finish
-        # them before the card receives its result. A progress event that
-        # fails is only logged, so it cannot discard a finished answer.
-        outcomes = await asyncio.gather(
+        # them before the card receives its result. `emit` logs a failed event
+        # itself, so it cannot discard a finished answer.
+        await asyncio.gather(
             *(asyncio.wrap_future(f) for f in sends), return_exceptions=True
         )
-        for outcome in outcomes:
-            if isinstance(outcome, BaseException):
-                logger.warning("subagent_step event failed: %r", outcome)
     return result
 
 
@@ -205,6 +195,7 @@ async def assess_substitution(
         [get_shortage, list_alternatives],
         config,
         tool_call_id,
+        "substitution",
         SubstitutionAssessment,
     )
     try:
