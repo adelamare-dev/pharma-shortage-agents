@@ -50,9 +50,18 @@ export type TimelineCell = {
   messageId?: string;
 };
 
-export type Timeline = { cells: TimelineCell[]; awaitingResume: boolean; startedAt: number | null };
+export type Timeline = {
+  cells: TimelineCell[];
+  awaitingResume: boolean;
+  startedAt: number | null;
+  // When the last failure was recorded: a failure is reported by two callbacks
+  // for the same event, so a second one right after the first is ignored.
+  failedAt: number | null;
+};
 
-export const EMPTY_TIMELINE: Timeline = { cells: [], awaitingResume: false, startedAt: null };
+export const EMPTY_TIMELINE: Timeline = { cells: [], awaitingResume: false, startedAt: null, failedAt: null };
+
+const FAILURE_DEDUPE_MS = 250;
 
 const isScalar = (value: unknown): value is Scalar =>
   value === null || ["string", "number", "boolean"].includes(typeof value);
@@ -252,11 +261,13 @@ export function reduceTimeline(state: Timeline, input: TimelineInput): Timeline 
     case "run_finished":
       return onRunFinished(state, input);
     case "run_failed": {
+      if (state.failedAt !== null && input.at - state.failedAt < FAILURE_DEDUPE_MS) return state;
       const hadOpen = state.cells.some(isOpen);
       const cells = closeWhere(state.cells, () => true, input.at, "error");
       return {
         ...state,
         awaitingResume: false,
+        failedAt: input.at,
         cells: hadOpen
           ? cells
           : addCell(cells, { lane: "supervisor", kind: "tool", tech: "run", status: "error", endedAt: input.at }, input.at),

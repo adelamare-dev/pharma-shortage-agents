@@ -240,6 +240,46 @@ test("offline.timeline a failure with nothing open adds a supervisor error", () 
   expect(t.cells[0]).toMatchObject({ lane: "supervisor", status: "error", startedAt: 5, endedAt: 5 });
 });
 
+test("offline.timeline two failures reported at the same instant give one error cell", () => {
+  const t = fold([
+    { type: "run_started", resume: false, at: 0 },
+    { type: "run_failed", at: 5 },
+    { type: "run_failed", at: 5 },
+  ]);
+  expect(t.cells).toHaveLength(1);
+});
+
+test("offline.timeline two failures reported 10 ms apart give one error cell", () => {
+  const t = fold([
+    { type: "run_started", resume: false, at: 0 },
+    { type: "run_failed", at: 5 },
+    { type: "run_failed", at: 15 },
+  ]);
+  expect(t.cells).toHaveLength(1);
+  expect(t.failedAt).toBe(5);
+});
+
+test("offline.timeline a failure 5 s after a recorded one is recorded again", () => {
+  const t = fold([
+    { type: "run_started", resume: false, at: 0 },
+    { type: "run_failed", at: 5 },
+    { type: "run_failed", at: 5005 },
+  ]);
+  expect(t.cells).toHaveLength(2);
+  expect(t.failedAt).toBe(5005);
+});
+
+test("offline.timeline a fresh run forgets the previous failure", () => {
+  const t = fold([
+    { type: "run_started", resume: false, at: 0 },
+    { type: "run_failed", at: 5 },
+    { type: "run_started", resume: false, at: 6 },
+    { type: "run_failed", at: 7 },
+  ]);
+  expect(t.cells).toHaveLength(1);
+  expect(t.cells[0]).toMatchObject({ startedAt: 7 });
+});
+
 test("offline.timeline a finished run closes every open cell", () => {
   const t = fold([
     { type: "run_started", resume: false, at: 0 },

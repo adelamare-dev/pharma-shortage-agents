@@ -9,18 +9,12 @@ import {
 // The last run only: a page reload empties it. The object is replaced on every
 // change, which is what lets `useSyncExternalStore` see a new snapshot.
 let timeline: Timeline = EMPTY_TIMELINE;
-// A failed run is reported both as an error event and as a failed run; only
-// the first one counts.
-let failureRecorded = false;
 const listeners = new Set<() => void>();
 
 export function recordTimelineInput(input: TimelineInput) {
-  if (input.type === "run_started") failureRecorded = false;
-  if (input.type === "run_failed") {
-    if (failureRecorded) return;
-    failureRecorded = true;
-  }
-  timeline = reduceTimeline(timeline, input);
+  const next = reduceTimeline(timeline, input);
+  if (next === timeline) return;
+  timeline = next;
   listeners.forEach((listener) => listener());
 }
 
