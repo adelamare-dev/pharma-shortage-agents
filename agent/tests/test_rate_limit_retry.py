@@ -298,3 +298,72 @@ async def test_whole_call_logs_token_usage_once(mistral_transport, build, caplog
         await client.ainvoke(ASK)
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("model_usage")]
     assert lines == [f"model_usage model={client.model} input=1 output=1 total=2"]
+
+
+@pytest.mark.parametrize("build", CLIENTS)
+@aio
+async def test_a_retry_is_reported_before_the_wait_async_stream(mistral_transport, build):
+    client = build()
+    transport = mistral_transport(client, _error(429, "3"), _stream_ok("ok"))
+    seen: list[float] = []
+    client.on_retry = lambda wait: seen.append(wait) or transport.sleeps.append(-1.0)
+    assert await _collect(client) == "ok"
+    # Reported first, then slept.
+    assert seen == [3.0]
+    assert transport.sleeps == [-1.0, 3.0]
+
+
+@pytest.mark.parametrize("build", CLIENTS)
+def test_a_retry_is_reported_sync_stream(mistral_transport, build):
+    client = build()
+    mistral_transport(client, _error(429, "3"), _stream_ok("ok"))
+    seen: list[float] = []
+    client.on_retry = seen.append
+    assert "".join(c.content for c in client.stream(ASK)) == "ok"
+    assert seen == [3.0]
+
+
+@pytest.mark.parametrize("build", CLIENTS)
+@aio
+async def test_a_retry_is_reported_async_generate(mistral_transport, build):
+    client = build()
+    mistral_transport(client, _error(429, "3"), httpx.Response(200, json=_whole("w")))
+    seen: list[float] = []
+    client.on_retry = seen.append
+    assert (await client.ainvoke(ASK)).content == "w"
+    assert seen == [3.0]
+
+
+@pytest.mark.parametrize("build", CLIENTS)
+def test_a_retry_is_reported_sync_generate(mistral_transport, build):
+    client = build()
+    mistral_transport(client, _error(429, "3"), httpx.Response(200, json=_whole("w")))
+    seen: list[float] = []
+    client.on_retry = seen.append
+    assert client.invoke(ASK).content == "w"
+    assert seen == [3.0]
+
+
+@pytest.mark.parametrize("build", CLIENTS)
+@aio
+async def test_no_report_without_a_retry(mistral_transport, build):
+    client = build()
+    mistral_transport(client, _stream_ok("ok"))
+    seen: list[float] = []
+    client.on_retry = seen.append
+    assert await _collect(client) == "ok"
+    assert seen == []
+
+
+@pytest.mark.parametrize("build", CLIENTS)
+@aio
+async def test_a_failing_report_does_not_break_the_retry(mistral_transport, build):
+    client = build()
+    transport = mistral_transport(client, _error(429, "1"), _stream_ok("ok"))
+
+    def broken(wait: float) -> None:
+        raise RuntimeError("no loop")
+
+    client.on_retry = broken
+    assert await _collect(client) == "ok"
+    assert transport.requests == 2

@@ -8,6 +8,7 @@ carries a figure the model made up.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Literal, TypedDict
 
@@ -56,3 +57,22 @@ async def emit(step: TimelineStep, config: RunnableConfig | None = None) -> None
         await adispatch_custom_event(TIMELINE_EVENT, step, config=config)
     except Exception as error:
         logger.warning("%s event failed: %r", TIMELINE_EVENT, error)
+
+
+# Strong references: the loop keeps only weak ones to its tasks.
+_pending: set[asyncio.Task[None]] = set()
+
+
+def spawn(step: TimelineStep) -> None:
+    """Emit a step from synchronous code running inside the event loop.
+
+    The task copies the current context, so it finds the run that is in
+    progress. Without a running loop the step is logged and dropped.
+    """
+    try:
+        task = asyncio.get_running_loop().create_task(emit(step))
+    except RuntimeError:
+        logger.warning("%s event dropped: no running loop", TIMELINE_EVENT)
+        return
+    _pending.add(task)
+    task.add_done_callback(_pending.discard)

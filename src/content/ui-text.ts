@@ -148,6 +148,8 @@ export const timelineText = {
   approved: (n: number, shown: number) => `Approved ${n}/${shown} effects`,
   rejected: "Rejected",
   refused: "Refused by code",
+  retry: (s: number) => `Rate-limited · retried after ${s} s`,
+  failed: "Failed",
   checksPlan: "Checks the plan against the data",
   code: {
     priority: (p: string) => `Ranks priority · ${p}`,

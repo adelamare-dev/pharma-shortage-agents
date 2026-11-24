@@ -37,6 +37,9 @@ function describe(cell: TimelineCell): { label: string; note?: string } {
     }
     if (status === "rejected") return { label: timelineText.rejected };
   }
+  if (kind === "retry") return { label: timelineText.retry(Number(data.waitS)) };
+  // The cell a failed run adds when no step was open to turn red.
+  if (status === "error" && tech === "run") return { label: timelineText.failed };
   if (kind === "tool") return { label: knownTools[tech] ?? stepLabel(tech) };
   if (lane === "code" && tech === "request_approval") {
     if (status === "refused") {

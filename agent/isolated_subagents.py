@@ -68,8 +68,18 @@ def _stream_subagent(
     """
     from deepagents import create_deep_agent
 
+    model = subagent_chat_model()
+    if "on_retry" in type(model).model_fields:
+        # A copy per call: the client may be shared, the report target is not.
+        model = model.model_copy(
+            update={
+                "on_retry": lambda wait: on_step(
+                    make_step(lane, "retry", SUBAGENT_MODEL, None, waitS=wait)
+                )
+            }
+        )
     agent = create_deep_agent(
-        model=subagent_chat_model(),
+        model=model,
         system_prompt=system_prompt,
         tools=agent_tools,
         response_format=ToolStrategy(response_format) if response_format else None,

@@ -296,3 +296,32 @@ def test_subagent_calls_report_usage(monkeypatch):
         assert step["parentToolCallId"] == call_id
         assert step["data"]["input"] == 5 and step["data"]["output"] == 2
         assert step["data"]["costUsd"] == pytest.approx(7 * 0.2 / 1e6)
+
+
+def test_a_subagent_retry_is_reported_on_a_copy_of_the_client(monkeypatch):
+    import deepagents
+
+    import models
+
+    shared: Any = models.subagent_chat_model()
+    monkeypatch.setattr(isolated_subagents, "subagent_chat_model", lambda: shared)
+    captured = {}
+
+    class FakeAgent:
+        def stream(self, *args, **kwargs):
+            yield ("values", {"messages": [HumanMessage(content="a")]})
+
+    def fake_create(model, **kwargs):
+        captured["model"] = model
+        return FakeAgent()
+
+    monkeypatch.setattr(deepagents, "create_deep_agent", fake_create)
+    steps = []
+    isolated_subagents._stream_subagent("q", "p", [], steps.append, "substitution")
+
+    assert captured["model"] is not shared
+    assert shared.on_retry is None
+    captured["model"].on_retry(2.0)
+    assert steps == [
+        make_step("substitution", "retry", models.SUBAGENT_MODEL, None, waitS=2.0)
+    ]

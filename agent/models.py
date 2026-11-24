@@ -39,7 +39,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from typing import Any
 
 import httpx
@@ -52,6 +52,9 @@ from langchain_core.messages import AIMessageChunk, BaseMessage
 from langchain_core.messages.tool import tool_call_chunk
 from langchain_core.outputs import ChatGenerationChunk, ChatResult, LLMResult
 from langchain_mistralai import ChatMistralAI
+from pydantic import Field
+
+from timeline import make_step, spawn
 
 ORCHESTRATOR_MODEL = "ministral-14b-2512"
 SUBAGENT_MODEL = "ministral-14b-2512"
@@ -130,7 +133,21 @@ class _RateLimitRetryMistral(ChatMistralAI):
     The library raises `httpx.HTTPStatusError` for a rejected request on the
     first read of the stream (or on the call itself when not streaming), and
     its own retry never covers status errors, so the two layers do not stack.
+
+    `on_retry`, when set, is called with the wait in seconds right before each
+    wait, so a run can show the retry. A failing callback never breaks the call.
     """
+
+    on_retry: Callable[[float], None] | None = Field(default=None, exclude=True)
+
+    def _retrying(self, wait: float) -> None:
+        _log_retry(wait)
+        if self.on_retry is None:
+            return
+        try:
+            self.on_retry(wait)
+        except Exception as error:
+            logger.warning("retry report failed: %r", error)
 
     async def _astream(
         self,
@@ -154,7 +171,7 @@ class _RateLimitRetryMistral(ChatMistralAI):
                 if wait is None or retries >= RATE_LIMIT_MAX_RETRIES:
                     raise
                 retries += 1
-                _log_retry(wait)
+                self._retrying(wait)
                 await asyncio.sleep(wait)
 
     def _stream(
@@ -179,7 +196,7 @@ class _RateLimitRetryMistral(ChatMistralAI):
                 if wait is None or retries >= RATE_LIMIT_MAX_RETRIES:
                     raise
                 retries += 1
-                _log_retry(wait)
+                self._retrying(wait)
                 time.sleep(wait)
 
     async def _agenerate(self, *args: Any, **kwargs: Any) -> ChatResult:
@@ -192,7 +209,7 @@ class _RateLimitRetryMistral(ChatMistralAI):
                 if wait is None or retries >= RATE_LIMIT_MAX_RETRIES:
                     raise
                 retries += 1
-                _log_retry(wait)
+                self._retrying(wait)
                 await asyncio.sleep(wait)
 
     def _generate(self, *args: Any, **kwargs: Any) -> ChatResult:
@@ -205,7 +222,7 @@ class _RateLimitRetryMistral(ChatMistralAI):
                 if wait is None or retries >= RATE_LIMIT_MAX_RETRIES:
                     raise
                 retries += 1
-                _log_retry(wait)
+                self._retrying(wait)
                 time.sleep(wait)
 
 
@@ -285,6 +302,9 @@ def orchestrator_chat_model() -> ChatMistralAI:
         timeout=REQUEST_TIMEOUT_S,
         model_kwargs={"parallel_tool_calls": ORCHESTRATOR_PARALLEL_TOOL_CALLS},
         callbacks=[_TokenUsageLog(ORCHESTRATOR_MODEL)],
+        on_retry=lambda wait: spawn(
+            make_step("supervisor", "retry", ORCHESTRATOR_MODEL, None, waitS=wait)
+        ),
     )
 
 
