@@ -201,3 +201,63 @@ def test_the_structured_answer_tool_is_not_reported_as_a_step(monkeypatch):
     )
     assert json.loads(answer) == {"text": "done"}
     assert [c["tech"] for c in reported] == ["lookup_stock"]
+
+
+def _timeline_steps(events, kind=None):
+    return [
+        e["data"] for e in events
+        if e["event"] == "on_custom_event"
+        and e["name"] == TIMELINE_EVENT
+        and (kind is None or e["data"]["kind"] == kind)
+    ]
+
+
+@pytest.fixture
+def assess_events(store, monkeypatch):
+    """Every event of a parent turn in which the orchestrator calls assess_substitution on CIS 100."""
+    subagent_model = ScriptedToolCaller(script=[("get_shortage", {"cis": "100"})])
+    monkeypatch.setattr(isolated_subagents, "subagent_chat_model", lambda: subagent_model)
+    parent = create_agent(
+        model=ScriptedToolCaller(script=[("assess_substitution", {"cis": "100"})]),
+        tools=[isolated_subagents.assess_substitution],
+    )
+
+    async def collect():
+        return [
+            e
+            async for e in parent.astream_events(
+                {"messages": [HumanMessage(content="hi")]}, version="v2"
+            )
+        ]
+
+    return asyncio.run(collect())
+
+
+def test_code_steps_precede_the_subagent_steps(assess_events):
+    steps = _timeline_steps(assess_events)
+    assert [s["tech"] for s in steps[:3]] == ["priority", "find_alternatives", "get_shortage"]
+    assert steps[0]["lane"] == "code" and steps[0]["kind"] == "code"
+    assert steps[0]["data"] == {"priority": "HIGH"}
+    assert steps[1]["data"] == {"available": 1, "total": 1}
+    assert steps[0]["parentToolCallId"] == steps[1]["parentToolCallId"] == steps[2]["parentToolCallId"]
+    assert steps[0]["parentToolCallId"].startswith("call")
+
+
+def test_no_code_step_for_an_unknown_cis(store, monkeypatch):
+    monkeypatch.setattr(
+        isolated_subagents, "subagent_chat_model", lambda: ScriptedToolCaller(script=[])
+    )
+    parent = create_agent(
+        model=ScriptedToolCaller(script=[("assess_substitution", {"cis": "999"})]),
+        tools=[isolated_subagents.assess_substitution],
+    )
+
+    async def collect():
+        return [
+            e
+            async for e in parent.astream_events(
+                {"messages": [HumanMessage(content="hi")]}, version="v2"
+            )
+        ]
+
+    assert not _timeline_steps(asyncio.run(collect()), "code")

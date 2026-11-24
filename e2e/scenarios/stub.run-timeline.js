@@ -51,15 +51,28 @@ async (page, h) => {
     await analyze();
     h.assertEqual(await h.byId("main-tab-run").getAttribute("aria-selected"), "true", "the Run tab is selected");
     const lanes = await page.locator('[data-testid="run-lane"]').evaluateAll((els) => els.map((e) => e.dataset.lane));
-    h.assertEqual(lanes, ["supervisor", "substitution", "code", "pharmacist"], "lanes in order");
+    h.assertEqual(lanes, ["supervisor", "substitution", "code", "guard", "pharmacist"], "lanes in order");
     const text = await h.byId("run-panel").innerText();
     h.assert(text.includes("Reads the shortage record"), "plain label");
     h.assert(text.includes("get_shortage"), "technical name under it");
+    h.assert(text.includes("Ranks priority · "), "code lane says how the priority was ranked");
+    h.assert(text.includes("Finds same-substance alternatives · "), "code lane says what it found");
+    const guard = page.locator('[data-testid="run-cell"][data-lane="guard"]');
+    h.assertEqual(await guard.getAttribute("data-status"), "ok", "the guard passed");
+    h.assert((await guard.innerText()).includes("figures traced to data"), "the guard says what it traced");
     h.assertEqual(await pharmacistCell().getAttribute("data-status"), "waiting", "waits for you");
     await page.getByRole("button", { name: "Approve selected" }).click();
     await h.waitForRunEnd();
     h.assertEqual(await pharmacistCell().getAttribute("data-status"), "ok", "approved");
     h.assert((await h.byId("run-panel").innerText()).includes("Approved 1/1 effects"), "decision text");
+    // The timeline of a nominal run fits the panel without a horizontal scrollbar.
+    const widths = await h.byId("run-panel").evaluate((panel) => {
+      const scrollers = [panel, ...panel.querySelectorAll("div")].filter(
+        (el) => getComputedStyle(el).overflowX !== "visible",
+      );
+      return scrollers.map((el) => [el.scrollWidth, el.clientWidth]);
+    });
+    h.assert(widths.length > 0 && widths.every(([scroll, client]) => scroll <= client), `no horizontal scroll: ${JSON.stringify(widths)}`);
   });
 
   await h.test("the Signals tab comes back on a click, with its rows", async () => {
@@ -71,6 +84,25 @@ async (page, h) => {
     await h.byId("main-tab-run").click();
     await h.expectVisible(h.byId("run-panel"));
     h.assertEqual(await pharmacistCell().getAttribute("data-status"), "ok", "the run is still drawn");
+  });
+
+  await h.test("a wrong figure shows the guard asking again, then marking it", async () => {
+    await h.stubReset();
+    await h.resetDemo();
+    await h.open("/");
+    await h.stubScript([
+      { text: "The shortage affects 97% of the stock." },
+      { text: "The shortage affects 97% of the stock." },
+    ]);
+    await h.sendPrompt("How bad is the shortage?");
+    await h.waitForRunEnd();
+    const statuses = await page
+      .locator('[data-testid="run-cell"][data-lane="guard"]')
+      .evaluateAll((els) => els.map((e) => e.dataset.status));
+    h.assertEqual(statuses, ["retry", "unverified"], "asked again, then marked");
+    const text = await h.byId("run-panel").innerText();
+    h.assert(text.includes("1 figure(s) not in the data · asked again"), "retry label");
+    h.assert(text.includes("1 figure(s) marked unverified"), "marked label");
   });
 
   await h.test("a chat-only run says it had no agent step instead of no run", async () => {

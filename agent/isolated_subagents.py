@@ -32,6 +32,7 @@ from pydantic import BaseModel, Field, ValidationError
 from models import SUBAGENT_RECURSION_LIMIT, subagent_chat_model
 from prompts import SUBSTITUTION_AGENT_PROMPT
 from timeline import Lane, TimelineStep, emit, make_step
+from shortage_store import get_store
 from tools import get_shortage, list_alternatives
 
 # A step shows its arguments as a short preview, never the full payload.
@@ -173,6 +174,23 @@ async def _run_subagent(
     return result
 
 
+async def _emit_code_steps(cis: str, config: RunnableConfig, tool_call_id: str) -> None:
+    """Report the two decisions code takes from the store before the subagent runs."""
+    store = get_store()
+    shortage = store.shortage(cis)
+    if shortage is None:
+        return
+    alternatives = store.alternatives(cis)
+    available = sum(1 for a in alternatives if a["availability"] == "available")
+    await emit(make_step("code", "code", "priority", tool_call_id, priority=shortage["priority"]), config)
+    await emit(
+        make_step(
+            "code", "code", "find_alternatives", tool_call_id, available=available, total=len(alternatives)
+        ),
+        config,
+    )
+
+
 @tool(response_format="content_and_artifact")
 async def assess_substitution(
     cis: str,
@@ -189,6 +207,7 @@ async def assess_substitution(
     Args:
         cis: The CIS code of the drug in shortage (8 digits).
     """
+    await _emit_code_steps(cis, config, tool_call_id)
     result, sources = await _run_subagent(
         f"Assess the substitution of the drug with CIS {cis}.",
         SUBSTITUTION_AGENT_PROMPT,

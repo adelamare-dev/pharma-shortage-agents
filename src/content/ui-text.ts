@@ -146,6 +146,16 @@ export const timelineText = {
   rejected: "Rejected",
   refused: "Refused by code",
   checksPlan: "Checks the plan against the data",
+  code: {
+    priority: (p: string) => `Ranks priority · ${p}`,
+    find_alternatives: (available: number, total: number) =>
+      `Finds same-substance alternatives · ${available} available of ${total}`,
+  },
+  guard: {
+    ok: (n: number) => `✓ ${n}/${n} figures traced to data`,
+    retry: (failed: number) => `${failed} figure(s) not in the data · asked again`,
+    marked: (failed: number) => `${failed} figure(s) marked unverified`,
+  },
   duration: (ms: number) => `${(ms / 1000).toFixed(1)} s`,
 } as const;
 

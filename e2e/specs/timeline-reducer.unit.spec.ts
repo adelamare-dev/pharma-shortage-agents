@@ -155,6 +155,21 @@ test("offline.timeline a step's duration runs to the next step of its lane", () 
   expect(durationMs(subs[1])).toBeNull();
 });
 
+test("offline.timeline code and guard steps are instant", () => {
+  const t = fold([
+    { type: "run_started", resume: false, at: 0 },
+    { type: "tool_start", toolCallId: "A", name: "assess_substitution", at: 5 },
+    { type: "step", step: step("code", "priority", "A", { kind: "code", data: { priority: "HIGH" } }), at: 10 },
+    { type: "step", step: step("code", "find_alternatives", "A", { kind: "code" }), at: 40 },
+    { type: "step", step: step("guard", "figure_guard", null, { kind: "guard", data: { outcome: "ok" } }), at: 50 },
+  ]);
+  const codes = t.cells.filter((c) => c.lane === "code");
+  expect(codes.map((c) => c.endedAt)).toEqual([10, 40]);
+  expect(codes.map(durationMs)).toEqual([null, null]);
+  expect(cell(t, "guard").endedAt).toBe(50);
+  expect(durationMs(cell(t, "guard"))).toBeNull();
+});
+
 test("offline.timeline the parent result closes its open steps", () => {
   const t = fold([
     { type: "run_started", resume: false, at: 0 },
@@ -173,8 +188,8 @@ test("offline.timeline the parent result keeps the status of its open steps", ()
     { type: "step", step: step("code", "r", "A", { kind: "retry" }), at: 11 },
     { type: "tool_result", toolCallId: "A", content: "{}", at: 90 },
   ]);
-  expect(cell(t, "guard")).toMatchObject({ status: "unverified", endedAt: 90 });
-  expect(cell(t, "code")).toMatchObject({ status: "retry", endedAt: 90 });
+  expect(cell(t, "guard")).toMatchObject({ status: "unverified", endedAt: 10 });
+  expect(cell(t, "code")).toMatchObject({ status: "retry", endedAt: 11 });
   expect(byCall(t, "A").status).toBe("ok");
 });
 

@@ -204,8 +204,9 @@ def test_the_message_kept_for_the_retry_has_no_tool_call_anywhere():
         additional_kwargs={"tool_calls": raw, "other": "kept"},
     )
     state: AgentState = {"messages": [HumanMessage("spend?", id="h"), ai]}
-    out = FigureGuardMiddleware(snapshot=lambda: {})._verdict(state)
+    out, check = FigureGuardMiddleware(snapshot=lambda: {})._verdict(state)
     assert out is not None
+    assert check is not None and check.outcome == "retry"
     kept = out["messages"][0]
     assert kept.tool_calls == []
     assert "tool_calls" not in kept.additional_kwargs
@@ -286,3 +287,61 @@ def test_valid_text_with_a_failing_note_retries_once_then_marks_the_note():
 def test_note_with_a_cis_the_user_typed_passes():
     model, _ = run([_approval("Switch to CIS 60234100."), AIMessage("Done.")], question="Look at CIS 60234100")
     assert len(model.calls) == 2
+
+
+def guard_steps(replies: list[AIMessage], question: str = "What is my budget?") -> list[dict]:
+    agent = create_agent(
+        ScriptedReplies(replies=replies),
+        tools=[get_budget, request_approval],
+        middleware=[FigureGuardMiddleware(snapshot=lambda: SNAPSHOT)],
+    )
+
+    async def collect():
+        return [
+            e
+            async for e in agent.astream_events(
+                {"messages": [HumanMessage(question)]}, version="v2"
+            )
+        ]
+
+    return _guard_data(asyncio.run(collect()))
+
+
+def _guard_data(events) -> list[dict]:
+    from timeline import TIMELINE_EVENT
+
+    return [
+        e["data"]["data"]
+        for e in events
+        if e["event"] == "on_custom_event"
+        and e["name"] == TIMELINE_EVENT
+        and e["data"]["kind"] == "guard"
+    ]
+
+
+def test_guard_reports_a_clean_answer():
+    assert guard_steps([AIMessage("Budget is $1,092,000.")]) == [
+        {"checked": 1, "failed": 0, "outcome": "ok"}
+    ]
+
+
+def test_guard_reports_a_retry_then_a_mark():
+    steps = guard_steps([AIMessage("Budget is $43,000."), AIMessage("Budget is $43,000.")])
+    assert [s["outcome"] for s in steps] == ["retry", "marked"]
+    assert all(s["checked"] == 1 and s["failed"] == 1 for s in steps)
+
+
+def test_guard_is_silent_without_figures():
+    assert guard_steps([AIMessage("Done.")]) == []
+
+
+def test_guard_counts_the_figures_of_an_approval_note():
+    steps = guard_steps(
+        [_approval("Switch to CIS 69999999 for 50%."), AIMessage("Done.")], "Look at 50%"
+    )
+    assert steps[0] == {"checked": 2, "failed": 1, "outcome": "retry"}
+
+
+def test_a_marked_text_is_not_counted_again():
+    # The guard hides marks before counting: a text that already carries one has no figure left.
+    assert guard_steps([AIMessage("About ⟦unverified:42%⟧ of it.")]) == []

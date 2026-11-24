@@ -43,11 +43,22 @@ function describe(cell: TimelineCell): { label: string; note?: string } {
     }
     if (status === "ok") return { label: timelineText.checksPlan };
   }
+  if (lane === "code" && tech === "priority") {
+    return { label: timelineText.code.priority(String(data.priority)) };
+  }
+  if (lane === "code" && tech === "find_alternatives") {
+    return { label: timelineText.code.find_alternatives(Number(data.available), Number(data.total)) };
+  }
+  if (kind === "guard") {
+    if (status === "retry") return { label: timelineText.guard.retry(Number(data.failed)) };
+    if (status === "unverified") return { label: timelineText.guard.marked(Number(data.failed)) };
+    return { label: timelineText.guard.ok(Number(data.checked)) };
+  }
   return { label: stepLabel(tech) };
 }
 
 // Sizes in rem: the narrowest a column may get, and the gap between columns.
-const CELL_MIN_REM = 6.5;
+const CELL_MIN_REM = 5.5;
 const GAP_REM = 0.5;
 
 // A technical name breaks only after an underscore, unless one segment is too long.

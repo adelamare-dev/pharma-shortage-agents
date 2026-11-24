@@ -22,7 +22,7 @@ from __future__ import annotations
 import json
 import uuid
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal, NamedTuple
 
 from langchain.agents.middleware import AgentMiddleware, AgentState, hook_config
 from langchain_core.messages import (
@@ -38,10 +38,20 @@ from figure_guard import (
     allowed_identifiers,
     allowed_values,
     correction_with_hints,
+    extract_figures,
     mark,
     rounding_hints,
     unverified,
 )
+from timeline import emit, make_step
+
+class GuardCheck(NamedTuple):
+    """What one check looked at: how many figures, how many failed, and what followed."""
+
+    checked: int
+    failed: int
+    outcome: Literal["ok", "retry", "marked"]
+
 
 CORRECTION_ID_PREFIX = "figure-guard-correction-"
 APPROVAL_TOOL = "request_approval"
@@ -141,11 +151,11 @@ class FigureGuardMiddleware(AgentMiddleware):
         super().__init__()
         self._snapshot = snapshot or _default_snapshot
 
-    def _verdict(self, state: AgentState) -> dict[str, Any] | None:
+    def _verdict(self, state: AgentState) -> tuple[dict[str, Any] | None, GuardCheck | None]:
         messages: list[AnyMessage] = state["messages"]
         ai = messages[-1] if messages else None
         if not isinstance(ai, AIMessage):
-            return None
+            return None, None
 
         # The turn starts at the last message the user wrote.
         start = max(
@@ -173,7 +183,7 @@ class FigureGuardMiddleware(AgentMiddleware):
             if call["name"] == APPROVAL_TOOL and isinstance(call["args"].get("note"), str)
         }
         if not text.strip() and not note_calls:
-            return {"messages": cleanup} if cleanup else None
+            return ({"messages": cleanup} if cleanup else None), None
 
         tool_texts = [
             text for m in turn if isinstance(m, ToolMessage) for text in _source_texts(m)
@@ -188,8 +198,13 @@ class FigureGuardMiddleware(AgentMiddleware):
             if (figs := unverified(note, allowed, identifiers))
         }
 
+        checked = len(extract_figures(text)) + sum(len(extract_figures(n)) for n in note_calls.values())
+        failed = len(bad) + sum(len(figs) for figs in bad_notes.values())
+        if checked == 0:
+            return ({"messages": cleanup} if cleanup else None), None
+
         if not bad and not bad_notes:
-            return {"messages": cleanup} if cleanup else None
+            return ({"messages": cleanup} if cleanup else None), GuardCheck(checked, 0, "ok")
 
         if not corrections and ai.id:
             every = [*bad, *(fig for figs in bad_notes.values() for fig in figs)]
@@ -204,19 +219,33 @@ class FigureGuardMiddleware(AgentMiddleware):
                     ),
                 ],
                 "jump_to": "model",
-            }
+            }, GuardCheck(checked, failed, "retry")
 
         marked = ai
         if bad:
             marked = marked.model_copy(update={"content": _marked_content(ai.content, bad)})
         if bad_notes:
             marked = _marked_notes(marked, bad_notes)
-        return {"messages": [marked, *cleanup]}
+        return {"messages": [marked, *cleanup]}, GuardCheck(checked, failed, "marked")
 
     @hook_config(can_jump_to=["model"])
     def after_model(self, state, runtime) -> dict[str, Any] | None:
-        return self._verdict(state)
+        return self._verdict(state)[0]
 
     @hook_config(can_jump_to=["model"])
     async def aafter_model(self, state, runtime) -> dict[str, Any] | None:
-        return self._verdict(state)
+        update, check = self._verdict(state)
+        if check is not None:
+            # No config: the running asyncio context carries the run.
+            await emit(
+                make_step(
+                    "guard",
+                    "guard",
+                    "figure_guard",
+                    None,
+                    checked=check.checked,
+                    failed=check.failed,
+                    outcome=check.outcome,
+                )
+            )
+        return update

@@ -89,7 +89,11 @@ export function parseTimelineStep(value: unknown): TimelineStep | null {
   };
 }
 
+// Code decisions, guard verdicts and retries are point facts: they have no duration.
+const INSTANT_KINDS: readonly string[] = ["code", "guard", "retry"];
+
 export function durationMs(cell: TimelineCell): number | null {
+  if (INSTANT_KINDS.includes(cell.kind)) return null;
   return cell.endedAt === null ? null : cell.endedAt - cell.startedAt;
 }
 
@@ -236,6 +240,7 @@ function onStep(state: Timeline, input: Extract<TimelineInput, { type: "step" }>
         status: stepStatus(step),
         parentToolCallId: step.parentToolCallId,
         column,
+        ...(INSTANT_KINDS.includes(step.kind) ? { endedAt: at } : {}),
       },
       at,
     ),
