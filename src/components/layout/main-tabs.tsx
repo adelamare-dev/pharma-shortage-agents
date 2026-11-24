@@ -1,0 +1,78 @@
+"use client";
+
+import { useState } from "react";
+import type React from "react";
+import { cn } from "@/lib/utils";
+import { useRunStartedAt } from "@/lib/run-timeline";
+import { timelineText } from "@/content/ui-text";
+
+type Tab = "signals" | "run";
+
+const TABS: readonly { id: Tab; label: string }[] = [
+  { id: "signals", label: timelineText.tabSignals },
+  { id: "run", label: timelineText.tabRun },
+];
+
+// Both panels stay mounted so Signals keeps its data and scroll position; the
+// inactive one is hidden. A fresh run brings the Run tab forward.
+export function MainTabs({
+  signals,
+  run,
+}: {
+  signals: React.ReactNode;
+  run: React.ReactNode;
+}) {
+  const [tab, setTab] = useState<Tab>("signals");
+  const startedAt = useRunStartedAt();
+  const [seenStartedAt, setSeenStartedAt] = useState(startedAt);
+  if (startedAt !== seenStartedAt) {
+    setSeenStartedAt(startedAt);
+    if (startedAt !== null) setTab("run");
+  }
+
+  return (
+    <div>
+      <div
+        role="tablist"
+        className="flex h-12 items-end gap-1 border-b border-border px-8"
+      >
+        {TABS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`main-tab-${id}`}
+            data-testid={`main-tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={`main-panel-${id}`}
+            onClick={() => setTab(id)}
+            className={cn(
+              "-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors",
+              tab === id
+                ? "border-foreground text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div
+        role="tabpanel"
+        id="main-panel-signals"
+        aria-labelledby="main-tab-signals"
+        hidden={tab !== "signals"}
+      >
+        {signals}
+      </div>
+      <div
+        role="tabpanel"
+        id="main-panel-run"
+        aria-labelledby="main-tab-run"
+        hidden={tab !== "run"}
+      >
+        {run}
+      </div>
+    </div>
+  );
+}

@@ -239,7 +239,7 @@ export function SignalsPanel() {
   return (
     <section
       data-testid="signals-panel"
-      className="flex h-[calc(100vh-4rem)] flex-col"
+      className="flex h-[calc(100vh-7rem)] flex-col"
     >
       {state.phase === "loading" && (
         <p className="flex-1 p-8 text-sm text-muted-foreground">

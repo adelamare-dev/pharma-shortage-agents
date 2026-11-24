@@ -60,4 +60,13 @@ async (page, h) => {
     }
     h.assert((await h.chatText()).includes("Analyze the shortage of CIS " + CIS), "the chat shows the user message");
   });
+
+  await h.test("the Run tab of a fresh page says no run happened yet", async () => {
+    await h.stubReset();
+    await h.resetDemo();
+    await h.expectVisible(h.byId("signals-panel"));
+    h.assertEqual(await h.byId("main-tab-signals").getAttribute("aria-selected"), "true", "the page starts on Signals");
+    await h.byId("main-tab-run").click();
+    await h.expectVisible(h.byId("run-empty"));
+  });
 };

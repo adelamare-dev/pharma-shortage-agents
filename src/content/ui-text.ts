@@ -122,6 +122,32 @@ export const planCardText = {
   escalation: "Escalation",
 } as const;
 
+export const timelineText = {
+  tabSignals: "Signals",
+  tabRun: "Run",
+  empty: "No run yet. Analyze a signal to see the agents work.",
+  lanes: {
+    supervisor: "Supervisor",
+    substitution: "Substitution sub-agent",
+    upstream: "Upstream sub-agent",
+    code: "Code (no LLM)",
+    guard: "Figure guard",
+    pharmacist: "Pharmacist (you)",
+  },
+  tools: {
+    assess_substitution: "Delegates the substitution check",
+    request_approval: "Asks you to approve the plan",
+    get_shortage: "Reads the shortage record",
+    list_alternatives: "Lists same-substance alternatives",
+  },
+  waiting: "Waiting for approval…",
+  approved: (n: number, shown: number) => `Approved ${n}/${shown} effects`,
+  rejected: "Rejected",
+  refused: "Refused by code",
+  checksPlan: "Checks the plan against the data",
+  duration: (ms: number) => `${(ms / 1000).toFixed(1)} s`,
+} as const;
+
 export const figureCheckText = {
   unverified: "unverified",
 } as const;

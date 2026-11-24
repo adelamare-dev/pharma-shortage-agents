@@ -17,6 +17,8 @@ import { RunErrorBanner } from "@/components/chat/run-error-banner";
 import { VerifiedMarkdown } from "@/components/chat/verified-markdown";
 import { cn } from "@/lib/utils";
 import { TIMELINE_STEP_EVENT, recordSubagentStep } from "@/lib/subagent-steps";
+import { recordTimelineInput } from "@/lib/run-timeline";
+import { parseTimelineStep } from "@/lib/timeline-reducer";
 import { useRequestApproval } from "@/hooks/use-request-approval";
 import { Sidebar } from "./sidebar";
 import {
@@ -106,8 +108,43 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const { agent } = useAgent({ agentId: "pharma_shortage_agent", updates: [] });
   useEffect(() => {
     const subscription = agent.subscribe({
+      onRunStartedEvent: ({ input }) =>
+        recordTimelineInput({
+          type: "run_started",
+          at: Date.now(),
+          resume: (input.resume?.length ?? 0) > 0,
+        }),
+      onRunFinishedEvent: (params) =>
+        recordTimelineInput({
+          type: "run_finished",
+          at: Date.now(),
+          outcome: params.outcome,
+          interruptReason:
+            params.outcome === "interrupt" ? params.interrupts[0]?.reason : undefined,
+        }),
+      onRunErrorEvent: () => recordTimelineInput({ type: "run_failed", at: Date.now() }),
+      onRunFailed: () => recordTimelineInput({ type: "run_failed", at: Date.now() }),
+      onToolCallStartEvent: ({ event }) =>
+        recordTimelineInput({
+          type: "tool_start",
+          at: Date.now(),
+          toolCallId: event.toolCallId,
+          name: event.toolCallName,
+          parentMessageId: event.parentMessageId,
+        }),
+      onToolCallResultEvent: ({ event }) =>
+        recordTimelineInput({
+          type: "tool_result",
+          at: Date.now(),
+          toolCallId: event.toolCallId,
+          content:
+            typeof event.content === "string" ? event.content : JSON.stringify(event.content),
+        }),
       onCustomEvent: ({ event }) => {
-        if (event.name === TIMELINE_STEP_EVENT) recordSubagentStep(event.value);
+        if (event.name !== TIMELINE_STEP_EVENT) return;
+        recordSubagentStep(event.value);
+        const step = parseTimelineStep(event.value);
+        if (step) recordTimelineInput({ type: "step", at: Date.now(), step });
       },
     });
     return () => subscription.unsubscribe();
