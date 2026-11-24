@@ -27,6 +27,7 @@ async (page, h) => {
     const card = h.byId("plan-card");
     await h.expectVisible(card);
     const badge = card.locator('[data-testid="unverified-figure"]');
+    await h.expectVisible(badge);
     h.assertEqual(await badge.count(), 1, "one unverified badge in the card");
     h.assert((await badge.innerText()).includes("unverified"), "the badge says unverified");
     h.assert(!(await card.innerText()).includes("⟦"), "no raw mark brackets in the card");

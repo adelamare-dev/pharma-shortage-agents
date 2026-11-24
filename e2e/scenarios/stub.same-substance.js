@@ -60,6 +60,7 @@ async (page, h) => {
     h.assertEqual(await effect.count(), 1, "one effect is offered");
     h.assertEqual(await effect.getAttribute("data-effect-id"), "prescriber_note", "the effect id");
     h.assert(await effect.isChecked(), "the effect is ticked by default");
+    await h.expectVisible(h.byId("plan-card").getByText(ALTERNATIVE_CIS).first());
     h.assert((await h.byId("plan-card").innerText()).includes(ALTERNATIVE_CIS), "the card shows the alternative");
     await page.getByRole("button", { name: "Approve selected" }).click();
     await h.waitForRunEnd();
