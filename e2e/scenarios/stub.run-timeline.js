@@ -72,4 +72,16 @@ async (page, h) => {
     await h.expectVisible(h.byId("run-panel"));
     h.assertEqual(await pharmacistCell().getAttribute("data-status"), "ok", "the run is still drawn");
   });
+
+  await h.test("a chat-only run says it had no agent step instead of no run", async () => {
+    await h.stubReset();
+    await h.resetDemo();
+    await h.open("/");
+    await h.stubScript([{ text: "Done." }]);
+    await h.sendPrompt("Hello.");
+    await h.waitForRunEnd();
+    h.assertEqual(await h.byId("main-tab-run").getAttribute("aria-selected"), "true", "the Run tab is selected");
+    await h.expectVisible(h.byId("run-no-steps"));
+    h.assertEqual(await h.byId("run-empty").count(), 0, "it is not shown as a missing run");
+  });
 };

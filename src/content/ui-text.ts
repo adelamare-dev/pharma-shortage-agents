@@ -126,6 +126,7 @@ export const timelineText = {
   tabSignals: "Signals",
   tabRun: "Run",
   empty: "No run yet. Analyze a signal to see the agents work.",
+  noSteps: "No agent step in this run yet.",
   lanes: {
     supervisor: "Supervisor",
     substitution: "Substitution sub-agent",
