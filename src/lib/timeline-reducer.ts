@@ -173,12 +173,9 @@ function onToolResult(state: Timeline, input: Extract<TimelineInput, { type: "to
   const call = state.cells.find((c) => c.toolCallId === input.toolCallId);
   if (!call) return state;
   const { at } = input;
-  let cells = closeWhere(
-    state.cells,
-    (c) => c.id === call.id || c.parentToolCallId === input.toolCallId,
-    at,
-    "ok",
-  );
+  // Only the call itself is forced to ok; its open steps keep the status they earned.
+  let cells = closeWhere(state.cells, (c) => c.id === call.id, at, "ok");
+  cells = closeWhere(cells, (c) => c.parentToolCallId === input.toolCallId, at);
   if (call.tech !== "request_approval") return { ...state, cells };
 
   const receipt = readReceipt(input.content);

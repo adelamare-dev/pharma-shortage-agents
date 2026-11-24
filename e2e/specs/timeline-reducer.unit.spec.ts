@@ -165,6 +165,19 @@ test("offline.timeline the parent result closes its open steps", () => {
   expect(durationMs(cell(t, "substitution"))).toBe(80);
 });
 
+test("offline.timeline the parent result keeps the status of its open steps", () => {
+  const t = fold([
+    { type: "run_started", resume: false, at: 0 },
+    { type: "tool_start", toolCallId: "A", name: "assess_substitution", at: 5 },
+    { type: "step", step: step("guard", "g", "A", { kind: "guard", data: { outcome: "marked" } }), at: 10 },
+    { type: "step", step: step("code", "r", "A", { kind: "retry" }), at: 11 },
+    { type: "tool_result", toolCallId: "A", content: "{}", at: 90 },
+  ]);
+  expect(cell(t, "guard")).toMatchObject({ status: "unverified", endedAt: 90 });
+  expect(cell(t, "code")).toMatchObject({ status: "retry", endedAt: 90 });
+  expect(byCall(t, "A").status).toBe("ok");
+});
+
 test("offline.timeline step statuses follow the kind and the guard outcome", () => {
   const status = (s: TimelineStep) =>
     fold([{ type: "run_started", resume: false, at: 0 }, { type: "step", step: s, at: 1 }]).cells[0].status;
