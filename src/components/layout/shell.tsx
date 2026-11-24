@@ -16,7 +16,10 @@ import { ToolCard } from "@/components/chat/tool-card";
 import { RunErrorBanner } from "@/components/chat/run-error-banner";
 import { VerifiedMarkdown } from "@/components/chat/verified-markdown";
 import { cn } from "@/lib/utils";
-import { TIMELINE_STEP_EVENT, recordSubagentStep } from "@/lib/subagent-steps";
+import {
+  TIMELINE_STEP_EVENT,
+  recordSubagentStep,
+} from "@/lib/subagent-steps";
 import { recordTimelineInput } from "@/lib/run-timeline";
 import { parseTimelineStep } from "@/lib/timeline-reducer";
 import { useRequestApproval } from "@/hooks/use-request-approval";
@@ -35,14 +38,15 @@ function HoverToolbarAssistantMessage(
 ) {
   const { messages, message, className } = props;
   const isLatest =
-    messages !== undefined && messages[messages.length - 1]?.id === message.id;
+    messages !== undefined &&
+    messages[messages.length - 1]?.id === message.id;
   return (
     <CopilotChatAssistantMessage
       {...props}
       markdownRenderer={VerifiedMarkdown}
       toolbarVisible={isLatest}
       className={cn(className, "group")}
-      toolbar="opacity-0 group-hover:opacity-100 transition-opacity"
+      toolbar='opacity-0 group-hover:opacity-100 transition-opacity'
     />
   );
 }
@@ -74,16 +78,15 @@ function SidebarWelcomeScreen({
   return (
     <div
       className={cn("cpk:h-full cpk:flex cpk:flex-col", className)}
-      {...props}
-    >
-      <div className="cpk:flex-1" />
+      {...props}>
+      <div className='cpk:flex-1' />
 
-      <div className="cpk:px-8 cpk:pb-4">
-        <div className="cpk:mx-auto cpk:flex cpk:max-w-3xl cpk:flex-col cpk:items-center">
-          <h2 className="cpk:mb-4 cpk:max-w-md cpk:text-center cpk:font-heading cpk:text-3xl cpk:font-medium cpk:leading-tight cpk:text-foreground">
+      <div className='cpk:px-8 cpk:pb-4'>
+        <div className='cpk:mx-auto cpk:flex cpk:max-w-3xl cpk:flex-col cpk:items-center'>
+          <h2 className='cpk:mb-4 cpk:max-w-md cpk:text-center cpk:font-heading cpk:text-3xl cpk:font-medium cpk:leading-tight cpk:text-foreground'>
             {welcomeTitle}
           </h2>
-          <div className="cpk:w-full">{input}</div>
+          <div className='cpk:w-full'>{input}</div>
         </div>
       </div>
     </div>
@@ -105,7 +108,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   // Subagents report each of their tool calls as a custom event; the cards read
   // them from the step store. `updates: []` keeps this component from
   // re-rendering on every streamed message.
-  const { agent } = useAgent({ agentId: "pharma_shortage_agent", updates: [] });
+  const { agent } = useAgent({
+    agentId: "pharma_shortage_agent",
+    updates: [],
+  });
   useEffect(() => {
     const subscription = agent.subscribe({
       onRunStartedEvent: ({ input }) =>
@@ -120,10 +126,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           at: Date.now(),
           outcome: params.outcome,
           interruptReason:
-            params.outcome === "interrupt" ? params.interrupts[0]?.reason : undefined,
+            params.outcome === "interrupt"
+              ? params.interrupts[0]?.reason
+              : undefined,
         }),
-      onRunErrorEvent: () => recordTimelineInput({ type: "run_failed", at: Date.now() }),
-      onRunFailed: () => recordTimelineInput({ type: "run_failed", at: Date.now() }),
+      onRunErrorEvent: () =>
+        recordTimelineInput({ type: "run_failed", at: Date.now() }),
+      onRunFailed: () =>
+        recordTimelineInput({ type: "run_failed", at: Date.now() }),
       onToolCallStartEvent: ({ event }) =>
         recordTimelineInput({
           type: "tool_start",
@@ -138,13 +148,16 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           at: Date.now(),
           toolCallId: event.toolCallId,
           content:
-            typeof event.content === "string" ? event.content : JSON.stringify(event.content),
+            typeof event.content === "string"
+              ? event.content
+              : JSON.stringify(event.content),
         }),
       onCustomEvent: ({ event }) => {
         if (event.name !== TIMELINE_STEP_EVENT) return;
         recordSubagentStep(event.value);
         const step = parseTimelineStep(event.value);
-        if (step) recordTimelineInput({ type: "step", at: Date.now(), step });
+        if (step)
+          recordTimelineInput({ type: "step", at: Date.now(), step });
       },
     });
     return () => subscription.unsubscribe();
@@ -157,7 +170,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       name: "*",
       render: ({ name, toolCallId, status, args, result }) => {
         const mappedStatus =
-          status === ToolCallStatus.Complete ? "complete" : "inProgress";
+          status === ToolCallStatus.Complete
+            ? "complete"
+            : "inProgress";
         return (
           <ToolCard
             name={name}
@@ -175,14 +190,16 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   useRequestApproval(); // Human-in-the-loop approval card
 
   return (
-    <div className="flex h-screen bg-muted">
+    <div className='flex h-screen bg-muted'>
       <Sidebar />
-      <main className="ml-[72px] flex-1 overflow-y-auto">{children}</main>
+      <main className='ml-18 flex-1 overflow-y-auto'>{children}</main>
       <CopilotSidebar
-        agentId="pharma_shortage_agent"
+        agentId='pharma_shortage_agent'
         defaultOpen={true}
         welcomeScreen={SidebarWelcomeScreen}
-        input={InputWithRunError as unknown as typeof CopilotChatInput}
+        input={
+          InputWithRunError as unknown as typeof CopilotChatInput
+        }
         messageView={{
           assistantMessage:
             HoverToolbarAssistantMessage as unknown as typeof CopilotChatAssistantMessage,
