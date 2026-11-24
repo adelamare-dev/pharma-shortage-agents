@@ -32,8 +32,8 @@ from pydantic import BaseModel, Field, ValidationError
 from models import SUBAGENT_MODEL, SUBAGENT_RECURSION_LIMIT, subagent_chat_model
 from pricing import cost_usd
 from prompts import SUBSTITUTION_AGENT_PROMPT
-from timeline import Lane, TimelineStep, emit, make_step
 from shortage_store import get_store
+from timeline import Lane, TimelineStep, emit, make_step
 from tools import get_shortage, list_alternatives
 
 # A step shows its arguments as a short preview, never the full payload.
@@ -68,16 +68,14 @@ def _stream_subagent(
     """
     from deepagents import create_deep_agent
 
-    model = subagent_chat_model()
-    if "on_retry" in type(model).model_fields:
-        # A copy per call: the client may be shared, the report target is not.
-        model = model.model_copy(
-            update={
-                "on_retry": lambda wait: on_step(
-                    make_step(lane, "retry", SUBAGENT_MODEL, None, waitS=wait)
-                )
-            }
-        )
+    # A copy per call: the client may be shared, the report target is not.
+    model = subagent_chat_model().model_copy(
+        update={
+            "on_retry": lambda wait: on_step(
+                make_step(lane, "retry", SUBAGENT_MODEL, None, waitS=wait)
+            )
+        }
+    )
     agent = create_deep_agent(
         model=model,
         system_prompt=system_prompt,

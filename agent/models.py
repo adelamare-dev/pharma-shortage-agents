@@ -308,7 +308,7 @@ def orchestrator_chat_model() -> ChatMistralAI:
     )
 
 
-def subagent_chat_model() -> ChatMistralAI:
+def subagent_chat_model() -> _RateLimitRetryMistral:
     """Build the plain client used inside the thread-isolated subagents."""
     return _RateLimitRetryMistral(
         model_name=SUBAGENT_MODEL,
