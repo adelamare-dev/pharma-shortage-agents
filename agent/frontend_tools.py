@@ -17,6 +17,7 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import InjectedToolCallId, tool
 from langgraph.types import interrupt
 
+from figure_guard import provenance
 from shortage_store import get_store
 
 
@@ -172,10 +173,24 @@ def request_approval(
             "detail": {"note": note, "sources": [{"cis": cis, "ansmUrl": shortage["ansmUrl"]}]},
         }
     ]
+    # The sources are serialised as the tools returned them to the model.
+    effects[0]["detail"]["provenance"] = provenance(
+        note,
+        [
+            ("get_shortage", json.dumps(shortage, indent=2)),
+            ("list_alternatives", json.dumps(store.alternatives(cis), indent=2)),
+        ],
+    )
     shown = [e["id"] for e in effects]
     # The graph re-runs this body on resume: nothing may be written before the
     # interrupt returns.
-    args = {"cis": cis, "product": shortage["name"], "priority": shortage["priority"], "effects": effects}
+    args = {
+        "cis": cis,
+        "product": shortage["name"],
+        "priority": shortage["priority"],
+        "snapshotDate": store.snapshot.date.isoformat(),
+        "effects": effects,
+    }
     if escalation:
         args["escalation"] = True
     response = interrupt({"reason": "request_approval", "toolCallId": tool_call_id, "plan": args})

@@ -26,9 +26,9 @@ async (page, h) => {
     const card = h.byId("plan-card");
     await h.expectVisible(card);
     // The note renders after the card shell: wait for its last fragment.
-    await h.expectVisible(card.getByText(`(CIS ${ALTERNATIVE_CIS}, available)`));
+    await h.expectVisible(card.locator('[data-testid="provenance-mark"]', { hasText: ALTERNATIVE_CIS }).first());
     const text = await card.innerText();
-    h.assert(text.includes("Same-substance alternatives in the BDPM: APREPITANT REDDY PHARMA 125 mg") && text.includes(`(CIS ${ALTERNATIVE_CIS}, available)`), "the card shows the code-written sentence");
+    h.assert(text.includes("Same-substance alternatives in the BDPM: APREPITANT REDDY PHARMA 125 mg") && text.includes(`(CIS ${ALTERNATIVE_CIS}`) && text.includes(", available)"), "the card shows the code-written sentence");
     h.assertEqual(await h.byId("plan-escalation").count(), 0, "the plan is not an escalation");
     await page.getByRole("button", { name: "Approve selected" }).click();
     await h.waitForRunEnd();

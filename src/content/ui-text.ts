@@ -171,3 +171,5 @@ export const timelineText = {
 export const figureCheckText = {
   unverified: "unverified",
 } as const;
+
+export const provenanceText = (source: string, date: string) => `from ${source} · BDPM ${date}`;

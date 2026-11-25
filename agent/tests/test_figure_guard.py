@@ -12,6 +12,7 @@ from figure_guard import (
     extract_figures,
     correction_with_hints,
     mark,
+    provenance,
     rounding_hints,
     unverified,
 )
@@ -104,3 +105,31 @@ def test_hints_are_joined_with_a_semicolon():
     figs = extract_figures("Rent $730,000 and pay $579,000.")
     out = correction_with_hints("x", rounding_hints(figs, ['{"a": 729850, "b": 579250}']))
     assert out.endswith("The tools returned $729,850 where you wrote $730,000; the tools returned $579,250 where you wrote $579,000.")
+
+
+def test_provenance_names_the_first_source_that_holds_the_value():
+    sources = [("get_shortage", '{"cis":"10000100"}'), ("list_alternatives", '[{"cis":"10000200"}]')]
+    assert provenance("Consider CIS 10000200.", sources) == [{"raw": "10000200", "source": "list_alternatives"}]
+
+
+def test_a_value_in_two_sources_goes_to_the_first():
+    sources = [("get_shortage", '{"cis":"10000200"}'), ("list_alternatives", '[{"cis":"10000200"}]')]
+    assert provenance("Consider CIS 10000200.", sources) == [{"raw": "10000200", "source": "get_shortage"}]
+
+
+def test_a_repeated_value_has_one_entry_in_reading_order():
+    sources = [("get_shortage", '{"cis":"10000100","n":42}'), ("list_alternatives", '[{"cis":"10000200"}]')]
+    text = "CIS 10000200, then 10000100, then 10000200 again, 42%."
+    assert provenance(text, sources) == [
+        {"raw": "10000200", "source": "list_alternatives"},
+        {"raw": "10000100", "source": "get_shortage"},
+        {"raw": "42%", "source": "get_shortage"},
+    ]
+
+
+def test_a_marked_value_has_no_provenance():
+    assert provenance("⟦unverified:42%⟧", [("get_shortage", '{"x": 42}')]) == []
+
+
+def test_a_value_no_source_holds_is_left_out():
+    assert provenance("97 presentations", [("get_shortage", "{}")]) == []

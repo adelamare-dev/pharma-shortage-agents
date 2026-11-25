@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { VerifiedMarkdown } from "@/components/chat/verified-markdown";
+import { ProvenanceNote } from "@/components/chat/provenance-note";
 import { planCardText } from "@/content/ui-text";
 import { httpsUrl } from "@/lib/safe-url";
 
@@ -14,6 +14,7 @@ export type PlanEffect = {
   detail: {
     note?: string;
     sources?: { cis: string; ansmUrl: string }[];
+    provenance?: { raw: string; source: string }[];
   };
 };
 
@@ -22,6 +23,7 @@ export type PlanArgs = {
   product?: string | null;
   priority?: string;
   escalation?: boolean;
+  snapshotDate?: string;
   effects?: PlanEffect[];
 };
 
@@ -94,7 +96,11 @@ export function ShortagePlanCard({
                 <span className="font-medium">{effect.label}</span>
                 {effect.detail.note ? (
                   <span className="mt-0.5 block text-muted-foreground">
-                    <VerifiedMarkdown content={effect.detail.note} />
+                    <ProvenanceNote
+                      note={effect.detail.note}
+                      provenance={effect.detail.provenance}
+                      snapshotDate={plan.snapshotDate}
+                    />
                   </span>
                 ) : null}
                 {effect.detail.sources?.map((source) => {

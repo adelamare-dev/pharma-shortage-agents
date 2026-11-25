@@ -285,3 +285,24 @@ def mark(text: str, figs: list[Figure]) -> str:
             cursor = end
     out.append(text[cursor:])
     return "".join(out)
+
+
+def provenance(text: str, sources: list[tuple[str, str]]) -> list[dict[str, str]]:
+    """Which source text holds each figure or identifier of `text`.
+
+    Marked figures are skipped, like everywhere else. A figure takes the first
+    `(name, text)` source that admits it; one no source admits is left out, and
+    each distinct written form appears once, in reading order.
+    """
+    admitting = [(name, allowed_values([body], {}, ""), allowed_identifiers([body], "")) for name, body in sources]
+    found: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for fig in extract_figures(text):
+        if fig.raw in seen:
+            continue
+        seen.add(fig.raw)
+        for name, values, identifiers in admitting:
+            if is_allowed(fig, values, identifiers):
+                found.append({"raw": fig.raw, "source": name})
+                break
+    return found

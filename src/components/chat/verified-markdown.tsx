@@ -5,9 +5,9 @@ import { figureCheckText } from "@/content/ui-text";
 import { MARK_RE } from "@/lib/figure-guard";
 import { cn } from "@/lib/utils";
 
-const BADGE_HREF = "#unverified-figure";
+export const BADGE_HREF = "#unverified-figure";
 
-function Badge({ children }: { children?: React.ReactNode }) {
+export function Badge({ children }: { children?: React.ReactNode }) {
   return (
     <span
       data-testid="unverified-figure"
@@ -26,7 +26,7 @@ function Badge({ children }: { children?: React.ReactNode }) {
 
 // Each mark becomes a link to a fixed fragment, which the renderer below draws
 // as the badge. Brackets in the figure are escaped so they cannot end the link.
-const asBadgeLink = (marked: string) =>
+export const asBadgeLink = (marked: string) =>
   marked.replace(MARK_RE, (_all, raw: string) => `[${raw.replace(/([\[\]])/g, "\\$1")}](${BADGE_HREF})`);
 
 const components = {

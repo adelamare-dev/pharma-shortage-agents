@@ -76,6 +76,30 @@ async (page, h) => {
     h.assert((await h.chatText()).includes("Done."), "the chat shows the final answer");
   });
 
+  await h.test("hovering a figure of the plan note shows where it came from", async () => {
+    await analyze();
+    const mark = h.byId("plan-card").locator(`[data-testid="provenance-mark"][data-source="list_alternatives"]`).first();
+    await h.expectVisible(mark);
+    h.assert((await mark.innerText()).includes(ALTERNATIVE_CIS), "the mark holds the alternative CIS");
+    const tooltip = mark.locator('[data-testid="provenance-tooltip"]');
+    const opacity = () => tooltip.evaluate((el) => getComputedStyle(el).opacity);
+    h.assertEqual(await opacity(), "0", "the tooltip is hidden at rest");
+    await mark.hover();
+    await page.waitForFunction(
+      (el) => getComputedStyle(el).opacity === "1",
+      await tooltip.elementHandle(),
+    );
+    h.assert((await tooltip.innerText()).includes("from list_alternatives · BDPM "), "the tooltip names the source and the snapshot");
+    await page.mouse.move(0, 0);
+    await mark.focus();
+    await page.waitForFunction(
+      (el) => getComputedStyle(el).opacity === "1",
+      await tooltip.elementHandle(),
+    );
+    await page.getByRole("button", { name: "Reject plan" }).click();
+    await h.waitForRunEnd();
+  });
+
   await h.test("rejecting the plan stores nothing", async () => {
     await analyze();
     await page.getByRole("button", { name: "Reject plan" }).click();
