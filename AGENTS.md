@@ -7,7 +7,7 @@
 
 Private demo repo: an orchestration of AI agents that detects a drug shortage from BDPM snapshots, prioritizes it in code, and lets a supervisor plus sub-agents plan an action the pharmacist approves — the LLM never invents a figure or an alternative. Target audience: a pharma-IT recruiter/CTO, shown locally over a video call. Not a product: **Demo, not for clinical use**.
 
-**Current state:** the finance domain of the original skeleton is purged and the app starts on a live Signals tab (`data-testid="signals-panel"`) fed by the real snapshot in `data/snapshots/`, and a run brings the Run tab (lane timeline) forward; `pharma_shortage_agent` plans an action the pharmacist approves. The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
+**Current state:** the finance domain of the original skeleton is purged and the app starts on a live Signals tab (`data-testid="signals-panel"`) fed by the real snapshot in `data/snapshots/`, and a run brings the Run tab (lane timeline) forward; `pharma_shortage_agent` plans an action the pharmacist approves, and each figure of the plan note carries a provenance hover (`from <tool> · BDPM <date>`) computed agent-side. The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
 
 ## Tech stack & key paths
 
