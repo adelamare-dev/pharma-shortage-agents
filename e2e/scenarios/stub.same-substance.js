@@ -96,6 +96,54 @@ async (page, h) => {
       (el) => getComputedStyle(el).opacity === "1",
       await tooltip.elementHandle(),
     );
+    // Wherever a mark sits on its line, the shown tooltip stays inside the chat
+    // scroller (hence the viewport): the mark is pushed to the start, the middle
+    // and the end of the line, on hover and on keyboard focus.
+    const marks = h.byId("plan-card").locator('[data-testid="provenance-mark"]');
+    const total = await marks.count();
+    h.assert(total > 0, "the note has provenance marks");
+    for (let i = 0; i < total; i++) {
+      const each = marks.nth(i);
+      const box = each.locator('[data-testid="provenance-tooltip"]');
+      for (const place of ["start", "middle", "end"]) {
+        for (const how of ["hover", "focus"]) {
+          await page.mouse.move(0, 0);
+          await each.evaluate((el, where) => {
+            const scroller = (() => {
+              for (let n = el.parentElement; n; n = n.parentElement) {
+                if (getComputedStyle(n).overflowX !== "visible") return n;
+              }
+              return document.documentElement;
+            })();
+            const room = scroller.getBoundingClientRect().width;
+            el.style.display = "inline-block";
+            el.style.marginLeft = where === "start" ? "0px" : where === "middle" ? `${room / 2 - 80}px` : `${room - 90}px`;
+          }, place);
+          if (how === "hover") await each.hover();
+          else {
+            await each.evaluate((el) => el.blur());
+            await each.focus();
+          }
+          await page.waitForFunction((el) => getComputedStyle(el).opacity === "1", await box.elementHandle());
+          const fit = await each.evaluate((el) => {
+            const tip = el.querySelector('[data-testid="provenance-tooltip"]').getBoundingClientRect();
+            let scroller = document.documentElement;
+            for (let n = el.parentElement; n; n = n.parentElement) {
+              if (getComputedStyle(n).overflowX !== "visible") {
+                scroller = n;
+                break;
+              }
+            }
+            const bounds = scroller.getBoundingClientRect();
+            return { left: tip.left, right: tip.right, boundsLeft: bounds.left, boundsRight: bounds.right, width: window.innerWidth };
+          });
+          h.assert(
+            fit.left >= fit.boundsLeft - 0.5 && fit.right <= fit.boundsRight + 0.5 && fit.right <= fit.width,
+            `mark ${i} at the ${place} (${how}): tooltip ${Math.round(fit.left)}-${Math.round(fit.right)} outside the chat scroller ${Math.round(fit.boundsLeft)}-${Math.round(fit.boundsRight)} (viewport ${fit.width})`,
+          );
+        }
+      }
+    }
     await page.getByRole("button", { name: "Reject plan" }).click();
     await h.waitForRunEnd();
   });
