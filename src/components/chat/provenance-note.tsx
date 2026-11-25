@@ -1,13 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import { CopilotChatAssistantMessage } from "@copilotkit/react-core/v2";
 import { Badge, BADGE_HREF, VerifiedMarkdown, asBadgeLink } from "@/components/chat/verified-markdown";
 import { provenanceText } from "@/content/ui-text";
-import {
-  PROVENANCE_HREF_RE,
-  asProvenanceLinks,
-  type ProvenanceEntry,
-} from "@/lib/provenance-links";
+import { asProvenanceLinks, provenanceIndex, type ProvenanceEntry } from "@/lib/provenance-links";
+
+// Unpredictable and fixed for the life of the note. It never reaches the
+// rendered output (a mark draws as a span), so the server and client renders agree.
+const newSecret = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
 
 function ProvenanceMark({
   entry,
@@ -50,15 +54,16 @@ export function ProvenanceNote({
   provenance?: ProvenanceEntry[];
   snapshotDate?: string;
 }) {
+  const [secret] = useState(newSecret);
   if (!provenance || !snapshotDate) return <VerifiedMarkdown content={note} />;
   return (
     <CopilotChatAssistantMessage.MarkdownRenderer
-      content={asProvenanceLinks(note, provenance, asBadgeLink)}
+      content={asProvenanceLinks(note, provenance, asBadgeLink, secret)}
       components={{
         a: ({ href, children }: { href?: string; children?: React.ReactNode }) => {
           if (href === BADGE_HREF) return <Badge>{children}</Badge>;
-          const index = href?.match(PROVENANCE_HREF_RE)?.[1];
-          const entry = index === undefined ? undefined : provenance[Number(index)];
+          const index = provenanceIndex(href, secret);
+          const entry = index === undefined ? undefined : provenance[index];
           if (entry) {
             return (
               <ProvenanceMark entry={entry} snapshotDate={snapshotDate}>
