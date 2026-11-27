@@ -15,14 +15,16 @@ import { describeRunError, type RunErrorInfo } from "@/lib/run-errors";
 // (`handled-tool-calls.ts`), so a call carried out before the failure is not
 // carried out a second time.
 export function RunErrorBanner() {
-  const { agent } = useAgent({
+  const { agent, isReady } = useAgent({
     agentId: "pharma_shortage_agent",
     updates: [UseAgentUpdate.OnRunStatusChanged],
   });
   const { copilotkit } = useCopilotKit();
   const [error, setError] = useState<RunErrorInfo | null>(null);
 
+  // A provisional stand-in never runs: only the real agent can fail a run.
   useEffect(() => {
+    if (!isReady) return;
     const subscription = agent.subscribe({
       onRunInitialized: () => setError(null),
       // The agent reported the failure in the stream.
@@ -31,7 +33,7 @@ export function RunErrorBanner() {
       onRunFailed: ({ error: failure }) => setError(describeRunError(failure)),
     });
     return () => subscription.unsubscribe();
-  }, [agent]);
+  }, [agent, isReady]);
 
   if (!error) return null;
 

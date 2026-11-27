@@ -107,12 +107,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   // Subagents report each of their tool calls as a custom event; the cards read
   // them from the step store. `updates: []` keeps this component from
-  // re-rendering on every streamed message.
-  const { agent } = useAgent({
+  // re-rendering on every streamed message. Until the runtime has registered
+  // the agent, `agent` is a provisional stand-in: subscribe to the real one only.
+  const { agent, isReady } = useAgent({
     agentId: "pharma_shortage_agent",
     updates: [],
   });
   useEffect(() => {
+    if (!isReady) return;
     const subscription = agent.subscribe({
       onRunStartedEvent: ({ input }) =>
         recordTimelineInput({
@@ -161,7 +163,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       },
     });
     return () => subscription.unsubscribe();
-  }, [agent]);
+  }, [agent, isReady]);
 
   // Wildcard tool renderer: any tool not handled by a named hook gets a
   // persistent ToolCard.
