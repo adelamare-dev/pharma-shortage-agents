@@ -105,6 +105,6 @@ Specs whose titles start `offline.` need no model: `specs/agent-sync.unit.spec.t
 
 ## Helpers
 
-- A scenario is one async expression `async (page, h) => { ... }`: no `import`, no `require`, no trailing semicolon.
+- A scenario is one async expression `async (page, h) => { ... }`: no `import`, no `require` (the loader drops a trailing semicolon).
 - Everything comes from `h`: `open`, `visit`, `resetDemo`, `signals`, `sendPrompt`, `waitForRunEnd`, `chatText` (the only way to read the chat; `h.chatText(skip)` leaves out the selectors in `skip`), `test`, `assert`, `assertEqual`, `expectVisible`, `byId`, and for the stub `stubScript`, `stubRelease`, `stubReset`, `stubRequests`.
 - `h.resetDemo()` resets through `POST /api/shortages/reset` and reloads the page.
