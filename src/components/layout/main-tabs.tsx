@@ -14,13 +14,16 @@ const TABS: readonly { id: Tab; label: string }[] = [
 ];
 
 // Both panels stay mounted so Signals keeps its data and scroll position; the
-// inactive one is hidden. A fresh run brings the Run tab forward.
+// inactive one is hidden. A fresh run brings the Run tab forward. The footer
+// sits under both panels, so every tab shows it.
 export function MainTabs({
   signals,
   run,
+  footer,
 }: {
   signals: React.ReactNode;
   run: React.ReactNode;
+  footer: React.ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>("signals");
   const startedAt = useRunStartedAt();
@@ -31,10 +34,10 @@ export function MainTabs({
   }
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <div
         role="tablist"
-        className="flex h-12 items-end gap-1 border-b border-border px-8"
+        className="flex h-12 shrink-0 items-end gap-1 border-b border-border px-8"
       >
         {TABS.map(({ id, label }) => (
           <button
@@ -62,6 +65,7 @@ export function MainTabs({
         id="main-panel-signals"
         aria-labelledby="main-tab-signals"
         hidden={tab !== "signals"}
+        className="flex min-h-0 flex-1 flex-col"
       >
         {signals}
       </div>
@@ -70,9 +74,11 @@ export function MainTabs({
         id="main-panel-run"
         aria-labelledby="main-tab-run"
         hidden={tab !== "run"}
+        className="flex min-h-0 flex-1 flex-col"
       >
         {run}
       </div>
+      {footer}
     </div>
   );
 }

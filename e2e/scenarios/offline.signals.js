@@ -63,4 +63,20 @@ async (_page, h) => {
     h.assert(footerBox.x + footerBox.width <= chatBox.x + 1, "the notice is not under the chat sidebar");
     h.assert(footerBox.y + footerBox.height <= 720, "the notice is inside the 1280x720 viewport");
   });
+
+  await h.test("the Run tab shows the same notice, in view", async () => {
+    await h.byId("main-tab-run").click();
+    await h.expectVisible(h.byId("run-panel"));
+    const footer = h.byId("source-footer");
+    h.assertEqual(await footer.count(), 1, "one notice for both tabs");
+    await h.expectVisible(footer);
+    h.assert((await footer.innerText()).includes("Demo, not for clinical use"), "the notice says it is a demo");
+    const footerBox = await footer.boundingBox();
+    const chatBox = await h.byId("copilot-sidebar").boundingBox();
+    h.assert(footerBox.x + footerBox.width <= chatBox.x + 1, "the notice is not under the chat sidebar");
+    h.assert(footerBox.y + footerBox.height <= 720, "the notice is inside the 1280x720 viewport");
+    const panelBox = await h.byId("run-panel").boundingBox();
+    h.assert(panelBox.y + panelBox.height <= footerBox.y + 1, "the Run panel ends above the notice");
+    await h.byId("main-tab-signals").click();
+  });
 };

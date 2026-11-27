@@ -7,7 +7,6 @@ import {
   useCopilotKit,
 } from "@copilotkit/react-core/v2";
 import { ChevronDown } from "lucide-react";
-import { SourceFooter } from "@/components/layout/source-footer";
 import {
   Accordion,
   AccordionContent,
@@ -199,7 +198,11 @@ function SignalRow({
   );
 }
 
-export function SignalsPanel() {
+export function SignalsPanel({
+  onSourceUpdated,
+}: {
+  onSourceUpdated: (sourceUpdated: string) => void;
+}) {
   const [state, setState] = useState<State>({ phase: "loading" });
   const { agent, isReady } = useAgent({
     agentId: "pharma_shortage_agent",
@@ -210,7 +213,11 @@ export function SignalsPanel() {
   useEffect(() => {
     let cancelled = false;
     fetchSignals()
-      .then((data) => !cancelled && setState({ phase: "ready", data }))
+      .then((data) => {
+        if (cancelled) return;
+        setState({ phase: "ready", data });
+        onSourceUpdated(data.sourceUpdated ?? data.snapshotDate);
+      })
       .catch(
         (e: unknown) =>
           !cancelled &&
@@ -222,7 +229,7 @@ export function SignalsPanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [onSourceUpdated]);
 
   // Same path as a welcome suggestion: add the user message, then run the agent.
   // Until the runtime has registered the agent, `agent` is a provisional instance
@@ -239,7 +246,7 @@ export function SignalsPanel() {
   return (
     <section
       data-testid="signals-panel"
-      className="flex h-[calc(100vh-7rem)] flex-col"
+      className="flex min-h-0 flex-1 flex-col"
     >
       {state.phase === "loading" && (
         <p className="flex-1 p-8 text-sm text-muted-foreground">
@@ -303,13 +310,6 @@ export function SignalsPanel() {
           )}
         </>
       )}
-      <SourceFooter
-        sourceUpdated={
-          state.phase === "ready"
-            ? (state.data.sourceUpdated ?? state.data.snapshotDate)
-            : null
-        }
-      />
     </section>
   );
 }

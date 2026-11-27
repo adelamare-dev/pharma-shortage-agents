@@ -129,7 +129,7 @@ export function RunPanel() {
   return (
     <section
       data-testid="run-panel"
-      className="h-[calc(100vh-3rem)] overflow-y-auto p-4"
+      className="min-h-0 flex-1 overflow-y-auto p-4"
     >
       {lanes.length === 0 ? (
         startedAt === null ? (
