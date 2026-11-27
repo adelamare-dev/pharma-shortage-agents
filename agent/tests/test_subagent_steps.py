@@ -263,6 +263,26 @@ def test_no_code_step_for_an_unknown_cis(store, monkeypatch):
     assert not _timeline_steps(asyncio.run(collect()), "code")
 
 
+def test_a_store_failure_in_the_code_steps_does_not_stop_the_assessment(monkeypatch, caplog):
+    def broken_store():
+        raise RuntimeError("snapshot unreadable")
+
+    monkeypatch.setattr(isolated_subagents, "get_store", broken_store)
+    monkeypatch.setattr(
+        isolated_subagents, "subagent_chat_model", lambda: ScriptedToolCaller(script=[])
+    )
+    parent = create_agent(
+        model=ScriptedToolCaller(script=[("assess_substitution", {"cis": "100"})]),
+        tools=[isolated_subagents.assess_substitution],
+    )
+    with caplog.at_level("WARNING", logger="uvicorn.error"):
+        out = asyncio.run(parent.ainvoke({"messages": [HumanMessage(content="hi")]}))
+    tool_message = next(m for m in out["messages"] if m.type == "tool")
+    assert tool_message.status != "error"
+    assert json.loads(tool_message.content) == {"summary": "", "alternative_cis": []}
+    assert "snapshot unreadable" in caplog.text
+
+
 def test_subagent_calls_report_usage(monkeypatch):
     subagent_model = ScriptedToolCaller(
         script=SUBAGENT_SCRIPT,

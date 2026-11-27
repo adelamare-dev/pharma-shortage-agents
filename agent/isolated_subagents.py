@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated, Any, Callable
 
@@ -35,6 +36,9 @@ from prompts import SUBSTITUTION_AGENT_PROMPT
 from shortage_store import get_store
 from timeline import Lane, TimelineStep, emit, make_step
 from tools import get_shortage, list_alternatives
+
+# Same logger as the server's own output, so the lines reach its log.
+logger = logging.getLogger("uvicorn.error")
 
 # A step shows its arguments as a short preview, never the full payload.
 MAX_STEP_ARGS_CHARS = 120
@@ -199,12 +203,20 @@ async def _run_subagent(
 
 
 async def _emit_code_steps(cis: str, config: RunnableConfig, tool_call_id: str) -> None:
-    """Report the two decisions code takes from the store before the subagent runs."""
-    store = get_store()
-    shortage = store.shortage(cis)
-    if shortage is None:
+    """Report the two decisions code takes from the store before the subagent runs.
+
+    The steps only feed the timeline: a store that fails here is logged and the
+    assessment goes on, as a failed `emit` does.
+    """
+    try:
+        store = get_store()
+        shortage = store.shortage(cis)
+        if shortage is None:
+            return
+        alternatives = store.alternatives(cis)
+    except Exception as error:
+        logger.warning("code steps skipped: %r", error)
         return
-    alternatives = store.alternatives(cis)
     available = sum(1 for a in alternatives if a["availability"] == "available")
     await emit(make_step("code", "code", "priority", tool_call_id, priority=shortage["priority"]), config)
     await emit(
