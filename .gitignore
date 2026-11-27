@@ -60,6 +60,8 @@ __pycache__/
 .superpowers
 SETUP/
 docs/
+marketing/
+.agents/
 
 # Playwright test runner output
 test-results/
