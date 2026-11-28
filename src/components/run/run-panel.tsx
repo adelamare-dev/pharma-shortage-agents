@@ -1,188 +1,110 @@
 "use client";
 
-import { Fragment } from "react";
+import { useLayoutEffect, useRef } from "react";
+import { Check, CircleX, Hourglass, LoaderCircle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRunTimeline } from "@/lib/run-timeline";
-import { stepLabel } from "@/lib/subagent-steps";
-import {
-  LANE_ORDER,
-  RUN_FAILED_TECH,
-  durationMs,
-  laneUsage,
-  runUsage,
-  type CellStatus,
-  type TimelineCell,
-} from "@/lib/timeline-reducer";
+import { feedRows, firstRowOfLane, modelOnlyLanes, runState, type FeedItem, type RunState } from "@/lib/run-feed";
+import { laneUsage, runUsage, type Lane, type Timeline } from "@/lib/timeline-reducer";
 import { timelineText } from "@/content/ui-text";
+import { FeedItemView, ModelOnlyRow, type LaneUsageDetail } from "./feed-row";
 
-const STATUS_STYLE: Record<CellStatus, string> = {
-  running: "animate-pulse border-border bg-card",
-  ok: "border-emerald-500/40 bg-card",
-  waiting: "border-primary bg-primary/10 ring-2 ring-primary/30",
-  retry: "border-amber-500/60 bg-amber-500/10",
-  unverified: "border-amber-500/60 bg-amber-500/10",
-  refused: "border-red-500/60 bg-red-500/10",
-  rejected: "border-red-500/60 bg-red-500/10",
-  error: "border-red-500/60 bg-red-500/10",
+const STATE_STYLE: Record<Exclude<RunState, "idle">, { Icon: LucideIcon; className: string; iconClass?: string }> = {
+  running: { Icon: LoaderCircle, className: "text-muted-foreground", iconClass: "motion-safe:animate-spin" },
+  waiting: { Icon: Hourglass, className: "text-foreground" },
+  done: { Icon: Check, className: "text-emerald-700" },
+  failed: { Icon: CircleX, className: "text-red-700" },
 };
 
-const knownTools: Record<string, string> = timelineText.tools;
+// How close to the bottom the reader must be for the feed to follow new steps.
+const FOLLOW_PX = 48;
 
-// The plain-language label of a cell and the extra line under it, if any.
-function describe(cell: TimelineCell): { label: string; note?: string } {
-  const { lane, kind, tech, status, data } = cell;
-  if (lane === "pharmacist") {
-    if (status === "waiting") return { label: timelineText.waiting };
-    if (status === "ok") {
-      return { label: timelineText.approved(Number(data.approved), Number(data.shown)) };
-    }
-    if (status === "rejected") return { label: timelineText.rejected };
-  }
-  if (kind === "retry") return { label: timelineText.retry(Number(data.waitS)) };
-  // The cell a failed run adds when no step was open to turn red.
-  if (status === "error" && tech === RUN_FAILED_TECH) return { label: timelineText.failed };
-  if (kind === "tool") return { label: knownTools[tech] ?? stepLabel(tech) };
-  if (lane === "code" && tech === "request_approval") {
-    if (status === "refused") {
-      const reason = typeof data.reason === "string" && data.reason ? data.reason : undefined;
-      return { label: timelineText.refused, note: reason };
-    }
-    if (status === "ok") return { label: timelineText.checksPlan };
-  }
-  if (lane === "code" && tech === "priority") {
-    return { label: timelineText.code.priority(String(data.priority)) };
-  }
-  if (lane === "code" && tech === "find_alternatives") {
-    return { label: timelineText.code.find_alternatives(Number(data.available), Number(data.total)) };
-  }
-  if (kind === "guard") {
-    if (status === "retry") return { label: timelineText.guard.retry(Number(data.failed)) };
-    if (status === "unverified") return { label: timelineText.guard.marked(Number(data.failed)) };
-    return { label: timelineText.guard.ok(Number(data.checked)) };
-  }
-  return { label: stepLabel(tech) };
-}
-
-// Sizes in rem: the narrowest a column may get, and the gap between columns.
-const CELL_MIN_REM = 5.5;
-const GAP_REM = 0.5;
-
-// A technical name breaks only after an underscore, unless one segment is too long.
-function TechName({ tech }: { tech: string }) {
-  const parts = tech.split("_");
-  return (
-    <>
-      {parts.map((part, i) => (
-        <Fragment key={i}>
-          {i < parts.length - 1 ? `${part}_` : part}
-          {i < parts.length - 1 && <wbr />}
-        </Fragment>
-      ))}
-    </>
-  );
-}
-
-function Cell({ cell }: { cell: TimelineCell }) {
-  const { label, note } = describe(cell);
-  const duration = durationMs(cell);
-  return (
-    <div
-      data-testid="run-cell"
-      data-lane={cell.lane}
-      data-status={cell.status}
-      data-column={cell.column}
-      className={cn(
-        "min-w-0 rounded-md border px-2 py-1.5 text-xs text-foreground",
-        STATUS_STYLE[cell.status],
-      )}
-      style={{ gridColumn: cell.column + 1 }}
-    >
-      <p className="font-medium leading-snug">{label}</p>
-      {note && <p className="mt-0.5 leading-snug text-muted-foreground">{note}</p>}
-      {cell.lane !== "pharmacist" && (
-        <p className="mt-0.5 break-normal font-mono text-[10px] text-muted-foreground [overflow-wrap:anywhere]">
-          <TechName tech={cell.tech} />
-        </p>
-      )}
-      {duration !== null && (
-        <p className="mt-0.5 text-[10px] text-muted-foreground">
-          {timelineText.duration(duration)}
-        </p>
-      )}
-    </div>
-  );
+function usageOf(t: Timeline, lane: Lane): LaneUsageDetail | undefined {
+  const total = laneUsage(t, lane);
+  if (total.calls === 0) return undefined;
+  return { lane, calls: t.modelCalls.filter((c) => c.lane === lane), total };
 }
 
 export function RunPanel() {
   const timeline = useRunTimeline();
-  const { cells, modelCalls, startedAt } = timeline;
-  const lanes = LANE_ORDER.filter(
-    (lane) => cells.some((c) => c.lane === lane) || modelCalls.some((m) => m.lane === lane),
-  );
+  const rows = feedRows(timeline);
+  const modelOnly = modelOnlyLanes(timeline);
+  const state = runState(timeline);
   const total = runUsage(timeline);
-  // A lane that only has model calls still draws one (empty) column.
-  const columns = cells.length === 0 ? 1 : 1 + Math.max(...cells.map((c) => c.column));
-  const template = `repeat(${columns}, minmax(${CELL_MIN_REM}rem, 1fr))`;
-  // The narrowest the grid may get before its own container scrolls.
-  const minWidth = `${columns * CELL_MIN_REM + (columns - 1) * GAP_REM}rem`;
+  const panel = useRef<HTMLElement>(null);
+  const follow = useRef(true);
+  const count = rows.length + modelOnly.length;
+
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (el && follow.current) el.scrollTop = el.scrollHeight;
+  }, [count]);
+
+  // An agent's model calls show once, on the first of its steps.
+  const usageFor = (rowIndex: number, item: FeedItem, items: FeedItem[]) => {
+    const { lane } = item.cell;
+    if (firstRowOfLane(rows, lane) !== rowIndex) return undefined;
+    if (items.find((i) => i.cell.lane === lane) !== item) return undefined;
+    return usageOf(timeline, lane);
+  };
+
+  const stateStyle = state === "idle" ? null : STATE_STYLE[state];
+  const header = stateStyle && (
+    <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-2 backdrop-blur-sm">
+      <p
+        data-testid="run-state"
+        data-state={state}
+        className={cn("flex items-center gap-1.5 text-sm font-semibold", stateStyle.className)}
+      >
+        <stateStyle.Icon aria-hidden className={cn("size-4", stateStyle.iconClass)} />
+        {timelineText.state[state]}
+      </p>
+      {total.calls > 0 && (
+        <p data-testid="run-total" className="text-xs tabular-nums text-muted-foreground">
+          {timelineText.runTotal(total.input, total.output, total.usd)}
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <section
+      ref={panel}
       data-testid="run-panel"
-      className="min-h-0 flex-1 overflow-y-auto p-4"
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_PX;
+      }}
+      className="min-h-0 flex-1 overflow-y-auto"
     >
-      {lanes.length === 0 ? (
-        startedAt === null ? (
-          <p data-testid="run-empty" className="text-sm text-muted-foreground">
-            {timelineText.empty}
+      {header}
+      <div className="px-4 py-3">
+        {count === 0 ? (
+          <p data-testid={timeline.startedAt === null ? "run-empty" : "run-no-steps"} className="text-sm text-muted-foreground">
+            {timeline.startedAt === null ? timelineText.empty : timelineText.noSteps}
           </p>
         ) : (
-          <p data-testid="run-no-steps" className="text-sm text-muted-foreground">
-            {timelineText.noSteps}
-          </p>
-        )
-      ) : (
-        <>
-          {total.calls > 0 && (
-            <p data-testid="run-total" className="mb-2 text-xs font-medium text-foreground">
-              {timelineText.runTotal(total.input, total.output, total.usd)}
-            </p>
-          )}
-          <div className="overflow-x-auto pb-2">
-            <div className="flex flex-col gap-3" style={{ minWidth }}>
-              {lanes.map((lane) => {
-                const usage = laneUsage(timeline, lane);
-                return (
-                  <div
-                    key={lane}
-                    data-testid="run-lane"
-                    data-lane={lane}
-                  >
-                    <h2 className="mb-1 rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                      {timelineText.lanes[lane]}
-                      {usage.calls > 0 && (
-                        <span data-testid="lane-usage" data-lane={lane} className="ml-2 font-normal">
-                          {timelineText.laneUsage(usage.models.join(", "), usage.calls, usage.input, usage.output, usage.usd)}
-                        </span>
-                      )}
-                    </h2>
-                    <div
-                      className="grid items-start gap-2"
-                      style={{ gridTemplateColumns: template }}
-                    >
-                      {cells
-                        .filter((c) => c.lane === lane)
-                        .map((c) => (
-                          <Cell key={c.id} cell={c} />
-                        ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </>
-      )}
+          <ol className="space-y-1">
+            {rows.map((row, i) => (
+              <li
+                key={row.column}
+                data-testid="run-row"
+                data-column={row.column}
+                className="grid gap-2"
+                style={{ gridTemplateColumns: `repeat(${row.items.length}, minmax(0, 1fr))` }}
+              >
+                {row.items.map((item) => (
+                  <FeedItemView key={item.cell.id} item={item} usage={usageFor(i, item, row.items)} />
+                ))}
+              </li>
+            ))}
+            {modelOnly.map((lane) => {
+              const usage = usageOf(timeline, lane);
+              return usage && <li key={lane}><ModelOnlyRow usage={usage} /></li>;
+            })}
+          </ol>
+        )}
+      </div>
     </section>
   );
 }

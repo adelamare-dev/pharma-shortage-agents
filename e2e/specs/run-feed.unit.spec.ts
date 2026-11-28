@@ -55,6 +55,19 @@ test("offline.run-feed two tool calls of one message share a row", () => {
   expect(rows[0].items.map((i) => i.cell.toolCallId)).toEqual(["A", "B"]);
 });
 
+test("offline.run-feed a code step of the same column follows the agent step on its own row", () => {
+  const t = fold([
+    { type: "run_started", resume: false, at: 0 },
+    { type: "tool_start", toolCallId: "A", name: "assess_substitution", parentMessageId: "M", at: 1 },
+    { type: "step", step: step("substitution", "get_shortage", "A"), at: 2 },
+    { type: "step", step: step("code", "priority", "A", { kind: "code" }), at: 3 },
+  ]);
+  const rows = feedRows(t);
+  expect(rows.map((r) => r.items.map((i) => i.cell.tech))).toEqual([["assess_substitution"], ["get_shortage"], ["priority"]]);
+  expect(rows[1].column).toBe(rows[2].column);
+  expect(rows[2].items[0].depth).toBe(1);
+});
+
 test("offline.run-feed maps the six lanes to four actors", () => {
   expect(LANE_ORDER.map(actorOf)).toEqual(["llm", "llm", "llm", "code", "guard", "you"]);
 });

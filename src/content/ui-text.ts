@@ -157,7 +157,7 @@ export const timelineText = {
       `Finds same-substance alternatives · ${available} available of ${total}`,
   },
   guard: {
-    ok: (n: number) => `✓ ${n}/${n} figures traced to data`,
+    ok: (n: number) => `${n}/${n} figures traced to data`,
     retry: (failed: number) => `${failed} figure(s) not in the data · asked again`,
     marked: (failed: number) => `${failed} figure(s) marked unverified`,
   },
@@ -166,6 +166,14 @@ export const timelineText = {
     `${models} · ${calls} ${calls === 1 ? "call" : "calls"} · ${input} in · ${output} out · ${usdText(usd)}`,
   runTotal: (input: number, output: number, usd: number | null) =>
     `Run total · ${input} in · ${output} out · ${usdText(usd)}`,
+  actors: { llm: "LLM", code: "Code", guard: "Guard", you: "You" },
+  state: { idle: "", running: "Running…", waiting: "Waiting for you", done: "Done", failed: "Failed" },
+  answersInChat: "Answers in the chat",
+  showDetails: "Show details",
+  hideDetails: "Hide details",
+  modelCall: (model: string, input: number, output: number, usd: number | null) =>
+    `${model} · ${input} in · ${output} out · ${usdText(usd)}`,
+  agentTotal: "This agent",
 } as const;
 
 export const figureCheckText = {

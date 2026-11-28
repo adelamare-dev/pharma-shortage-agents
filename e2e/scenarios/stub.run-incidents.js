@@ -28,6 +28,7 @@ async (page, h) => {
       "no cell is red",
     );
     h.assertEqual(await h.byId("run-error-banner").count(), 0, "no error banner");
+    h.assertEqual(await h.byId("run-state").getAttribute("data-state"), "done", "the run is done");
   });
 
   await h.test("a model call that stays rate-limited ends the run in red", async () => {
@@ -38,5 +39,11 @@ async (page, h) => {
     await h.expectVisible(page.locator('[data-testid="run-cell"][data-status="error"]'));
     await h.expectVisible(h.byId("run-error-banner"));
     h.assert((await h.byId("run-panel").innerText()).includes("Failed"), "the failure is named in the timeline");
+    h.assertEqual(await h.byId("run-state").getAttribute("data-state"), "failed", "the run failed");
+    h.assertEqual(
+      await page.locator('[data-testid="run-cell"][data-status="error"]').filter({ hasText: "Failed" }).count(),
+      1,
+      "a red step says the run failed",
+    );
   });
 };

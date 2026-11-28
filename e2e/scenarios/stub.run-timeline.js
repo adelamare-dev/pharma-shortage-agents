@@ -1,4 +1,4 @@
-// Analyzing a signal brings the Run tab forward and draws the agents as lanes.
+// Analyzing a signal brings the Run tab forward and draws the agents' steps as a feed.
 // The stub plays the model, supervisor and subagent alike, in the order of the
 // calls (see stub.same-substance.js). Needs the stub stack
 // (`node e2e/fixtures/stack.mjs`, or `pnpm e2e`).
@@ -46,15 +46,28 @@ async (page, h) => {
   };
 
   const pharmacistCell = () => page.locator('[data-testid="run-cell"][data-lane="pharmacist"]');
+  // Opens the details of the first step of a lane, or of the row of a lane that only answered in the chat.
+  const openFirst = async (selector) => {
+    const toggle = page.locator(selector).first().locator('[data-testid="run-cell-toggle"]');
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  };
 
   await h.test("analyzing a signal switches to the Run tab and draws the agents", async () => {
     await analyze();
     h.assertEqual(await h.byId("main-tab-run").getAttribute("aria-selected"), "true", "the Run tab is selected");
-    const lanes = await page.locator('[data-testid="run-lane"]').evaluateAll((els) => els.map((e) => e.dataset.lane));
-    h.assertEqual(lanes, ["supervisor", "substitution", "code", "guard", "pharmacist"], "lanes in order");
+    const lanes = await page
+      .locator('[data-testid="run-cell"]')
+      .evaluateAll((els) => [...new Set(els.map((e) => e.dataset.lane))].sort());
+    h.assertEqual(lanes, ["code", "guard", "pharmacist", "substitution", "supervisor"], "every actor has a step");
     const text = await h.byId("run-panel").innerText();
     h.assert(text.includes("Reads the shortage record"), "plain label");
-    h.assert(text.includes("get_shortage"), "technical name under it");
+    const shortage = page.locator('[data-testid="run-cell"]').filter({ hasText: "Reads the shortage record" });
+    await shortage.locator('[data-testid="run-cell-toggle"]').click();
+    h.assertEqual(
+      (await shortage.locator('[data-testid="run-cell-tech"]').innerText()).trim(),
+      "get_shortage",
+      "technical name in its details",
+    );
     h.assert(text.includes("Ranks priority · "), "code lane says how the priority was ranked");
     h.assert(text.includes("Finds same-substance alternatives · "), "code lane says what it found");
     const guard = page.locator('[data-testid="run-cell"][data-lane="guard"]');
@@ -67,6 +80,8 @@ async (page, h) => {
     // The stub reports 1 token in and 1 out per call: the cost is below the display floor.
     const total = await h.byId("run-total").innerText();
     h.assert(total.includes("< $0.0001"), `run total shows the cost floor: ${total}`);
+    await openFirst('[data-testid="run-cell"][data-lane="supervisor"]');
+    await openFirst('[data-testid="run-cell"][data-lane="substitution"]');
     const supervisorUsage = await page.locator('[data-testid="lane-usage"][data-lane="supervisor"]').innerText();
     h.assert(supervisorUsage.includes("ministral-14b-2512"), `supervisor usage names the model: ${supervisorUsage}`);
     h.assert(supervisorUsage.includes(" in · "), `supervisor usage shows tokens: ${supervisorUsage}`);
@@ -120,6 +135,7 @@ async (page, h) => {
     await h.sendPrompt("Hello.");
     await h.waitForRunEnd();
     h.assertEqual(await h.byId("main-tab-run").getAttribute("aria-selected"), "true", "the Run tab is selected");
+    await openFirst('[data-testid="run-model-only"][data-lane="supervisor"]');
     await h.expectVisible(page.locator('[data-testid="lane-usage"][data-lane="supervisor"]'));
     h.assertEqual(await h.byId("run-no-steps").count(), 0, "a model call is a step");
     h.assertEqual(await h.byId("run-empty").count(), 0, "it is not shown as a missing run");

@@ -18,7 +18,9 @@ export function actorOf(lane: Lane): Actor {
 // A step that hangs under a supervisor tool call is drawn one level in.
 export type FeedItem = { cell: TimelineCell; depth: 0 | 1 };
 
-// Cells of one column ran side by side.
+// Agent steps of one column ran side by side. A code, guard or pharmacist
+// step of that column follows on a row of its own: it acts on what the agent
+// step returned, it does not run beside it.
 export type FeedRow = { column: number; items: FeedItem[] };
 
 export function feedRows(t: Timeline): FeedRow[] {
@@ -26,13 +28,15 @@ export function feedRows(t: Timeline): FeedRow[] {
     t.cells.filter((c) => c.lane === "supervisor" && c.toolCallId !== undefined).map((c) => c.toolCallId),
   );
   const columns = [...new Set(t.cells.map((c) => c.column))].sort((a, b) => a - b);
-  return columns.map((column) => ({
-    column,
-    items: t.cells
+  return columns.flatMap((column) => {
+    const items: FeedItem[] = t.cells
       .filter((c) => c.column === column)
       .sort((a, b) => LANE_ORDER.indexOf(a.lane) - LANE_ORDER.indexOf(b.lane))
-      .map((cell) => ({ cell, depth: cell.parentToolCallId && calls.has(cell.parentToolCallId) ? 1 : 0 })),
-  }));
+      .map((cell) => ({ cell, depth: cell.parentToolCallId && calls.has(cell.parentToolCallId) ? 1 : 0 }));
+    const agents = items.filter((i) => actorOf(i.cell.lane) === "llm");
+    const others = items.filter((i) => actorOf(i.cell.lane) !== "llm");
+    return [...(agents.length > 0 ? [{ column, items: agents }] : []), ...others.map((i) => ({ column, items: [i] }))];
+  });
 }
 
 // A lane that only answered in the chat has model calls but no step.
