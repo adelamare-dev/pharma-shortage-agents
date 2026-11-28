@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { stepLabel, useSubagentSteps } from "@/lib/subagent-steps";
+import { ActorBadge } from "@/components/run/actor-badge";
+import { showInRun } from "@/lib/cross-links";
+import { timelineText } from "@/content/ui-text";
 import {
   Check,
   ChevronDown,
@@ -14,8 +16,8 @@ import {
 /**
  * ToolCard: generative UI for tool call rendering in the chat.
  *
- * A tool with an entry in `TOOL_CONFIG` gets a card with its own label and the
- * steps its subagent reported, if any; any other tool gets the generic card.
+ * A tool with an entry in `TOOL_CONFIG` gets one compact line with its own label
+ * and a link to its step in the Run tab; any other tool gets the generic card.
  */
 
 interface ToolCardProps {
@@ -23,7 +25,7 @@ interface ToolCardProps {
   status: "inProgress" | "executing" | "complete";
   args: Record<string, unknown>;
   result?: unknown;
-  // Id of the tool call the card draws; subagent steps are filed under it.
+  // Id of the tool call the card draws; the Run tab finds its step by it.
   toolCallId?: string;
 }
 
@@ -36,10 +38,6 @@ const TOOL_CONFIG: Record<
   {
     icon: LucideIcon;
     getDisplayText: (args: Record<string, unknown>) => string;
-    getResultSummary?: (
-      result: unknown,
-      args: Record<string, unknown>,
-    ) => string | null;
   }
 > = {
   assess_substitution: {
@@ -69,7 +67,6 @@ export function ToolCard({
       <SpecializedToolCard
         status={status}
         args={args}
-        result={result}
         toolCallId={toolCallId}
         config={config}
       />
@@ -91,71 +88,44 @@ interface SpecializedToolCardProps extends Omit<ToolCardProps, "name"> {
 function SpecializedToolCard({
   status,
   args,
-  result,
   toolCallId,
   config,
 }: SpecializedToolCardProps) {
-  const steps = useSubagentSteps(toolCallId);
   const isComplete = status === "complete";
   const isExecuting = status === "inProgress" || status === "executing";
 
-  const resultSummary =
-    isComplete && config.getResultSummary
-      ? config.getResultSummary(result, args)
-      : null;
-
   return (
     <div
-      className={`animate-in fade-in slide-in-from-bottom-2 rounded-lg border border-border bg-card p-3 my-2 transition-all duration-300 ease-out ${
+      className={`animate-in fade-in slide-in-from-bottom-2 my-2 flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 transition-all duration-300 ease-out ${
         isComplete ? "opacity-80" : ""
       }`}
     >
-      <div className="flex items-center gap-3">
-        {/* Status icon */}
-        <div
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-            isComplete ? "bg-green-500/10" : "bg-amber-500/10"
-          }`}
+      {isComplete ? (
+        <Check size={16} strokeWidth={2} className="shrink-0 text-green-600" />
+      ) : (
+        <config.icon
+          size={16}
+          strokeWidth={2}
+          className={`shrink-0 text-muted-foreground ${isExecuting ? "animate-spin" : ""}`}
+        />
+      )}
+      <ActorBadge actor="llm" />
+      <p
+        className={`min-w-0 flex-1 text-sm font-medium ${
+          isComplete ? "text-muted-foreground" : "text-foreground"
+        }`}
+      >
+        {config.getDisplayText(args)}
+      </p>
+      {toolCallId && (
+        <button
+          type="button"
+          data-testid="view-in-run"
+          onClick={() => showInRun(toolCallId)}
+          className="shrink-0 rounded-md border border-border px-2 py-1 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {isComplete ? (
-            <Check size={16} strokeWidth={2} className="text-green-600" />
-          ) : (
-            <config.icon
-              size={16}
-              strokeWidth={2}
-              className={`text-amber-600 ${isExecuting ? "animate-spin" : ""}`}
-            />
-          )}
-        </div>
-
-        {/* Text */}
-        <div className="min-w-0 flex-1">
-          <p
-            className={`text-sm font-medium ${
-              isComplete ? "text-muted-foreground" : "text-foreground"
-            }`}
-          >
-            {config.getDisplayText(args)}
-          </p>
-          {resultSummary && (
-            <p className="mt-0.5 text-xs text-green-600">{resultSummary}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Subagent steps, live while the tool runs and kept once it is done */}
-      {steps.length > 0 && (
-        <ul className="mt-2 space-y-1 border-t border-border pt-2">
-          {steps.map((step, index) => (
-            <li
-              key={index}
-              data-testid="subagent-step"
-              className="text-xs text-muted-foreground"
-            >
-              {stepLabel(step.tool)}
-            </li>
-          ))}
-        </ul>
+          {timelineText.viewInRun}
+        </button>
       )}
     </div>
   );

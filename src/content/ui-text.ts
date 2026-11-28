@@ -174,6 +174,8 @@ export const timelineText = {
   modelCall: (model: string, input: number, output: number, usd: number | null) =>
     `${model} · ${input} in · ${output} out · ${usdText(usd)}`,
   agentTotal: "This agent",
+  viewInRun: "View in Run",
+  reviewPlan: "Review the plan",
 } as const;
 
 export const figureCheckText = {

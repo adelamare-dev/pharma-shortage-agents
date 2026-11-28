@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useId, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   Ban,
   Check,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { stepLabel } from "@/lib/subagent-steps";
+import { clearRunFocus, requestPlanReview, useRunFocus } from "@/lib/cross-links";
 import { actorOf, type Actor, type FeedItem } from "@/lib/run-feed";
 import {
   RUN_FAILED_TECH,
@@ -153,15 +154,33 @@ type StepProps = {
   detail?: ReactNode;
   // Actions drawn under the step, outside the toggle.
   actions?: ReactNode;
+  // Set (to the request number) while a "View in Run" points at this step.
+  focus?: number;
 };
 
 // Sizes in rem: the actor column, and the indent of the detail under the label.
 const ACTOR_COLUMN = "w-[7.25rem]";
 const DETAIL_INDENT = "pl-[8.5rem]";
 
-function Step({ testId, attrs, actor, agent, label, note, duration, status, detail, actions }: StepProps) {
+function Step({ testId, attrs, actor, agent, label, note, duration, status, detail, actions, focus }: StepProps) {
   const [open, setOpen] = useState(false);
   const detailId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  // Brings the step into view, then drops the highlight on the next interaction.
+  // The listeners wait a tick so the click that asked for the jump is not the one that clears it.
+  useEffect(() => {
+    if (focus === undefined) return;
+    root.current?.scrollIntoView({ block: "nearest" });
+    const timer = setTimeout(() => {
+      document.addEventListener("pointerdown", clearRunFocus);
+      document.addEventListener("keydown", clearRunFocus);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("pointerdown", clearRunFocus);
+      document.removeEventListener("keydown", clearRunFocus);
+    };
+  }, [focus]);
   const icon = status ? STATUS_ICON[status] : undefined;
   const head = (
     <>
@@ -192,11 +211,13 @@ function Step({ testId, attrs, actor, agent, label, note, duration, status, deta
   const headClass = "flex w-full items-start gap-3 px-2 py-1.5 text-left";
   return (
     <div
+      ref={root}
       data-testid={testId}
       {...attrs}
       className={cn(
         "rounded-md border-l-[3px] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300",
         STATUS_FRAME[status ?? "ok"],
+        focus !== undefined && "ring-2 ring-foreground",
       )}
     >
       {detail ? (
@@ -230,10 +251,23 @@ function Step({ testId, attrs, actor, agent, label, note, duration, status, deta
 const agentOf = (lane: Lane): string | undefined =>
   actorOf(lane) === "llm" ? timelineText.lanes[lane] : undefined;
 
-export function FeedItemView({ item, usage, actions }: { item: FeedItem; usage?: LaneUsageDetail; actions?: ReactNode }) {
+export function FeedItemView({ item, usage }: { item: FeedItem; usage?: LaneUsageDetail }) {
   const { cell, depth } = item;
   const { label, note } = describe(cell);
   const actor = actorOf(cell.lane);
+  const runFocus = useRunFocus();
+  const focus = cell.toolCallId && cell.toolCallId === runFocus.toolCallId ? runFocus.seq : undefined;
+  const actions =
+    cell.lane === "pharmacist" && cell.status === "waiting" ? (
+      <button
+        type="button"
+        data-testid="review-plan"
+        onClick={requestPlanReview}
+        className="rounded-md border border-foreground px-2 py-1 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {timelineText.reviewPlan}
+      </button>
+    ) : undefined;
   const step = (
     <Step
       testId="run-cell"
@@ -244,7 +278,9 @@ export function FeedItemView({ item, usage, actions }: { item: FeedItem; usage?:
         "data-actor": actor,
         "data-depth": depth,
         "data-tool-call-id": cell.toolCallId,
+        "data-focused": focus === undefined ? undefined : "true",
       }}
+      focus={focus}
       actor={actor}
       agent={agentOf(cell.lane)}
       label={label}

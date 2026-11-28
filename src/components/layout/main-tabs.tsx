@@ -4,6 +4,7 @@ import { useState } from "react";
 import type React from "react";
 import { cn } from "@/lib/utils";
 import { useRunStartedAt } from "@/lib/run-timeline";
+import { useRunFocus } from "@/lib/cross-links";
 import { timelineText } from "@/content/ui-text";
 
 type Tab = "signals" | "run";
@@ -31,6 +32,13 @@ export function MainTabs({
   if (startedAt !== seenStartedAt) {
     setSeenStartedAt(startedAt);
     if (startedAt !== null) setTab("run");
+  }
+  // A "View in Run" in the chat brings the Run tab forward too.
+  const { seq } = useRunFocus();
+  const [seenSeq, setSeenSeq] = useState(seq);
+  if (seq !== seenSeq) {
+    setSeenSeq(seq);
+    if (seq > 0) setTab("run");
   }
 
   return (

@@ -53,9 +53,7 @@ async (page, h) => {
     h.assert(pinned.includes(CIS), "the case is a pinned demo case");
     await analyze();
     h.assertEqual(await h.notes(), [], "no note before the answer");
-    const stepTexts = await h.byId("subagent-step").allInnerTexts();
-    h.assert(stepTexts.length > 0, "the subagent steps are listed");
-    h.assert(!stepTexts.some((t) => t.includes("SubstitutionAssessment")), "the structured answer is not shown as a step");
+    h.assertEqual(await h.byId("subagent-step").count(), 0, "the chat lists no subagent step");
     const effect = h.byId("plan-effect");
     h.assertEqual(await effect.count(), 1, "one effect is offered");
     h.assertEqual(await effect.getAttribute("data-effect-id"), "prescriber_note", "the effect id");

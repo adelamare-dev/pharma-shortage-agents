@@ -10,16 +10,14 @@ import {
   useRenderTool,
   ToolCallStatus,
 } from "@copilotkit/react-core/v2";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type React from "react";
 import { ToolCard } from "@/components/chat/tool-card";
 import { RunErrorBanner } from "@/components/chat/run-error-banner";
 import { VerifiedMarkdown } from "@/components/chat/verified-markdown";
 import { cn } from "@/lib/utils";
-import {
-  TIMELINE_STEP_EVENT,
-  recordSubagentStep,
-} from "@/lib/subagent-steps";
+import { TIMELINE_STEP_EVENT } from "@/lib/subagent-steps";
+import { focusLatestPlanCard, usePlanReviewRequest } from "@/lib/cross-links";
 import { recordTimelineInput } from "@/lib/run-timeline";
 import { parseTimelineStep } from "@/lib/timeline-reducer";
 import { useRequestApproval } from "@/hooks/use-request-approval";
@@ -105,8 +103,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     value: assistantInstructions,
   });
 
-  // Subagents report each of their tool calls as a custom event; the cards read
-  // them from the step store. `updates: []` keeps this component from
+  // Subagents report each of their tool calls as a custom event; they feed the
+  // run timeline. `updates: []` keeps this component from
   // re-rendering on every streamed message. Until the runtime has registered
   // the agent, `agent` is a provisional stand-in: subscribe to the real one only.
   const { agent, isReady } = useAgent({
@@ -156,7 +154,6 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         }),
       onCustomEvent: ({ event }) => {
         if (event.name !== TIMELINE_STEP_EVENT) return;
-        recordSubagentStep(event.value);
         const step = parseTimelineStep(event.value);
         if (step)
           recordTimelineInput({ type: "step", at: Date.now(), step });
@@ -191,13 +188,36 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   useRequestApproval(); // Human-in-the-loop approval card
 
+  // "Review the plan" on the Run tab opens the chat if it is closed, then puts
+  // the focus on the plan card. A closed chat mounts its content late, so the
+  // card is looked for over a few frames.
+  const [chatOpen, setChatOpen] = useState(true);
+  const planReviewRequests = usePlanReviewRequest();
+  const [seenRequests, setSeenRequests] = useState(planReviewRequests);
+  if (planReviewRequests !== seenRequests) {
+    setSeenRequests(planReviewRequests);
+    setChatOpen(true);
+  }
+  useEffect(() => {
+    if (planReviewRequests === 0) return;
+    let frame = 0;
+    let tries = 0;
+    const look = () => {
+      if (focusLatestPlanCard() || ++tries >= 30) return;
+      frame = requestAnimationFrame(look);
+    };
+    frame = requestAnimationFrame(look);
+    return () => cancelAnimationFrame(frame);
+  }, [planReviewRequests]);
+
   return (
     <div className='flex h-screen bg-muted'>
       <Sidebar />
       <main className='ml-18 flex-1 overflow-y-auto'>{children}</main>
       <CopilotSidebar
         agentId='pharma_shortage_agent'
-        defaultOpen={true}
+        open={chatOpen}
+        onOpenChange={setChatOpen}
         welcomeScreen={SidebarWelcomeScreen}
         input={
           InputWithRunError as unknown as typeof CopilotChatInput

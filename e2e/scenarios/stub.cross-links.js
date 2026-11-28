@@ -1,0 +1,89 @@
+// The chat and the Run tab point at each other: a tool card in the chat opens its
+// step in the feed, and the step waiting for the pharmacist opens the plan card.
+// Uses the same stub script as stub.run-timeline.js. Needs the stub stack
+// (`node e2e/fixtures/stack.mjs`, or `pnpm e2e`).
+async (page, h) => {
+  // The `same_substance` case of data/cases.json (scenarios cannot read files).
+  const CIS = "65652406";
+  const ALTERNATIVE_CIS = "66539322";
+  const ALTERNATIVE_NAME = "APREPITANT REDDY PHARMA 125 mg";
+
+  const script = [
+    { toolCall: { name: "assess_substitution", args: { cis: CIS } } },
+    { toolCall: { name: "get_shortage", args: { cis: CIS } } },
+    { toolCall: { name: "list_alternatives", args: { cis: CIS } } },
+    {
+      toolCall: {
+        name: "SubstitutionAssessment",
+        args: {
+          summary: "The drug is in tension and alternatives of other holders exist.",
+          alternative_cis: [ALTERNATIVE_CIS],
+        },
+      },
+    },
+    {
+      toolCall: {
+        name: "request_approval",
+        args: {
+          cis: CIS,
+          note: `Consider ${ALTERNATIVE_NAME} (CIS ${ALTERNATIVE_CIS}), same substance, another holder.`,
+          alternative_cis: [ALTERNATIVE_CIS],
+        },
+      },
+    },
+    { text: "Done." },
+  ];
+
+  const analyze = async () => {
+    await h.stubReset();
+    await h.resetDemo();
+    await h.open("/");
+    await h.stubScript(script);
+    const row = page.locator(`[data-testid="signal-row"][data-cis="${CIS}"]`);
+    await h.expectVisible(row);
+    await row.getByRole("button", { name: "Analyze" }).first().click();
+    await h.expectVisible(h.byId("plan-card"));
+  };
+
+  await h.test("View in Run brings the Run tab forward on the step", async () => {
+    await analyze();
+    await h.byId("main-tab-signals").click();
+    await h.byId("view-in-run").first().click();
+    h.assertEqual(await h.byId("main-tab-run").getAttribute("aria-selected"), "true", "Run is selected");
+    const focused = page.locator('[data-testid="run-cell"][data-focused="true"]');
+    h.assertEqual(await focused.count(), 1, "one step is highlighted");
+    h.assert((await focused.innerText()).includes("Delegates the substitution check"), "the delegated step");
+    await h.expectVisible(focused);
+  });
+
+  await h.test("Review the plan opens the chat on the plan card", async () => {
+    await analyze();
+    // Close the chat. The open sidebar's input covers the toggle, so the click is sent to the button itself.
+    await h.byId("copilot-chat-toggle").evaluate((el) => el.click());
+    const closed = async () => (await h.byId("copilot-sidebar").boundingBox()).x >= 1280;
+    for (let i = 0; i < 20 && !(await closed()); i++) await page.waitForTimeout(250);
+    h.assert(await closed(), "the chat is closed");
+    await h.byId("review-plan").click();
+    await h.expectVisible(h.byId("plan-card"));
+    h.assert(await h.byId("plan-card").last().evaluate((el) => el === document.activeElement), "the plan card has the focus");
+  });
+
+  await h.test("the chat no longer lists subagent steps", async () => {
+    await analyze();
+    h.assertEqual(await h.byId("subagent-step").count(), 0, "no step list in the chat");
+    h.assert(!(await h.byId("run-panel").innerText()).includes("Substitution assessment"), "the structured answer is not a step");
+  });
+
+  await h.test("View in Run from an earlier run switches tab without a highlight", async () => {
+    await analyze();
+    await page.getByRole("button", { name: "Approve selected" }).click();
+    await h.waitForRunEnd();
+    await h.stubScript([{ text: "Done." }]);
+    await h.sendPrompt("Hello.");
+    await h.waitForRunEnd();
+    await h.byId("main-tab-signals").click();
+    await h.byId("view-in-run").first().click();
+    h.assertEqual(await h.byId("main-tab-run").getAttribute("aria-selected"), "true", "Run is selected");
+    h.assertEqual(await page.locator('[data-testid="run-cell"][data-focused="true"]').count(), 0, "no stale highlight");
+  });
+};
