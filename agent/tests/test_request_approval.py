@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 
 import pytest
 from langgraph.errors import GraphInterrupt
@@ -87,7 +86,7 @@ def test_the_card_carries_code_values_and_the_note(store, interrupt_spy):
         "cis": SHORT,
         "product": "ALPHA 500 mg",
         "priority": "HIGH",
-        "snapshotDate": "2026-11-17",
+        "sourceDate": "2026-11-03",
         "effects": [
             {
                 "id": "prescriber_note",
@@ -364,9 +363,28 @@ def test_a_non_string_note_is_rejected_by_the_tool_schema_without_interrupt(stor
     assert store.notes() == []
 
 
-def test_the_plan_carries_the_note_provenance_and_the_snapshot_date(store, interrupt_spy):
+def test_the_plan_carries_the_note_provenance(store, interrupt_spy):
     call()
     plan = interrupt_spy.calls[0]["plan"]
     assert {"raw": GENERIC, "source": "list_alternatives"} in plan["effects"][0]["detail"]["provenance"]
-    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", plan["snapshotDate"])
-    assert plan["snapshotDate"] == store.snapshot.date.isoformat()
+
+
+def test_the_plan_is_dated_with_the_bdpm_publication_date(store, interrupt_spy):
+    call()
+    plan = interrupt_spy.calls[0]["plan"]
+    # The active snapshot was collected on 2026-11-17 from a BDPM published on 2026-11-03.
+    assert plan["sourceDate"] == "2026-11-03"
+    assert plan["sourceDate"] != "2026-11-17"
+    assert "snapshotDate" not in plan
+
+
+def test_the_plan_falls_back_to_the_snapshot_date_without_a_publication_date(
+    store, interrupt_spy, tmp_path
+):
+    manifest = tmp_path / "2026-11-17" / "manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    data["sourceUpdated"] = None
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    store.reset()
+    call()
+    assert interrupt_spy.calls[0]["plan"]["sourceDate"] == "2026-11-17"

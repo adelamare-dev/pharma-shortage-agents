@@ -23,7 +23,7 @@ export type PlanArgs = {
   product?: string | null;
   priority?: string;
   escalation?: boolean;
-  snapshotDate?: string;
+  sourceDate?: string;
   effects?: PlanEffect[];
 };
 
@@ -100,7 +100,7 @@ export function ShortagePlanCard({
                     <ProvenanceNote
                       note={effect.detail.note}
                       provenance={effect.detail.provenance}
-                      snapshotDate={plan.snapshotDate}
+                      sourceDate={plan.sourceDate}
                     />
                   </span>
                 ) : null}

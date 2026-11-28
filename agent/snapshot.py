@@ -35,6 +35,11 @@ class Snapshot:
     specialties: dict[str, Specialty]
     mitm: frozenset[str]
 
+    @property
+    def published(self) -> date:
+        """The BDPM publication date, else the collection date."""
+        return self.source_updated or self.date
+
 
 def _iso(value: str | None) -> date | None:
     return date.fromisoformat(value) if value else None

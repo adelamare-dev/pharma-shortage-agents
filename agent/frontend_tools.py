@@ -188,7 +188,7 @@ def request_approval(
         "cis": cis,
         "product": shortage["name"],
         "priority": shortage["priority"],
-        "snapshotDate": store.snapshot.date.isoformat(),
+        "sourceDate": store.snapshot.published.isoformat(),
         "effects": effects,
     }
     if escalation:

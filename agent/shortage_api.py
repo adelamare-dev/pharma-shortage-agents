@@ -26,7 +26,7 @@ def signals(since: date | None = None) -> dict:
         snapshot = store.snapshot
     except NoSnapshotError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    start = since or (snapshot.source_updated or snapshot.date) - DEFAULT_WINDOW
+    start = since or snapshot.published - DEFAULT_WINDOW
     return {
         "snapshotDate": snapshot.date.isoformat(),
         "sourceUpdated": snapshot.source_updated.isoformat() if snapshot.source_updated else None,

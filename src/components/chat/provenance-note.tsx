@@ -16,11 +16,11 @@ const newSecret = () =>
 
 function ProvenanceMark({
   entry,
-  snapshotDate,
+  sourceDate,
   children,
 }: {
   entry: ProvenanceEntry;
-  snapshotDate: string;
+  sourceDate: string;
   children?: React.ReactNode;
 }) {
   const mark = useRef<HTMLSpanElement>(null);
@@ -63,7 +63,7 @@ function ProvenanceMark({
         data-testid="provenance-tooltip"
         className="pointer-events-none absolute left-0 top-full z-20 mt-1 w-max rounded-lg bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus:opacity-100"
       >
-        {provenanceText(entry.source, snapshotDate)}
+        {provenanceText(entry.source, sourceDate)}
       </span>
     </span>
   );
@@ -76,14 +76,14 @@ function ProvenanceMark({
 export function ProvenanceNote({
   note,
   provenance,
-  snapshotDate,
+  sourceDate,
 }: {
   note: string;
   provenance?: ProvenanceEntry[];
-  snapshotDate?: string;
+  sourceDate?: string;
 }) {
   const [secret] = useState(newSecret);
-  if (!provenance || !snapshotDate) return <VerifiedMarkdown content={note} />;
+  if (!provenance || !sourceDate) return <VerifiedMarkdown content={note} />;
   return (
     <CopilotChatAssistantMessage.MarkdownRenderer
       content={asProvenanceLinks(note, provenance, asBadgeLink, secret)}
@@ -94,7 +94,7 @@ export function ProvenanceNote({
           const entry = index === undefined ? undefined : provenance[index];
           if (entry) {
             return (
-              <ProvenanceMark entry={entry} snapshotDate={snapshotDate}>
+              <ProvenanceMark entry={entry} sourceDate={sourceDate}>
                 {children}
               </ProvenanceMark>
             );

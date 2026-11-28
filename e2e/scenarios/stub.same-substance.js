@@ -87,7 +87,11 @@ async (page, h) => {
       (el) => getComputedStyle(el).opacity === "1",
       await tooltip.elementHandle(),
     );
-    h.assert((await tooltip.innerText()).includes("from list_alternatives · BDPM "), "the tooltip names the source and the snapshot");
+    h.assertEqual(
+      (await tooltip.innerText()).trim(),
+      "from list_alternatives · BDPM 2026-11-10",
+      "the tooltip names the source and the BDPM publication date, not the collection date",
+    );
     await page.mouse.move(0, 0);
     await mark.focus();
     await page.waitForFunction(
