@@ -58,12 +58,14 @@ async (page, h) => {
 
   await h.test("Review the plan opens the chat on the plan card", async () => {
     await analyze();
-    // Close the chat. The open sidebar's input covers the toggle, so the click is sent to the button itself.
-    await h.byId("copilot-chat-toggle").evaluate((el) => el.click());
-    const closed = async () => (await h.byId("copilot-sidebar").boundingBox()).x >= 1280;
+    // Close the chat with the close button of its header, as a user would.
+    await h.byId("copilot-close-button").click();
+    const closed = async () => (await h.byId("copilot-sidebar").getAttribute("aria-hidden")) === "true";
     for (let i = 0; i < 20 && !(await closed()); i++) await page.waitForTimeout(250);
     h.assert(await closed(), "the chat is closed");
     await h.byId("review-plan").click();
+    for (let i = 0; i < 20 && (await closed()); i++) await page.waitForTimeout(250);
+    h.assert(!(await closed()), "the chat is open again");
     await h.expectVisible(h.byId("plan-card"));
     h.assert(await h.byId("plan-card").last().evaluate((el) => el === document.activeElement), "the plan card has the focus");
   });
