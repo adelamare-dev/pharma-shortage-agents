@@ -215,7 +215,8 @@ function Step({ testId, attrs, actor, agent, label, note, duration, status, deta
       data-testid={testId}
       {...attrs}
       className={cn(
-        "rounded-md border-l-[3px] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300",
+        // scroll-mt keeps a step brought into view clear of the sticky run header.
+        "scroll-mt-12 rounded-md border-l-[3px] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300",
         STATUS_FRAME[status ?? "ok"],
         focus !== undefined && "ring-2 ring-foreground",
       )}

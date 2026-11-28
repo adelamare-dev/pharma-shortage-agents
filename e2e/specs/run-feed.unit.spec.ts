@@ -66,6 +66,7 @@ test("offline.run-feed a code step of the same column follows the agent step on 
   expect(rows.map((r) => r.items.map((i) => i.cell.tech))).toEqual([["assess_substitution"], ["get_shortage"], ["priority"]]);
   expect(rows[1].column).toBe(rows[2].column);
   expect(rows[2].items[0].depth).toBe(1);
+  expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
 });
 
 test("offline.run-feed maps the six lanes to four actors", () => {

@@ -21,7 +21,8 @@ export type FeedItem = { cell: TimelineCell; depth: 0 | 1 };
 // Agent steps of one column ran side by side. A code, guard or pharmacist
 // step of that column follows on a row of its own: it acts on what the agent
 // step returned, it does not run beside it.
-export type FeedRow = { column: number; items: FeedItem[] };
+// A row is named after its first cell: several rows may share a column.
+export type FeedRow = { id: string; column: number; items: FeedItem[] };
 
 export function feedRows(t: Timeline): FeedRow[] {
   const calls = new Set(
@@ -35,7 +36,8 @@ export function feedRows(t: Timeline): FeedRow[] {
       .map((cell) => ({ cell, depth: cell.parentToolCallId && calls.has(cell.parentToolCallId) ? 1 : 0 }));
     const agents = items.filter((i) => actorOf(i.cell.lane) === "llm");
     const others = items.filter((i) => actorOf(i.cell.lane) !== "llm");
-    return [...(agents.length > 0 ? [{ column, items: agents }] : []), ...others.map((i) => ({ column, items: [i] }))];
+    const groups = [...(agents.length > 0 ? [agents] : []), ...others.map((i) => [i])];
+    return groups.map((group) => ({ id: group[0].cell.id, column, items: group }));
   });
 }
 

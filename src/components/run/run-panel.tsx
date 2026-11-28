@@ -87,7 +87,7 @@ export function RunPanel() {
           <ol className="space-y-1">
             {rows.map((row, i) => (
               <li
-                key={row.column}
+                key={row.id}
                 data-testid="run-row"
                 data-column={row.column}
                 className="grid gap-2"

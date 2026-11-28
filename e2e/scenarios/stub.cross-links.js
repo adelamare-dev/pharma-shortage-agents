@@ -56,6 +56,21 @@ async (page, h) => {
     await h.expectVisible(focused);
   });
 
+  await h.test("View in Run on a step scrolled out of view shows it below the sticky header", async () => {
+    await analyze();
+    // Open every step's details so the feed is taller than the panel, then read its end.
+    const toggles = page.locator('[data-testid="run-cell-toggle"]');
+    for (let i = 0; i < (await toggles.count()); i++) await toggles.nth(i).click();
+    const panel = h.byId("run-panel");
+    await panel.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    h.assert(await panel.evaluate((el) => el.scrollTop > 100), "the feed scrolls");
+    await h.byId("view-in-run").first().click();
+    await page.waitForTimeout(300);
+    const header = await h.byId("run-state").evaluate((el) => el.parentElement.getBoundingClientRect().bottom);
+    const top = await page.locator('[data-testid="run-cell"][data-focused="true"]').evaluate((el) => el.getBoundingClientRect().top);
+    h.assert(top >= header - 1, `the step is below the header: step top ${top}, header bottom ${header}`);
+  });
+
   await h.test("Review the plan opens the chat on the plan card", async () => {
     await analyze();
     // Close the chat with the close button of its header, as a user would.
