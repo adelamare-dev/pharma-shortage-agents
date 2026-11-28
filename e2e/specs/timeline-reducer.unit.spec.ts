@@ -432,3 +432,10 @@ test("offline.timeline model usage survives a resume and is cleared by a fresh r
   const fresh = reduceTimeline(resumed, { type: "run_started", resume: false, at: 40 });
   expect(fresh.modelCalls).toHaveLength(0);
 });
+
+test("offline.timeline a run records when it finished, and a resume clears it", () => {
+  expect(interrupted().finishedAt).toBe(60);
+  expect(resumed().finishedAt).toBeNull();
+  const finished = fold([{ type: "run_finished", outcome: "success", at: 200 }], resumed());
+  expect(reduceTimeline(finished, { type: "run_started", resume: false, at: 300 }).finishedAt).toBeNull();
+});

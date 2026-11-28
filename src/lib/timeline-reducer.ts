@@ -68,12 +68,14 @@ export type Timeline = {
   // When the last failure was recorded: a failure is reported by two callbacks
   // for the same event, so a second one right after the first is ignored.
   failedAt: number | null;
+  // When the run last ended, by finishing, pausing for approval or failing.
+  finishedAt: number | null;
 };
 
 // The technical name of the cell a failed run adds when no step was open.
 export const RUN_FAILED_TECH = "run";
 
-export const EMPTY_TIMELINE: Timeline = { cells: [], modelCalls: [], awaitingResume: false, startedAt: null, failedAt: null };
+export const EMPTY_TIMELINE: Timeline = { cells: [], modelCalls: [], awaitingResume: false, startedAt: null, failedAt: null, finishedAt: null };
 
 const FAILURE_DEDUPE_MS = 250;
 
@@ -280,18 +282,18 @@ function onStep(state: Timeline, input: Extract<TimelineInput, { type: "step" }>
 function onRunFinished(state: Timeline, input: Extract<TimelineInput, { type: "run_finished" }>): Timeline {
   const { at } = input;
   if (input.outcome !== "interrupt" || input.interruptReason !== "request_approval") {
-    return { ...state, cells: closeWhere(state.cells, () => true, at), awaitingResume: false };
+    return { ...state, cells: closeWhere(state.cells, () => true, at), awaitingResume: false, finishedAt: at };
   }
   // The supervisor's own cell stays open while the pharmacist decides.
   let cells = addCell(state.cells, { lane: "code", kind: "code", tech: "request_approval", status: "ok", endedAt: at }, at);
   cells = addCell(cells, { lane: "pharmacist", kind: "human", tech: "approval", status: "waiting" }, at);
-  return { ...state, cells, awaitingResume: true };
+  return { ...state, cells, awaitingResume: true, finishedAt: at };
 }
 
 export function reduceTimeline(state: Timeline, input: TimelineInput): Timeline {
   switch (input.type) {
     case "run_started":
-      if (state.awaitingResume && input.resume) return { ...state, awaitingResume: false };
+      if (state.awaitingResume && input.resume) return { ...state, awaitingResume: false, finishedAt: null };
       return { ...EMPTY_TIMELINE, startedAt: input.at };
     case "run_finished":
       return onRunFinished(state, input);
@@ -303,6 +305,7 @@ export function reduceTimeline(state: Timeline, input: TimelineInput): Timeline 
         ...state,
         awaitingResume: false,
         failedAt: input.at,
+        finishedAt: input.at,
         cells: hadOpen
           ? cells
           : addCell(cells, { lane: "supervisor", kind: "tool", tech: RUN_FAILED_TECH, status: "error", endedAt: input.at }, input.at),

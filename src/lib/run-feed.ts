@@ -1,0 +1,57 @@
+// Reads a run timeline as a vertical feed: one row per causal column, the
+// actor behind each step, and the state of the run. Pure: it derives from the
+// timeline it receives and imports nothing but the reducer's types.
+
+import { LANE_ORDER, type Lane, type Timeline, type TimelineCell } from "@/lib/timeline-reducer";
+
+export type Actor = "llm" | "code" | "guard" | "you";
+
+const LLM_LANES: readonly Lane[] = ["supervisor", "substitution", "upstream"];
+
+export function actorOf(lane: Lane): Actor {
+  if (LLM_LANES.includes(lane)) return "llm";
+  if (lane === "code") return "code";
+  if (lane === "guard") return "guard";
+  return "you";
+}
+
+// A step that hangs under a supervisor tool call is drawn one level in.
+export type FeedItem = { cell: TimelineCell; depth: 0 | 1 };
+
+// Cells of one column ran side by side.
+export type FeedRow = { column: number; items: FeedItem[] };
+
+export function feedRows(t: Timeline): FeedRow[] {
+  const calls = new Set(
+    t.cells.filter((c) => c.lane === "supervisor" && c.toolCallId !== undefined).map((c) => c.toolCallId),
+  );
+  const columns = [...new Set(t.cells.map((c) => c.column))].sort((a, b) => a - b);
+  return columns.map((column) => ({
+    column,
+    items: t.cells
+      .filter((c) => c.column === column)
+      .sort((a, b) => LANE_ORDER.indexOf(a.lane) - LANE_ORDER.indexOf(b.lane))
+      .map((cell) => ({ cell, depth: cell.parentToolCallId && calls.has(cell.parentToolCallId) ? 1 : 0 })),
+  }));
+}
+
+// A lane that only answered in the chat has model calls but no step.
+export const modelOnlyLanes = (t: Timeline): Lane[] =>
+  LLM_LANES.filter(
+    (lane) => t.modelCalls.some((c) => c.lane === lane) && !t.cells.some((c) => c.lane === lane),
+  );
+
+export function firstRowOfLane(rows: FeedRow[], lane: Lane): number | null {
+  const index = rows.findIndex((r) => r.items.some((i) => i.cell.lane === lane));
+  return index === -1 ? null : index;
+}
+
+export type RunState = "idle" | "running" | "waiting" | "done" | "failed";
+
+export function runState(t: Timeline): RunState {
+  if (t.startedAt === null) return "idle";
+  if (t.failedAt !== null) return "failed";
+  if (t.awaitingResume) return "waiting";
+  if (t.finishedAt !== null) return "done";
+  return "running";
+}
