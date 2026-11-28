@@ -911,7 +911,7 @@ wheels = [
 
 [[package]]
 name = "pharma-shortage-agent"
-version = "0.9.1"
+version = "0.10.0"
 source = { virtual = "." }
 dependencies = [
     { name = "ag-ui-langgraph" },
