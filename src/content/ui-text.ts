@@ -134,9 +134,6 @@ export const timelineText = {
     supervisor: "Supervisor",
     substitution: "Substitution sub-agent",
     upstream: "Upstream sub-agent",
-    code: "Code (no LLM)",
-    guard: "Figure guard",
-    pharmacist: "Pharmacist (you)",
   },
   tools: {
     assess_substitution: "Delegates the substitution check",

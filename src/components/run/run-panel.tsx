@@ -4,8 +4,8 @@ import { useLayoutEffect, useRef } from "react";
 import { Check, CircleX, Hourglass, LoaderCircle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRunTimeline } from "@/lib/run-timeline";
-import { feedRows, firstRowOfLane, modelOnlyLanes, runState, type FeedItem, type RunState } from "@/lib/run-feed";
-import { laneUsage, runUsage, type Lane, type Timeline } from "@/lib/timeline-reducer";
+import { feedRows, modelOnlyLanes, runState, usageHostId, type RunState } from "@/lib/run-feed";
+import { laneUsage, runUsage, type Lane, type Timeline, type TimelineCell } from "@/lib/timeline-reducer";
 import { timelineText } from "@/content/ui-text";
 import { FeedItemView, ModelOnlyRow, type LaneUsageDetail } from "./feed-row";
 
@@ -34,19 +34,33 @@ export function RunPanel() {
   const panel = useRef<HTMLElement>(null);
   const follow = useRef(true);
   const count = rows.length + modelOnly.length;
+  const runStart = useRef(timeline.startedAt);
 
+  // A new run follows its feed again, whatever the reader did with the last one.
   useLayoutEffect(() => {
     const el = panel.current;
+    if (runStart.current !== timeline.startedAt) {
+      runStart.current = timeline.startedAt;
+      follow.current = true;
+    }
     if (el && follow.current) el.scrollTop = el.scrollHeight;
-  }, [count]);
+  }, [count, timeline.startedAt]);
 
-  // An agent's model calls show once, on the first of its steps.
-  const usageFor = (rowIndex: number, item: FeedItem, items: FeedItem[]) => {
-    const { lane } = item.cell;
-    if (firstRowOfLane(rows, lane) !== rowIndex) return undefined;
-    if (items.find((i) => i.cell.lane === lane) !== item) return undefined;
-    return usageOf(timeline, lane);
-  };
+  // The panel has no height while its tab is hidden: pin the feed to its end
+  // when it comes back, and whenever the window is resized.
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (follow.current && el.clientHeight > 0) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // An agent's model calls show once, on its first step that is not a retry.
+  const usageFor = (cell: TimelineCell) =>
+    usageHostId(rows, cell.lane) === cell.id ? usageOf(timeline, cell.lane) : undefined;
 
   const stateStyle = state === "idle" ? null : STATE_STYLE[state];
   const header = stateStyle && (
@@ -54,6 +68,7 @@ export function RunPanel() {
       <p
         data-testid="run-state"
         data-state={state}
+        role="status"
         className={cn("flex items-center gap-1.5 text-sm font-semibold", stateStyle.className)}
       >
         <stateStyle.Icon aria-hidden className={cn("size-4", stateStyle.iconClass)} />
@@ -85,7 +100,7 @@ export function RunPanel() {
           </p>
         ) : (
           <ol className="space-y-1">
-            {rows.map((row, i) => (
+            {rows.map((row) => (
               <li
                 key={row.id}
                 data-testid="run-row"
@@ -94,7 +109,7 @@ export function RunPanel() {
                 style={{ gridTemplateColumns: `repeat(${row.items.length}, minmax(0, 1fr))` }}
               >
                 {row.items.map((item) => (
-                  <FeedItemView key={item.cell.id} item={item} usage={usageFor(i, item, row.items)} />
+                  <FeedItemView key={item.cell.id} item={item} usage={usageFor(item.cell)} awaitingYou={state === "waiting"} />
                 ))}
               </li>
             ))}

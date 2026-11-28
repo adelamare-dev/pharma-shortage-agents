@@ -96,7 +96,7 @@ function SpecializedToolCard({
 
   return (
     <div
-      className={`animate-in fade-in slide-in-from-bottom-2 my-2 flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 transition-all duration-300 ease-out ${
+      className={`motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 my-2 flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 motion-safe:transition-all duration-300 ease-out ${
         isComplete ? "opacity-80" : ""
       }`}
     >
@@ -106,7 +106,7 @@ function SpecializedToolCard({
         <config.icon
           size={16}
           strokeWidth={2}
-          className={`shrink-0 text-muted-foreground ${isExecuting ? "animate-spin" : ""}`}
+          className={`shrink-0 text-muted-foreground ${isExecuting ? "motion-safe:animate-spin" : ""}`}
         />
       )}
       <ActorBadge actor="llm" />
@@ -140,7 +140,7 @@ function DefaultToolCard({ name, status, args, result }: ToolCardProps) {
   const isComplete = status === "complete";
 
   return (
-    <div className="my-2 animate-in fade-in slide-in-from-bottom-2 rounded-lg border border-border bg-card p-3 duration-300 ease-out">
+    <div className="my-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 rounded-lg border border-border bg-card p-3 duration-300 ease-out">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div
@@ -151,7 +151,7 @@ function DefaultToolCard({ name, status, args, result }: ToolCardProps) {
             {isComplete ? (
               <Check size={16} className="text-green-600" />
             ) : (
-              <Loader2 size={16} className="animate-spin text-purple-600" />
+              <Loader2 size={16} className="motion-safe:animate-spin text-purple-600" />
             )}
           </div>
           <div className="flex items-center gap-2">

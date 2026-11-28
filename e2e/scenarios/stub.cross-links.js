@@ -8,6 +8,10 @@ async (page, h) => {
   const ALTERNATIVE_CIS = "66539322";
   const ALTERNATIVE_NAME = "APREPITANT REDDY PHARMA 125 mg";
 
+  // Cross-link cases must not log a console error.
+  const consoleErrors = [];
+  page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
+
   const script = [
     { toolCall: { name: "assess_substitution", args: { cis: CIS } } },
     { toolCall: { name: "get_shortage", args: { cis: CIS } } },
@@ -54,6 +58,15 @@ async (page, h) => {
     h.assertEqual(await focused.count(), 1, "one step is highlighted");
     h.assert((await focused.innerText()).includes("Delegates the substitution check"), "the delegated step");
     await h.expectVisible(focused);
+    // The toggle of the step takes the keyboard focus.
+    h.assert(
+      await focused.locator('[data-testid="run-cell-toggle"]').evaluate((el) => el === document.activeElement),
+      "the step toggle has the focus",
+    );
+    // The next click drops the highlight.
+    await h.byId("run-state").click();
+    await page.waitForTimeout(200);
+    h.assertEqual(await focused.count(), 0, "the highlight is gone after the next click");
   });
 
   await h.test("View in Run on a step scrolled out of view shows it below the sticky header", async () => {
@@ -83,6 +96,8 @@ async (page, h) => {
     h.assert(!(await closed()), "the chat is open again");
     await h.expectVisible(h.byId("plan-card"));
     h.assert(await h.byId("plan-card").last().evaluate((el) => el === document.activeElement), "the plan card has the focus");
+    const shadow = await h.byId("plan-card").last().evaluate((el) => getComputedStyle(el).boxShadow);
+    h.assert(shadow !== "none", `the focused plan card shows a ring: ${shadow}`);
   });
 
   await h.test("the chat no longer lists subagent steps", async () => {
@@ -102,5 +117,9 @@ async (page, h) => {
     await h.byId("view-in-run").first().click();
     h.assertEqual(await h.byId("main-tab-run").getAttribute("aria-selected"), "true", "Run is selected");
     h.assertEqual(await page.locator('[data-testid="run-cell"][data-focused="true"]').count(), 0, "no stale highlight");
+  });
+
+  await h.test("no cross-link case logged a console error", async () => {
+    h.assertEqual(consoleErrors, [], "console errors");
   });
 };

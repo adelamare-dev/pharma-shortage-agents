@@ -150,6 +150,8 @@ type StepProps = {
   note?: string;
   duration: number | null;
   status?: CellStatus;
+  // The status whose icon is drawn, when it is not the step's own.
+  iconStatus?: CellStatus;
   // Without a detail the step has no toggle.
   detail?: ReactNode;
   // Actions drawn under the step, outside the toggle.
@@ -162,7 +164,7 @@ type StepProps = {
 const ACTOR_COLUMN = "w-[7.25rem]";
 const DETAIL_INDENT = "pl-[8.5rem]";
 
-function Step({ testId, attrs, actor, agent, label, note, duration, status, detail, actions, focus }: StepProps) {
+function Step({ testId, attrs, actor, agent, label, note, duration, status, iconStatus, detail, actions, focus }: StepProps) {
   const [open, setOpen] = useState(false);
   const detailId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -171,6 +173,8 @@ function Step({ testId, attrs, actor, agent, label, note, duration, status, deta
   useEffect(() => {
     if (focus === undefined) return;
     root.current?.scrollIntoView({ block: "nearest" });
+    // A step with details hands its toggle the keyboard focus.
+    root.current?.querySelector<HTMLElement>('[data-testid="run-cell-toggle"]')?.focus({ preventScroll: true });
     const timer = setTimeout(() => {
       document.addEventListener("pointerdown", clearRunFocus);
       document.addEventListener("keydown", clearRunFocus);
@@ -181,7 +185,8 @@ function Step({ testId, attrs, actor, agent, label, note, duration, status, deta
       document.removeEventListener("keydown", clearRunFocus);
     };
   }, [focus]);
-  const icon = status ? STATUS_ICON[status] : undefined;
+  const iconOf = iconStatus ?? status;
+  const icon = iconOf ? STATUS_ICON[iconOf] : undefined;
   const head = (
     <>
       <span className={cn("flex shrink-0 flex-col items-start gap-1", ACTOR_COLUMN)}>
@@ -196,7 +201,7 @@ function Step({ testId, attrs, actor, agent, label, note, duration, status, deta
       </span>
       <span className="flex shrink-0 items-center gap-2 pt-0.5">
         {duration !== null && (
-          <span className="text-xs tabular-nums text-muted-foreground">{timelineText.duration(duration)}</span>
+          <span data-testid="run-cell-duration" className="text-xs tabular-nums text-muted-foreground">{timelineText.duration(duration)}</span>
         )}
         {icon && <icon.Icon aria-hidden className={cn("size-4", icon.className)} />}
         {detail && (
@@ -249,13 +254,25 @@ function Step({ testId, attrs, actor, agent, label, note, duration, status, deta
   );
 }
 
-const agentOf = (lane: Lane): string | undefined =>
-  actorOf(lane) === "llm" ? timelineText.lanes[lane] : undefined;
+const agentNames: Partial<Record<Lane, string>> = timelineText.lanes;
+const agentOf = (lane: Lane): string | undefined => agentNames[lane];
 
-export function FeedItemView({ item, usage }: { item: FeedItem; usage?: LaneUsageDetail }) {
+export function FeedItemView({
+  item,
+  usage,
+  awaitingYou,
+}: {
+  item: FeedItem;
+  usage?: LaneUsageDetail;
+  // The run waits for the pharmacist.
+  awaitingYou: boolean;
+}) {
   const { cell, depth } = item;
   const { label, note } = describe(cell);
   const actor = actorOf(cell.lane);
+  // The approval request lasts as long as the pharmacist's wait, which the
+  // pharmacist's own step already shows: no duration, an hourglass meanwhile.
+  const isApprovalRequest = cell.lane === "supervisor" && cell.tech === "request_approval";
   const runFocus = useRunFocus();
   const focus = cell.toolCallId && cell.toolCallId === runFocus.toolCallId ? runFocus.seq : undefined;
   const actions =
@@ -286,8 +303,9 @@ export function FeedItemView({ item, usage }: { item: FeedItem; usage?: LaneUsag
       agent={agentOf(cell.lane)}
       label={label}
       note={note}
-      duration={durationMs(cell)}
+      duration={isApprovalRequest ? null : durationMs(cell)}
       status={cell.status}
+      iconStatus={isApprovalRequest && awaitingYou && cell.status === "running" ? "waiting" : undefined}
       detail={actor === "you" ? undefined : <Detail tech={cell.tech} usage={usage} />}
       actions={actions}
     />

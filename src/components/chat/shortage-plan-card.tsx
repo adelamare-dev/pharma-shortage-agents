@@ -59,7 +59,7 @@ export function ShortagePlanCard({
     <div
       data-testid="plan-card"
       tabIndex={-1}
-      className="my-2 rounded-2xl border border-border bg-card p-4 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+      className="my-2 rounded-2xl border border-border bg-card p-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground"
     >
       <p className="flex items-center gap-2 font-medium">
         {planCardText.title}

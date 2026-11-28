@@ -41,15 +41,18 @@ export function feedRows(t: Timeline): FeedRow[] {
   });
 }
 
-// A lane that only answered in the chat has model calls but no step.
+// A lane that only answered in the chat has model calls but no step. It is
+// known only once the run has ended: until then its first step may still come.
 export const modelOnlyLanes = (t: Timeline): Lane[] =>
-  LLM_LANES.filter(
-    (lane) => t.modelCalls.some((c) => c.lane === lane) && !t.cells.some((c) => c.lane === lane),
-  );
+  ["done", "failed"].includes(runState(t))
+    ? LLM_LANES.filter((lane) => t.modelCalls.some((c) => c.lane === lane) && !t.cells.some((c) => c.lane === lane))
+    : [];
 
-export function firstRowOfLane(rows: FeedRow[], lane: Lane): number | null {
-  const index = rows.findIndex((r) => r.items.some((i) => i.cell.lane === lane));
-  return index === -1 ? null : index;
+// The step that carries an agent's model usage: its first step that is not a
+// retry, or its first retry when it has nothing else.
+export function usageHostId(rows: FeedRow[], lane: Lane): string | null {
+  const cells = rows.flatMap((r) => r.items.map((i) => i.cell)).filter((c) => c.lane === lane);
+  return (cells.find((c) => c.status !== "retry") ?? cells[0])?.id ?? null;
 }
 
 export type RunState = "idle" | "running" | "waiting" | "done" | "failed";

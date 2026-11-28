@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { actorOf, feedRows, firstRowOfLane, modelOnlyLanes, runState } from "../../src/lib/run-feed";
+import { actorOf, feedRows, modelOnlyLanes, runState, usageHostId } from "../../src/lib/run-feed";
 import {
   EMPTY_TIMELINE,
   LANE_ORDER,
@@ -73,17 +73,37 @@ test("offline.run-feed maps the six lanes to four actors", () => {
   expect(LANE_ORDER.map(actorOf)).toEqual(["llm", "llm", "llm", "code", "guard", "you"]);
 });
 
-test("offline.run-feed a lane with model calls and no cell is model-only", () => {
+test("offline.run-feed a finished lane with model calls and no cell is model-only", () => {
   const model = { type: "step", at: 1, step: { lane: "supervisor", kind: "model", tech: "ministral-14b-2512", parentToolCallId: null, data: { input: 1, output: 1, costUsd: 0 } } } as const;
   const chatOnly = fold([{ type: "run_started", resume: false, at: 0 }, model]);
-  expect(modelOnlyLanes(chatOnly)).toEqual(["supervisor"]);
+  // A model call that precedes the lane's first step is not an answer in the chat yet.
+  expect(modelOnlyLanes(chatOnly)).toEqual([]);
+  expect(modelOnlyLanes(reduceTimeline(chatOnly, { type: "run_finished", outcome: "success", at: 2 }))).toEqual(["supervisor"]);
+  // A failed run draws its own failure step on the supervisor lane.
+  expect(modelOnlyLanes(reduceTimeline(chatOnly, { type: "run_failed", at: 2 }))).toEqual([]);
   expect(modelOnlyLanes(reduceTimeline(interrupted(), model))).toEqual([]);
 });
 
-test("offline.run-feed first row of a lane", () => {
-  const rows = feedRows(interrupted());
-  expect(firstRowOfLane(rows, "substitution")).toBe(1);
-  expect(firstRowOfLane(rows, "guard")).toBeNull();
+const retry = (): TimelineStep => step("supervisor", "retry", null, { kind: "retry" });
+
+test("offline.run-feed usage sits on the first step of the lane that is not a retry", () => {
+  const t = fold([
+    { type: "run_started", resume: false, at: 0 },
+    { type: "step", step: retry(), at: 1 },
+    { type: "tool_start", toolCallId: "A", name: "assess_substitution", parentMessageId: "M", at: 2 },
+    { type: "step", step: step("substitution", "get_shortage", "A"), at: 3 },
+  ]);
+  const rows = feedRows(t);
+  const host = t.cells.find((c) => c.tech === "assess_substitution");
+  expect(t.cells.find((c) => c.kind === "retry")?.lane).toBe("supervisor");
+  expect(usageHostId(rows, "supervisor")).toBe(host?.id);
+  expect(usageHostId(rows, "substitution")).toBe(t.cells.find((c) => c.tech === "get_shortage")?.id);
+  expect(usageHostId(rows, "guard")).toBeNull();
+});
+
+test("offline.run-feed usage falls back to the retry step when it is the only one of the lane", () => {
+  const t = fold([{ type: "run_started", resume: false, at: 0 }, { type: "step", step: retry(), at: 1 }]);
+  expect(usageHostId(feedRows(t), "supervisor")).toBe(t.cells[0].id);
 });
 
 test("offline.run-feed run state across a run", () => {
