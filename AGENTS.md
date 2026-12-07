@@ -5,9 +5,9 @@
 
 ## Project overview
 
-Private demo repo: an orchestration of AI agents that detects a drug shortage from BDPM snapshots, prioritizes it in code, and lets a supervisor plus sub-agents plan an action the pharmacist approves — the LLM never invents a figure or an alternative. Target audience: a pharma-IT recruiter/CTO, shown locally over a video call. Not a product: **Demo, not for clinical use**.
+Public demo repo, presented as a case study in `README.md`: an orchestration of AI agents that detects a drug shortage from BDPM snapshots, prioritizes it in code, and lets a supervisor plus sub-agents plan an action the pharmacist approves — the LLM never invents a figure or an alternative. It runs locally only. Not a product: **Demo, not for clinical use**.
 
-**Current state:** the finance domain of the original skeleton is purged and the app starts on a live Signals tab (`data-testid="signals-panel"`) fed by the real snapshot in `data/snapshots/`, and a run brings the Run tab (vertical feed of the run) forward; `pharma_shortage_agent` plans an action the pharmacist approves, and each figure of the plan note carries a provenance hover (`from <tool> · BDPM <date>`) computed agent-side. The pharma domain is specified in `SETUP/` (gitignored): `SETUP/SPEC-rupture-stock-pharma.md` plus task plans under `SETUP/plans/`. When a task renames files, update the paths table below in the same commit.
+**Current state:** the finance domain of the original skeleton is purged and the app starts on a live Signals tab (`data-testid="signals-panel"`) fed by the real snapshot in `data/snapshots/`, and a run brings the Run tab (vertical feed of the run) forward; `pharma_shortage_agent` plans an action the pharmacist approves, and each figure of the plan note carries a provenance hover (`from <tool> · BDPM <date>`) computed agent-side. When a task renames files, update the paths table below in the same commit.
 
 ## Tech stack & key paths
 
@@ -30,7 +30,6 @@ Private demo repo: an orchestration of AI agents that detects a drug shortage fr
 | Plan card and receipt (approval UI) | `src/hooks/use-request-approval.tsx`, `src/components/chat/shortage-plan-card.tsx`, `src/components/chat/provenance-note.tsx` (hover on each traced figure), `src/lib/provenance-links.ts`, `src/lib/tooltip-position.ts` (`tooltipShift`), `src/components/chat/approval-receipt.tsx` |
 | Web hardening: security headers (CSP `img-src`, `frame-ancestors`, `X-Frame-Options`), https-only source links | `next.config.ts`, `src/lib/safe-url.ts` (`httpsUrl`) |
 | Browser e2e (Playwright; offline/stub/live projects) | `e2e/`, `playwright.config.ts`, `e2e/fixtures/mistral-stub.mjs`, `e2e/fixtures/run-agent.mjs` (agent wrapper that writes `.playwright-mcp/e2e-agent.log`), `e2e/lib/forbidden-log-lines.mjs`, `e2e/lib/check-agent-log.mjs`, `e2e/specs/agent-log.guard.spec.ts`, `e2e/scenarios/offline.transition.js`, `e2e/scenarios/stub.smoke.js`, `e2e/scenarios/stub.same-substance.js`, `stub.no-alternative.js`, `stub.other-molecule.js`, `stub.malformed-approval.js`, `stub.empty-alternatives.js`, `stub.marked-note.js`, `stub.cold-load.js`, `stub.run-timeline.js`, `stub.cross-links.js`, `stub.run-incidents.js`, `stub.run-feed.js`, `stub.unsafe-markdown.js`, `live.cases.js`; specs `e2e/specs/timeline-reducer.unit.spec.ts`, `e2e/specs/run-feed.unit.spec.ts`, `e2e/specs/safe-url.unit.spec.ts`, `e2e/specs/signal-kind-text.unit.spec.ts`, `e2e/specs/provenance-links.unit.spec.ts`, `e2e/specs/tooltip-position.unit.spec.ts`, `e2e/specs/security-headers.offline.spec.ts`, `e2e/specs/localhost-hint.offline.spec.ts` |
-| Spec & plans (gitignored, cite nothing from it) | `SETUP/` |
 
 ## Setup & commands
 
@@ -38,7 +37,7 @@ Prereqs: Node >= 20.9 (`.nvmrc` pins 24), pnpm 11 and Socket Firewall (`sfw`), u
 
 - `sfw pnpm install` — web deps, then postinstall `scripts/agent-sync.mjs` runs `uv sync` in `agent/` (and explains a malware-check outage on api.osv.dev).
 - `sfw pnpm dev` — web `:3000` + agent `:8123`, both with reload. Local development only: the dev server is readable by DNS rebinding.
-- `sfw pnpm demo` — production build, then both servers without reload. The video call runs on this, never on `pnpm dev`.
+- `sfw pnpm demo` — production build, then both servers without reload. Live demos and recordings run on this, never on `pnpm dev`.
 - `sfw pnpm lint` — ESLint on the web app (`agent/` is not covered).
 - `sfw pnpm test:agent` — pytest in `agent/`; offline, no real key needed (uv's malware-check does need network).
 - `sfw pnpm typecheck:agent` — basedpyright on `agent/`, `standard` mode, config in `pyrightconfig.json`.
