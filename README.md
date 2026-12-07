@@ -2,15 +2,16 @@
 
 > Case study · AI agents for drug-shortage handling, built by a pharmacist · **Demo, not for clinical use.**
 
-An orchestration of AI agents for hospital pharmacies: it detects a drug shortage, prioritizes it in code, and lets a supervisor and sub-agents plan an action the pharmacist approves. The model never invents a figure or an alternative.
+An orchestration of AI agents for hospital pharmacies: it detects a drug shortage, prioritizes it in code, and lets a supervisor and sub-agents plan an action the pharmacist approves. Code supplies the figures and the alternatives; a guard flags any figure the model cites that the data does not hold.
 
 This page is written for teams that build pharmacy software, for hospital or community pharmacies, and want to see how an AI agent can sit inside a regulated workflow without being trusted on the numbers.
 
 ![The plan card waits for the pharmacist's approval; the run feed on the left shows which step was the model, the code, the figure guard or the pharmacist](media/case-study-plan-approval.png)
+*Same-substance alternatives only: the demo never proposes another molecule.*
 
 ## The problem
 
-When a drug goes into shortage, someone at the pharmacy has to notice the status change, find what is still available with the same active substance, in the same form and dosage, and tell the prescribers what to use instead. Each of those steps is a lookup in public databases. Only the last decision needs a pharmacist.
+When a drug goes into shortage, someone at the pharmacy has to notice the status change, find what is still available with the same active substance, in the same form and dosage, and tell the prescribers what remains available so they can choose. The first steps are lookups in public databases. What to propose is the pharmacist's call; what to prescribe stays the prescriber's.
 
 The author is a PharmD and was a community pharmacist (2014–2021, then 2023): this demo automates the lookups and leaves the decision where it was.
 
@@ -49,7 +50,7 @@ A live scenario plays the four cases end to end on a real model, up to the pharm
 
 - **The decision.** The pharmacist approves or rejects every plan.
 - **Clinical judgment.** The demo only lists products with the same active substance. It refuses any alternative of another molecule; choosing one is a prescriber's call.
-- **The reference mapping.** The BDPM to European Pharmacopoeia mapping (`data/mapping/bdpm_to_ph_eur.csv`) was written and checked by hand. It has four rows, one per demo case.
+- **The reference mapping.** The BDPM to European Pharmacopoeia mapping (`data/mapping/bdpm_to_ph_eur.csv`) was written by hand. It has four rows, one per demo case, and `agent/scripts/validate_cases.py` checks each monograph number against the EDQM export.
 
 ## Limits
 
@@ -125,7 +126,7 @@ cp agent/.env.example agent/.env      # then set MISTRAL_API_KEY in agent/.env
 pnpm demo                             # builds the web app, then web on :3000 and agent on :8123
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Use `localhost`: `127.0.0.1:3000` is refused by CORS, and when the Signals panel cannot load off `localhost` it shows a hint naming the localhost URL. The agent refuses to start without `MISTRAL_API_KEY` and names `agent/.env`. Run the video call on `pnpm demo`, never on `pnpm dev`: the dev server can be read by a DNS-rebinding page, the agent answers only local hosts, and the production build sends the security headers. `pnpm dev` (hot reload) is for local development only.
+Open [http://localhost:3000](http://localhost:3000). Use `localhost`: `127.0.0.1:3000` is refused by CORS, and when the Signals panel cannot load off `localhost` it shows a hint naming the localhost URL. The agent refuses to start without `MISTRAL_API_KEY` and names `agent/.env`. Run a live demo or a recording on `pnpm demo`, never on `pnpm dev`: the dev server can be read by a DNS-rebinding page, the agent answers only local hosts, and the production build sends the security headers. `pnpm dev` (hot reload) is for local development only.
 
 ## Environment variables
 
