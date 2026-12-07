@@ -1,8 +1,87 @@
 # Pharma Shortage Agents
 
-An orchestration of AI agents for hospital pharmacies: it detects a drug shortage, prioritizes it in code, and lets a supervisor and sub-agents plan an action the pharmacist approves. The model never invents a figure or an alternative. **Demo, not for clinical use.**
+> Case study · AI agents for drug-shortage handling, built by a pharmacist · **Demo, not for clinical use.**
 
-**Status.** Version 0.10.1. The app starts on a Signals screen listing the prioritised shortage signals of the latest BDPM snapshot, grouped by active substance (`GET /api/shortages/signals` on the agent), with the source notice (BDPM date, licence, "Demo, not for clinical use") under it and under the Run tab; the agent answers in the chat and, for a shortage with same-substance alternatives, assesses the substitution and asks you to approve a plan (a prescriber note) that it then records in memory; with none it escalates to the prescribing team in the same card, and it refuses any alternative of another molecule. A Run tab next to Signals opens when a run starts and draws the last run as a vertical feed, one step per line, each with a pastille for who acts (LLM, Code, Guard, You) and a plain label; a sub-agent's steps nest under the supervisor call that started them. In the chat, each tool call is one line with a View in Run link to its step, and the step waiting for you links back to the plan card. Tool steps show their duration; code, guard and retry steps are instant facts without one. A click on a step opens its technical name and, on an agent's first step, its model calls, tokens and cost (shown on the agent's first step that is not a retry); the header shows the run state (running, waiting for you, done, failed) and the run total (prices in `agent/pricing.py`, sourced and dated). A rate-limited call that is retried shows amber, a failure red. The repo was started from a finance ERP showcase, from which the figure guard, the approval flow and the e2e harness are kept.
+An orchestration of AI agents for hospital pharmacies: it detects a drug shortage, prioritizes it in code, and lets a supervisor and sub-agents plan an action the pharmacist approves. The model never invents a figure or an alternative.
+
+This page is written for teams that build pharmacy software, for hospital or community pharmacies, and want to see how an AI agent can sit inside a regulated workflow without being trusted on the numbers.
+
+![The plan card waits for the pharmacist's approval; the run feed on the left shows which step was the model, the code, the figure guard or the pharmacist](media/case-study-plan-approval.png)
+
+## The problem
+
+When a drug goes into shortage, someone at the pharmacy has to notice the status change, find what is still available with the same active substance, in the same form and dosage, and tell the prescribers what to use instead. Each of those steps is a lookup in public databases. Only the last decision needs a pharmacist.
+
+The author is a PharmD and was a community pharmacist (2014–2021, then 2023): this demo automates the lookups and leaves the decision where it was.
+
+## How it works
+
+```mermaid
+flowchart LR
+    S[BDPM snapshots] --> C1[Code: detect and prioritize]
+    C1 --> SUP[Supervisor agent]
+    SUP --> SUB[Sub-agent: same-substance check]
+    SUB --> C2[Code: list the alternatives]
+    C2 --> SUP
+    SUP --> G[Figure guard: every figure traced to the data]
+    G --> P[Pharmacist approves or rejects]
+```
+
+- **Code detects and ranks.** Signals come from the difference between two dated BDPM snapshots; priority is computed in code (`agent/signals.py`, `agent/priority.py`).
+- **Agents plan.** The supervisor delegates the check to a sub-agent, which reads the shortage record and asks code for the products with the same active substance, form and dosage (`agent/alternatives.py`). The model picks identifiers; code fills in the numbers.
+- **A guard checks the plan.** Before the plan reaches the pharmacist, the figure guard checks that each figure and identifier in the note comes from the data. A reply with an unmatched figure is retried once, then the figure is badged "unverified". Each traced figure shows its source on hover: "from <tool> · BDPM <date>".
+- **The pharmacist decides.** The plan is a prescriber note with the alternatives found. Nothing is recorded until the pharmacist approves it.
+
+## The four demo cases
+
+Four real BDPM products are pinned in `data/cases.json` and checked against the committed snapshot of 2026-11-17 (`agent/scripts/validate_cases.py`).
+
+| Scenario | Product (CIS) | What the demo does |
+|---|---|---|
+| Same-substance alternatives available | APREPITANT ARROW 125 mg, gélule (65652406) | Plans a prescriber note listing the available same-substance products; the pharmacist approves or rejects it |
+| Shortage where stock would be sought inside the GHT | GEMCITABINE SUN 10 mg/mL, solution pour perfusion (62308535) | The demo has no stock data: the plan escalates to the prescribing team |
+| Same substance, but no product with the same form and dosage | FARMORUBICINE 10 mg, poudre pour solution pour perfusion (69608841) | No alternative is proposed: the plan escalates to the prescribing team |
+| No other product with this active substance | BILTRICIDE 600 mg, comprimé pelliculé quadrisécable (60996403) | No alternative is proposed: the plan escalates to the prescribing team |
+
+A live scenario plays the four cases end to end on a real model, up to the pharmacist's approval (`e2e/scenarios/live.cases.js`).
+
+## What stays human
+
+- **The decision.** The pharmacist approves or rejects every plan.
+- **Clinical judgment.** The demo only lists products with the same active substance. It refuses any alternative of another molecule; choosing one is a prescriber's call.
+- **The reference mapping.** The BDPM to European Pharmacopoeia mapping (`data/mapping/bdpm_to_ph_eur.csv`) was written and checked by hand. It has four rows, one per demo case.
+
+## Limits
+
+- **Demo, not for clinical use.**
+- No patient data: the only inputs are the public BDPM and EDQM files listed under [Data](#data).
+- No stock or GHT data: when no alternative is found, the plan escalates.
+- The model can phrase an answer differently between runs (see [Known limits](#known-limits)).
+- One user on one local machine, with no authentication (see [Security](#security)).
+
+## How it will be evaluated
+
+The protocol is announced before any measurement; no result is published until it has run.
+
+- **Mapping:** precision and recall of the BDPM substance to Ph. Eur. monograph mapping, against a reference set checked by a pharmacist.
+- **Abstentions:** how often the agent escalates instead of proposing, and whether each escalation was the right call.
+- **Human corrections:** how many plans the pharmacist edits or rejects, and why.
+
+## Credits
+
+This repo started from CopilotKit's Deep Agents Finance ERP showcase (MIT, copyright Atai Barkai, see `LICENSE`), through my extended fork [adelamare-dev/showcase-deep-agents-finance-erp](https://github.com/adelamare-dev/showcase-deep-agents-finance-erp). The figure guard, the approval flow and the e2e harness are kept from that fork; the pharmacy domain, the data layer, the demo cases and the run feed were written for this demo. Data sources and their terms are under [Data](#data).
+
+## Contact
+
+Antoine Delamare, AI Engineer · reliable AI agents for health & pharma. If you build pharmacy software and want an AI feature you can audit before you ship it, I run fixed-scope diagnostics.
+
+- GitHub: [@adelamare-dev](https://github.com/adelamare-dev)
+- LinkedIn: [linkedin.com/in/adelamare](https://www.linkedin.com/in/adelamare)
+- Book a call: [Calendly](https://calendly.com/antoine-delamare/quick-call/)
+
+## Status
+
+Version 0.10.1. The app starts on a Signals screen listing the prioritised shortage signals of the latest BDPM snapshot, grouped by active substance (`GET /api/shortages/signals` on the agent), with the source notice (BDPM date, licence, "Demo, not for clinical use") under it and under the Run tab; the agent answers in the chat and, for a shortage with same-substance alternatives, assesses the substitution and asks you to approve a plan (a prescriber note) that it then records in memory; with none it escalates to the prescribing team in the same card, and it refuses any alternative of another molecule. A Run tab next to Signals opens when a run starts and draws the last run as a vertical feed, one step per line, each with a pastille for who acts (LLM, Code, Guard, You) and a plain label; a sub-agent's steps nest under the supervisor call that started them. In the chat, each tool call is one line with a View in Run link to its step, and the step waiting for you links back to the plan card. Tool steps show their duration; code, guard and retry steps are instant facts without one. A click on a step opens its technical name and, on an agent's first step, its model calls, tokens and cost (shown on the agent's first step that is not a retry); the header shows the run state (running, waiting for you, done, failed) and the run total (prices in `agent/pricing.py`, sourced and dated). A rate-limited call that is retried shows amber, a failure red. The repo was started from a finance ERP showcase, from which the figure guard, the approval flow and the e2e harness are kept.
 
 **Stack:** Next.js 16 (frontend) + FastAPI / LangGraph (agent, owns the data) + CopilotKit (AI layer) + Mistral models. No database is required.
 
@@ -102,7 +181,11 @@ A local process can still call both servers, and no per-run limit bounds model s
 
 ## Data
 
-Drug availability data comes from the French public medicines database (BDPM, ANSM / base-donnees-publique.medicaments.gouv.fr), published under the Licence Ouverte (Etalab). `data/snapshots/2026-11-17/` holds the snapshot collected on 2026-11-17 (source last updated 2026-11-03); the EDQM CEP export sits beside it. Refresh from `agent/` with `uv run python scripts/collect_snapshot.py --source-updated YYYY-MM-DD`: a collection whose source date does not advance past the latest snapshot's is refused, and `--prune` (alone) removes the snapshots beyond the two newest.
+Drug availability data comes from the French public medicines database (BDPM, ANSM / base-donnees-publique.medicaments.gouv.fr), published under the Licence Ouverte (Etalab). `data/snapshots/2026-11-17/` holds the snapshot collected on 2026-11-17 (source last updated 2026-11-03).
+
+The file `EXPORT_WEB_CEP.txt` beside it is the unaltered download of the [EDQM Certification Online Database](https://extranet.edqm.eu/publications/recherches_CEP.shtml) (Certificates of Suitability to the monographs of the European Pharmacopoeia), used to check the monograph numbers of the mapping. Source: EDQM, Council of Europe. The EDQM / Council of Europe bears no liability for any consequence arising from this use.
+
+Refresh from `agent/` with `uv run python scripts/collect_snapshot.py --source-updated YYYY-MM-DD`: a collection whose source date does not advance past the latest snapshot's is refused, and `--prune` (alone) removes the snapshots beyond the two newest.
 
 ## Known limits
 
