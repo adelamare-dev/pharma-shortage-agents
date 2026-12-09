@@ -294,6 +294,25 @@ def test_a_foreign_cis_inside_an_unverified_mark_is_refused(store, interrupt_spy
     assert interrupt_spy.calls == []
 
 
+@pytest.mark.parametrize("form", ["CIS{}", "CIS_{}", "x{}", "{}a"])
+def test_a_foreign_cis_glued_to_text_is_refused_without_interrupt(store, interrupt_spy, form):
+    receipt = call(note=f"Prefer {form.format(UNKNOWN)} instead.")
+    assert receipt["outcome"] == "refused"
+    assert receipt["reason"] == f"not a same-substance alternative: {UNKNOWN}"
+    assert interrupt_spy.calls == []
+    assert store.notes() == []
+
+
+def test_a_foreign_cis_in_fullwidth_digits_is_refused(store, interrupt_spy):
+    assert call(note="Prefer CIS １２３４５６７８ instead.")["outcome"] == "refused"
+    assert interrupt_spy.calls == []
+
+
+@pytest.mark.parametrize("token", [f"CIS{GENERIC}", "CIP13_3400930000001"])
+def test_a_real_glued_cis_or_a_cip13_is_not_a_foreign_cis(store, interrupt_spy, token):
+    assert call(note=f"Prefer {token}.")["outcome"] == "approved"
+
+
 @pytest.mark.parametrize("cis", ["6565240", "65652406x", "A" * 500, "", "10000100 ", "٦٥٦٥٢٤٠٦"])
 def test_malformed_cis_is_refused_without_interrupt(store, interrupt_spy, monkeypatch, cis):
     lookups: list[str] = []

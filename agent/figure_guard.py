@@ -5,8 +5,9 @@ admitted when it equals a number the tools returned this turn, a number of the
 store snapshot or a number the user typed, allowing for display rounding.
 
 An identifier is a CIS (8 digits) or a CIP13 (13 digits). It is admitted only
-when it appears verbatim, as a whole token, in a tool text of the turn or in the
-user's message; it is never judged as a plain count.
+when it appears verbatim in a tool text of the turn or in the user's message;
+it is bounded only by other digits (`CIS12345678` is the CIS 12345678), and it
+is never judged as a plain count.
 
 This module is the only place the rule lives; `tests/data/figure_cases.json` is
 its case set. Values are compared in absolute terms: a sign never makes a
@@ -59,8 +60,12 @@ _COUNT_RE = re.compile(
     r"\s+(?:[A-Za-z]+\s+)?" + _ENTITY + r"\b",
     re.IGNORECASE,
 )
-_CIS_RE = re.compile(r"(?<![\w.,])\d{8}\b")
-_CIP13_RE = re.compile(r"(?<![\w.,])\d{13}\b")
+# Only another digit bounds an identifier: "CIS12345678" is the CIS 12345678,
+# never a token to skip. `\d` (not `[0-9]`, unlike frontend_tools.CIS_RE) is on
+# purpose: an identifier written in another script is detected, then refused.
+_CIS_RE = re.compile(r"(?<!\d)\d{8}(?!\d)")
+# Same bounds as `_CIS_RE`, same reason for `\d`.
+_CIP13_RE = re.compile(r"(?<!\d)\d{13}(?!\d)")
 _ANY_NUMBER_RE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
 
 FigureKind = Literal["money", "percent", "count", "cis", "cip13"]

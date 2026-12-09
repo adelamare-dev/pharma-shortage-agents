@@ -67,5 +67,17 @@
   {"name": "a CIS absent from every text is refused", "text": "The shortage of CIS 69999999 is confirmed.", "tools": ["{\"cis\": \"60234100\", \"status\": 1}"], "userText": "", "expectUnverified": ["69999999"]},
   {"name": "a CIP13 typed by the user is admitted", "text": "Presentation 3400930000001 is affected.", "tools": [], "userText": "Look at 3400930000001", "expectUnverified": []},
   {"name": "a CIP13 absent from every text is refused", "text": "Presentation 3400930000002 is affected.", "tools": ["{\"cip13\": \"3400930000001\"}"], "userText": "", "expectUnverified": ["3400930000002"]},
-  {"name": "an identifier is never judged as a count", "text": "CIS 60234100 has 3 items.", "tools": ["{\"cis\": \"60234100\", \"n\": 3}"], "userText": "", "expectUnverified": []}
+  {"name": "an identifier is never judged as a count", "text": "CIS 60234100 has 3 items.", "tools": ["{\"cis\": \"60234100\", \"n\": 3}"], "userText": "", "expectUnverified": []},
+  {"name": "an invented CIS written CIS12345678 is refused", "text": "Alternative CIS12345678 also exists.", "tools": ["{\"cis\": \"60234100\"}"], "userText": "", "expectUnverified": ["12345678"]},
+  {"name": "an invented CIS written CIS_12345678 is refused", "text": "Alternative CIS_12345678 also exists.", "tools": ["{\"cis\": \"60234100\"}"], "userText": "", "expectUnverified": ["12345678"]},
+  {"name": "an invented CIS written x12345678 is refused", "text": "Alternative x12345678 also exists.", "tools": ["{\"cis\": \"60234100\"}"], "userText": "", "expectUnverified": ["12345678"]},
+  {"name": "an invented CIS written 12345678a is refused", "text": "Alternative 12345678a also exists.", "tools": ["{\"cis\": \"60234100\"}"], "userText": "", "expectUnverified": ["12345678"]},
+  {"name": "an invented CIS written CIS.12345678 is refused", "text": "Alternative CIS.12345678 also exists.", "tools": ["{\"cis\": \"60234100\"}"], "userText": "", "expectUnverified": ["12345678"]},
+  {"name": "an invented CIP13 written CIP13x3400930000002 is refused", "text": "Presentation CIP13x3400930000002.", "tools": ["{\"cip13\": \"3400930000001\"}"], "userText": "", "expectUnverified": ["3400930000002"]},
+  {"name": "an invented CIP13 written CIP13_3400930000002 is refused", "text": "Presentation CIP13_3400930000002.", "tools": ["{\"cip13\": \"3400930000001\"}"], "userText": "", "expectUnverified": ["3400930000002"]},
+  {"name": "an invented CIP13 written 3400930000002a is refused", "text": "Presentation 3400930000002a.", "tools": ["{\"cip13\": \"3400930000001\"}"], "userText": "", "expectUnverified": ["3400930000002"]},
+  {"name": "a real CIS glued to a word is admitted", "text": "Prefer CIS60234100.", "tools": ["{\"cis\": \"60234100\"}"], "userText": "", "expectUnverified": []},
+  {"name": "a CIS glued in the user's message is admitted when spaced", "text": "CIS 60234100.", "tools": [], "userText": "Analyze CIS60234100", "expectUnverified": []},
+  {"name": "eight digits of a CIP13 are not a CIS", "text": "CIP13_3400930000001.", "tools": ["{\"cip13\": \"3400930000001\"}"], "userText": "", "expectUnverified": []},
+  {"name": "a CIS in fullwidth digits is refused", "text": "CIS １２３４５６７８.", "tools": ["{\"cis\": \"12345678\"}"], "userText": "", "expectUnverified": ["１２３４５６７８"]}
 ]

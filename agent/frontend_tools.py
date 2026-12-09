@@ -38,8 +38,10 @@ NO_ALTERNATIVE_TEXT = (
 )
 
 
-# A CIS written in a note: eight digits as a whole token, marks included.
-CIS_TOKEN_RE = re.compile(r"\b\d{8}\b")
+# A CIS written in a note, marks included: eight digits bounded only by other
+# digits, so "CIS12345678" is the CIS 12345678. `\d` (not `[0-9]`, unlike
+# CIS_RE below) is on purpose: a CIS written in another script is refused.
+CIS_TOKEN_RE = re.compile(r"(?<!\d)\d{8}(?!\d)")
 
 MALFORMED_MESSAGE = "The answer could not be applied. Nothing was changed."
 MAX_ECHO_CHARS = 40

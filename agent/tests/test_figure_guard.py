@@ -51,6 +51,11 @@ def test_mark_is_stable_on_a_marked_text():
     assert mark(text, extract_figures(text)) == text
 
 
+def test_an_eight_digit_amount_is_marked_once():
+    text = "Cost is USD12345678."
+    assert mark(text, extract_figures(text)) == "Cost is ⟦unverified:USD12345678⟧."
+
+
 def test_correction_names_the_figures():
     assert "$43,000, 12%" in CORRECTION.format(raws="$43,000, 12%")
 

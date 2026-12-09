@@ -59,4 +59,28 @@ async (page, h) => {
     h.assertEqual(await h.byId("plan-card").count(), 0, "no plan card appeared");
     h.assertEqual(await h.notes(), before, "the store is unchanged");
   });
+
+  await h.test("a foreign CIS glued to text in the note is refused", async () => {
+    await h.stubReset();
+    await h.resetDemo();
+    await h.open("/");
+    const before = await h.notes();
+    // The figure guard sends the note back once: the stub writes it twice, then
+    // the guard marks the invented CIS and the approval tool refuses it.
+    const approval = {
+      toolCall: {
+        name: "request_approval",
+        args: { cis: SAME_SUBSTANCE_CIS, note: "Alternative CIS12345678 also exists.", alternative_cis: [] },
+      },
+    };
+    await h.stubScript([approval, approval, { text: "Nothing was changed." }]);
+    await h.sendPrompt(`Propose another molecule for CIS ${SAME_SUBSTANCE_CIS}.`);
+    await h.waitForRunEnd();
+    const receipt = h.byId("approval-receipt");
+    await h.expectVisible(receipt);
+    h.assertEqual(await receipt.getAttribute("data-outcome"), "refused", "receipt outcome");
+    h.assert((await receipt.innerText()).includes("not a same-substance alternative: 12345678"), "receipt gives the refusal reason");
+    h.assertEqual(await h.byId("plan-card").count(), 0, "no plan card appeared");
+    h.assertEqual(await h.notes(), before, "the store is unchanged");
+  });
 };
