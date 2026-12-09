@@ -67,6 +67,9 @@ async (page, h) => {
     ["a trailing backslash", "$43,000\\", "$43,000"],
     ["a blank line", "$43,000\n\n", "$43,000"],
     ["a backslash then a link", "x\\](https://example.invalid/p)", "example.invalid"],
+    ["an autolink", "<https://example.invalid/a>", "example.invalid"],
+    ["a raw HTML link", '<a href="https://example.invalid/h">x</a>', "example.invalid"],
+    ["two dollar signs", "$1 and $2", "$1 and $2"],
   ];
 
   const expectOneBadge = async (scope, expected) => {

@@ -27,13 +27,15 @@ export function Badge({ children }: { children?: React.ReactNode }) {
 // Each mark becomes a link to a fixed fragment, which the renderer below draws
 // as the badge. The model may write a mark itself, so its body is made safe for
 // a link text: whitespace runs become one space (a blank line would end the
-// paragraph, and the link with it), then backslashes and brackets are escaped
-// (a trailing backslash would escape the closing bracket, and an unescaped
-// bracket could close the text early and open a link of the model's own).
+// paragraph, and the link with it), then every ASCII punctuation character is
+// backslash-escaped, which Markdown always reads as the literal character. A
+// trailing backslash would otherwise escape the closing bracket, a bracket
+// could close the text early, and an autolink or raw HTML in the body would
+// empty the badge into a link of the model's own.
 export const asBadgeLink = (marked: string) =>
   marked.replace(
     MARK_RE,
-    (_all, raw: string) => `[${raw.replace(/\s+/g, " ").replace(/([\\[\]])/g, "\\$1")}](${BADGE_HREF})`,
+    (_all, raw: string) => `[${raw.replace(/\s+/g, " ").replace(/[!-/:-@[-`{-~]/g, "\\$&")}](${BADGE_HREF})`,
   );
 
 const components = {
