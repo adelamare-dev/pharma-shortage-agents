@@ -69,8 +69,8 @@ function ProvenanceMark({
   );
 }
 
-// The plan note: marks are drawn as in the chat, and each figure or identifier
-// the agent traced to a tool result carries where it came from. Without that
+// The plan note: marks are drawn as in the chat, and each CIS or CIP13 the
+// agent traced to a tool result carries where it came from. Without that
 // data it is exactly the chat's rendering. The tracing is the agent's; this
 // only draws it.
 export function ProvenanceNote({

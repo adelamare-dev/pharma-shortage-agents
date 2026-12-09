@@ -293,16 +293,21 @@ def mark(text: str, figs: list[Figure]) -> str:
 
 
 def provenance(text: str, sources: list[tuple[str, str]]) -> list[dict[str, str]]:
-    """Which source text holds each figure or identifier of `text`.
+    """Which source text holds each CIS or CIP13 of `text`.
 
-    Marked figures are skipped, like everywhere else. A figure takes the first
-    `(name, text)` source that admits it; one no source admits is left out, and
-    each distinct written form appears once, in reading order.
+    Only identifiers are traced: an identifier written verbatim in a tool text
+    comes from it, while a percentage, an amount or a count that merely equals a
+    tool number proves nothing about where it came from. Marked identifiers are
+    skipped, like everywhere else. An identifier takes the first `(name, text)`
+    source that holds it; one no source holds is left out, and each distinct
+    written form appears once, in reading order.
     """
     admitting = [(name, allowed_values([body], {}, ""), allowed_identifiers([body], "")) for name, body in sources]
     found: list[dict[str, str]] = []
     seen: set[str] = set()
     for fig in extract_figures(text):
+        if fig.kind not in ("cis", "cip13"):
+            continue
         if fig.raw in seen:
             continue
         seen.add(fig.raw)

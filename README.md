@@ -30,7 +30,7 @@ flowchart LR
 
 - **Code detects and ranks.** Signals come from the difference between two dated BDPM snapshots; priority is computed in code (`agent/signals.py`, `agent/priority.py`).
 - **Agents plan.** The supervisor delegates the check to a sub-agent, which reads the shortage record and asks code for the products with the same active substance, form and dosage (`agent/alternatives.py`). The model picks identifiers; code fills in the numbers.
-- **A guard checks the plan.** Before the plan reaches the pharmacist, the figure guard checks that each figure and identifier in the note comes from the data. A reply with an unmatched figure is retried once, then the figure is badged "unverified". Each traced figure shows its source on hover: "from <tool> · BDPM <date>".
+- **A guard checks the plan.** Before the plan reaches the pharmacist, the figure guard checks that each figure and identifier in the note comes from the data. A reply with an unmatched figure is retried once, then the figure is badged "unverified". Each CIS or CIP13 traced to the data shows its source on hover: "from <tool> · BDPM <date>".
 - **The pharmacist decides.** The plan is a prescriber note with the alternatives found. Nothing is recorded until the pharmacist approves it.
 
 ## The four demo cases
@@ -90,7 +90,7 @@ Version 0.10.1. The app starts on a Signals screen listing the prioritised short
 
 A run switches the screen from Signals to the Run tab, which draws the last run as a vertical feed: each step says who acts (LLM for the supervisor and the substitution sub-agent, Code for deterministic code, Guard for the figure guard, You for the pharmacist) and what it did in plain words. A click opens a step's technical name and, for an agent, its model calls, tokens and cost; the header shows the run state and the run total, and incidents (a retried rate limit, a failure) show amber or red. The cost is computed on the agent side from the usage counts the API returns, with a dated price table in `agent/pricing.py`; a model without a price shows no cost rather than a guess. The chat's tool lines carry a View in Run button that brings this tab forward on the matching step, outlined in ink until the next click or key press; while the run waits for you, the pharmacist step offers Review the plan, which opens the chat if it is closed and focuses the plan card. While the run waits for you, the supervisor's approval step shows an hourglass and no duration; under `prefers-reduced-motion` nothing animates.
 
-On the plan card, hovering a figure or identifier of the note reads "from <tool> · BDPM <date>", the date of the BDPM publication. The agent's figure guard computes that provenance in Python; the web only draws it.
+On the plan card, hovering a CIS or CIP13 of the note reads "from <tool> · BDPM <date>", the date of the BDPM publication. The agent's figure guard computes that provenance in Python; the web only draws it.
 
 ## Demo cases
 

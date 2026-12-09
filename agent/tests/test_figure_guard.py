@@ -128,13 +128,22 @@ def test_a_repeated_value_has_one_entry_in_reading_order():
     assert provenance(text, sources) == [
         {"raw": "10000200", "source": "list_alternatives"},
         {"raw": "10000100", "source": "get_shortage"},
-        {"raw": "42%", "source": "get_shortage"},
     ]
 
 
 def test_a_marked_value_has_no_provenance():
-    assert provenance("⟦unverified:42%⟧", [("get_shortage", '{"x": 42}')]) == []
+    assert provenance("⟦unverified:10000200⟧", [("get_shortage", '{"cis": "10000200"}')]) == []
 
 
 def test_a_value_no_source_holds_is_left_out():
-    assert provenance("97 presentations", [("get_shortage", "{}")]) == []
+    assert provenance("CIS 10000300", [("get_shortage", "{}")]) == []
+
+
+@pytest.mark.parametrize("figure", ["42%", "$42", "42 items"])
+def test_a_figure_that_is_not_an_identifier_has_no_provenance(figure):
+    assert provenance(f"About {figure}.", [("get_shortage", '{"n": 42}')]) == []
+
+
+def test_a_cip13_keeps_its_provenance():
+    sources = [("get_shortage", '{"cip13": "3400930000001"}')]
+    assert provenance("CIP 3400930000001.", sources) == [{"raw": "3400930000001", "source": "get_shortage"}]

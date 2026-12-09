@@ -159,4 +159,35 @@ async (page, h) => {
     h.assertEqual(await receipt.getAttribute("data-outcome"), "rejected", "receipt outcome");
     h.assertEqual(await h.notes(), [], "nothing stored");
   });
+
+  await h.test("a percentage of the note has no provenance hover", async () => {
+    // The case has status 2 in get_shortage, so a "2%" equals a tool number
+    // without coming from it: only identifiers carry a provenance hover.
+    await h.stubReset();
+    await h.resetDemo();
+    await h.open("/");
+    await h.stubScript([
+      {
+        toolCall: {
+          name: "request_approval",
+          args: {
+            cis: CIS,
+            note: `Consider ${ALTERNATIVE_NAME} (CIS ${ALTERNATIVE_CIS}), about 2% of sites are affected.`,
+            alternative_cis: [ALTERNATIVE_CIS],
+          },
+        },
+      },
+      { text: "Done." },
+    ]);
+    // The user writes the percentage, so the figure guard admits it.
+    await h.sendPrompt(`Plan for CIS ${CIS} with CIS ${ALTERNATIVE_CIS}, about 2% of sites.`);
+    const card = h.byId("plan-card");
+    await h.expectVisible(card);
+    h.assert((await card.innerText()).includes("2%"), "the card shows the percentage");
+    const marks = card.locator('[data-testid="provenance-mark"]');
+    h.assertEqual(await marks.count(), 1, "one provenance mark in the card");
+    h.assert((await marks.first().innerText()).includes(ALTERNATIVE_CIS), "the mark holds the alternative CIS");
+    await page.getByRole("button", { name: "Reject plan" }).click();
+    await h.waitForRunEnd();
+  });
 };
