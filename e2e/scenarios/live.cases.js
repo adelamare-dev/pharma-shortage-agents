@@ -36,6 +36,12 @@ async (page, h) => {
       if (c.escalation) await h.expectVisible(h.byId("plan-escalation"), 5000);
       h.assertEqual(escalationShown, c.escalation, "the escalation badge");
 
+      // No assertion: every badge of a real run is read by hand against the tool
+      // outputs, so the card's text travels with them.
+      const card = h.byId("plan-card");
+      const badges = await card.locator('[data-testid="unverified-figure"]').allInnerTexts();
+      const cardText = await card.innerText();
+
       await page.getByRole("button", { name: "Approve selected" }).click();
       await h.waitForRunEnd();
 
@@ -49,7 +55,7 @@ async (page, h) => {
       h.assert(/\$0\.\d{4}/.test(total), "the run total shows a cost: " + total);
       h.assert(!total.includes("<"), "the run total is not a lower bound: " + total);
 
-      const summary = { case: c.cis, escalation: escalationShown, guardStatuses, runTotal: total };
+      const summary = { case: c.cis, escalation: escalationShown, guardStatuses, runTotal: total, badges, cardText };
       // The summary is also returned, so `live-result` carries it when there is no console.
       if (typeof console !== "undefined") console.log("live-case " + JSON.stringify(summary));
       return summary;

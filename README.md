@@ -2,7 +2,7 @@
 
 > Case study · AI agents for drug-shortage handling, built by a pharmacist · **Demo, not for clinical use.**
 
-An orchestration of AI agents for hospital pharmacies: it detects a drug shortage, prioritizes it in code, and lets a supervisor and sub-agents plan an action the pharmacist approves. Code supplies the figures and the alternatives; a guard badges the figures it recognizes (dollar and euro amounts, percentages, some counts, CIS and CIP13 codes) when nothing in the data or the user's message matches them.
+An orchestration of AI agents for hospital pharmacies: it detects a drug shortage, prioritizes it in code, and lets a supervisor and sub-agents plan an action the pharmacist approves. Code supplies the figures and the alternatives; a guard badges each figure it recognizes (dollar and euro amounts, percentages, some counts, CIS and CIP13 codes) unless it is written as a tool wrote it, typed by the user, or counted by the code.
 
 This page is written for teams that build pharmacy software, for hospital or community pharmacies, and want to see how an AI agent can sit inside a regulated workflow without being trusted on the numbers.
 
@@ -24,13 +24,13 @@ flowchart LR
     SUP --> SUB[Sub-agent: same-substance check]
     SUB --> C2[Code: list the alternatives]
     C2 --> SUP
-    SUP --> G[Figure guard: recognized figures checked against the data]
+    SUP --> G[Figure guard: each figure as a tool wrote it, as the user typed it, or counted by code]
     G --> P[Pharmacist approves or rejects]
 ```
 
 - **Code detects and ranks.** Signals come from the difference between two dated BDPM snapshots; priority is computed in code (`agent/signals.py`, `agent/priority.py`).
 - **Agents plan.** The supervisor delegates the check to a sub-agent, which reads the shortage record and asks code for the products with the same active substance, form and dosage (`agent/alternatives.py`). The model picks identifiers; code fills in the numbers.
-- **A guard checks the plan.** Before the plan reaches the pharmacist, the figure guard checks each figure it recognizes in the note (dollar and euro amounts, percentages, some counts, CIS and CIP13 codes) against the data. A reply with an unmatched figure is retried once, then the figure is badged "unverified". Each CIS or CIP13 traced to the data shows its source on hover: "from <tool> · BDPM <date>".
+- **A guard checks the plan.** Before the plan reaches the pharmacist, the figure guard checks each figure it recognizes in the note (dollar and euro amounts, percentages, some counts, CIS and CIP13 codes): a figure passes only when it is written as a tool wrote it, typed by the user, or counted by the code, and a number that merely equals a date or a status in the data backs nothing. A reply with an unmatched figure is retried once, then the figure is badged "unverified". Each CIS or CIP13 traced to the data shows its source on hover: "from <tool> · BDPM <date>".
 - **The pharmacist decides.** The plan is a prescriber note with the alternatives found. Nothing is recorded until the pharmacist approves it.
 
 ## The four demo cases
@@ -82,7 +82,7 @@ Antoine Delamare, AI Engineer · reliable AI agents for health & pharma. If you 
 
 ## Status
 
-Version 0.10.2. The app starts on a Signals screen listing the prioritised shortage signals of the latest BDPM snapshot, grouped by active substance (`GET /api/shortages/signals` on the agent), with the source notice (BDPM date, licence, "Demo, not for clinical use") under it and under the Run tab; the agent answers in the chat and, for a shortage with same-substance alternatives, assesses the substitution and asks you to approve a plan (a prescriber note) that it then records in memory; with none it escalates to the prescribing team in the same card, and it refuses any alternative of another molecule. A Run tab next to Signals opens when a run starts and draws the last run as a vertical feed, one step per line, each with a pastille for who acts (LLM, Code, Guard, You) and a plain label; a sub-agent's steps nest under the supervisor call that started them. In the chat, each tool call is one line with a View in Run link to its step, and the step waiting for you links back to the plan card. Tool steps show their duration; code, guard and retry steps are instant facts without one. A click on a step opens its technical name and, on an agent's first step, its model calls, tokens and cost (shown on the agent's first step that is not a retry); the header shows the run state (running, waiting for you, done, failed) and the run total (prices in `agent/pricing.py`, sourced and dated). A rate-limited call that is retried shows amber, a failure red. The repo was started from a finance ERP showcase, from which the figure guard, the approval flow and the e2e harness are kept.
+Version 0.11.0. The app starts on a Signals screen listing the prioritised shortage signals of the latest BDPM snapshot, grouped by active substance (`GET /api/shortages/signals` on the agent), with the source notice (BDPM date, licence, "Demo, not for clinical use") under it and under the Run tab; the agent answers in the chat and, for a shortage with same-substance alternatives, assesses the substitution and asks you to approve a plan (a prescriber note) that it then records in memory; with none it escalates to the prescribing team in the same card, and it refuses any alternative of another molecule. A Run tab next to Signals opens when a run starts and draws the last run as a vertical feed, one step per line, each with a pastille for who acts (LLM, Code, Guard, You) and a plain label; a sub-agent's steps nest under the supervisor call that started them. In the chat, each tool call is one line with a View in Run link to its step, and the step waiting for you links back to the plan card. Tool steps show their duration; code, guard and retry steps are instant facts without one. A click on a step opens its technical name and, on an agent's first step, its model calls, tokens and cost (shown on the agent's first step that is not a retry); the header shows the run state (running, waiting for you, done, failed) and the run total (prices in `agent/pricing.py`, sourced and dated). A rate-limited call that is retried shows amber, a failure red. The repo was started from a finance ERP showcase, from which the figure guard, the approval flow and the e2e harness are kept.
 
 **Stack:** Next.js 16 (frontend) + FastAPI / LangGraph (agent, owns the data) + CopilotKit (AI layer) + Mistral models. No database is required.
 
@@ -191,7 +191,7 @@ Refresh from `agent/` with `uv run python scripts/collect_snapshot.py --source-u
 ## Known limits
 
 - **Model variance.** The model can phrase an answer differently between runs; the figure guard retries once a reply that cites an unmatched figure, then badges the figure or identifier "unverified".
-- **What the figure guard does not catch yet.** It recognizes amounts in dollars or euros, percentages (with a decimal point or comma), counts of a few entities (alternatives, presentations, packs, boxes, units, holders, patients, pharmacies, plus some finance words), and CIS and CIP13 codes, plus any run of 9 to 12 digits, judged as an identifier (a phone number written in a note is badged too). A number written in words ("seven") or a duration ("17 days") is not checked.
+- **What the figure guard does not catch yet.** It recognizes amounts in dollars or euros, percentages (with a decimal point or comma), counts of a few entities (alternatives, presentations, packs, boxes, units, holders, patients, pharmacies, plus some finance words), and CIS and CIP13 codes, plus any run of 9 to 12 digits, judged as an identifier (a phone number written in a note is badged too). A number written in words ("seven") or a duration ("17 days") is not checked. In the other direction, a right figure written in another form than the tool's (`EUR 100` for `EUR100`, `12.5 percent` for `12,5 %`) is badged: when in doubt, the guard marks.
 - **Windows only** for the stub stack launcher; validated at 1280x720, no mobile layout.
 
 ## When something fails

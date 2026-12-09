@@ -1,6 +1,6 @@
 [project]
 name = "pharma-shortage-agent"
-version = "0.10.2"
+version = "0.11.0"
 description = "Pharma shortage deep agent powered by LangGraph and CopilotKit"
 requires-python = ">=3.12,<3.14"
 dependencies = [
