@@ -8,7 +8,8 @@ rounding), or (counts only) a count the code makes; a number of a tool text
 alone admits nothing, since a date, a status code or a strength would otherwise
 back any figure that happens to share its value.
 
-An identifier is a CIS (8 digits) or a CIP13 (13 digits). It is admitted only
+An identifier is a CIS (8 digits), a CIP13 (13 digits) or any other run of 9
+to 12 digits, which looks like one. It is admitted only
 when it appears verbatim in a tool text of the turn or in the user's message;
 it is bounded only by other digits (`CIS12345678` is the CIS 12345678), and it
 is never judged as a plain count.
@@ -82,10 +83,18 @@ _COUNT_RE = re.compile(
 _CIS_RE = re.compile(r"(?<!\d)\d{8}(?!\d)")
 # Same bounds as `_CIS_RE`, same reason for `\d`.
 _CIP13_RE = re.compile(r"(?<!\d)\d{13}(?!\d)")
+# A run of 9 to 12 digits sits between a CIS and a CIP13: it looks like an
+# identifier, so it is judged as one (same bounds, same reason for `\d`).
+_LONG_ID_RE = re.compile(r"(?<!\d)\d{9,12}(?!\d)")
 _ANY_NUMBER_RE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|" + _DECIMAL_COMMA + r"|\d+(?:\.\d+)?")
 
-FigureKind = Literal["money", "percent", "count", "cis", "cip13"]
-_ID_PATTERNS: tuple[tuple[FigureKind, re.Pattern[str]], ...] = (("cis", _CIS_RE), ("cip13", _CIP13_RE))
+FigureKind = Literal["money", "percent", "count", "cis", "cip13", "long_id"]
+_ID_PATTERNS: tuple[tuple[FigureKind, re.Pattern[str]], ...] = (
+    ("cis", _CIS_RE),
+    ("cip13", _CIP13_RE),
+    ("long_id", _LONG_ID_RE),
+)
+_ID_KINDS = frozenset(kind for kind, _ in _ID_PATTERNS)
 
 
 class Figure(NamedTuple):
@@ -140,7 +149,7 @@ def _scan(text: str) -> list[tuple[int, int, Figure]]:
 
 
 def extract_figures(text: str) -> list[Figure]:
-    """Amounts, percentages, entity counts and CIS/CIP13 codes of `text`, in reading order."""
+    """Amounts, percentages, entity counts and identifiers of `text`, in reading order."""
     return [fig for _, _, fig in _scan(text)]
 
 
@@ -224,10 +233,10 @@ def _quoted(raw: str, texts: tuple[str, ...]) -> bool:
 
 
 def allowed_identifiers(tool_texts: list[str], user_text: str) -> set[str]:
-    """Every CIS and CIP13 token written in a tool text or in the user's message."""
+    """Every identifier token (CIS, CIP13, 9 to 12 digits) written in a tool text or in the user's message."""
     found: set[str] = set()
     for text in (*tool_texts, user_text):
-        for pattern in (_CIS_RE, _CIP13_RE):
+        for _, pattern in _ID_PATTERNS:
             found.update(m.group(0) for m in pattern.finditer(text or ""))
     return found
 
@@ -275,7 +284,7 @@ def is_allowed(fig: Figure, b: Backing) -> bool:
     text writes it as is; otherwise it must equal a value (allowing for display
     rounding) or, for a count, a count the code makes.
     """
-    if fig.kind in ("cis", "cip13"):
+    if fig.kind in _ID_KINDS:
         return fig.raw in b.identifiers
     if _quoted(fig.raw, b.quoted):
         return True

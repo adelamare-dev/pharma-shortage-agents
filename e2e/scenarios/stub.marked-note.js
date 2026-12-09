@@ -61,6 +61,30 @@ async (page, h) => {
     await h.waitForRunEnd();
   });
 
+  await h.test("an invented nine-digit identifier gets the badge", async () => {
+    await h.stubReset();
+    await h.resetDemo();
+    await h.open("/");
+    // Nine digits are neither a CIS nor a CIP13, but they read as an identifier:
+    // the guard sends the note back once, then marks them in place.
+    const approval = {
+      toolCall: {
+        name: "request_approval",
+        args: { cis: CIS, note: `Review CIS ${CIS}, alternative CIS 123456789.`, alternative_cis: [] },
+      },
+    };
+    await h.stubScript([approval, approval, { text: "Done." }]);
+    await h.sendPrompt(`Plan the substitution for CIS ${CIS}.`);
+    const card = h.byId("plan-card");
+    await h.expectVisible(card);
+    const badge = card.locator('[data-testid="unverified-figure"]');
+    await h.expectVisible(badge);
+    h.assertEqual(await badge.count(), 1, "one unverified badge in the card");
+    h.assert((await badge.innerText()).includes("123456789"), "the badge holds the invented identifier");
+    await page.getByRole("button", { name: "Approve selected" }).click();
+    await h.waitForRunEnd();
+  });
+
   await h.test("a figure equal to a status is marked in the plan card", async () => {
     await h.stubReset();
     await h.resetDemo();

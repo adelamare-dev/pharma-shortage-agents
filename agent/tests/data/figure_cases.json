@@ -120,5 +120,9 @@
   {"name": "the first groups of a tool amount do not back an amount", "text": "Price is $1,092.", "tools": ["Revenue was $1,092,000."], "userText": "", "expectUnverified": ["$1,092"]},
   {"name": "the whole part of a tool amount does not back an amount", "text": "Price is $5.", "tools": ["Price was $5.50."], "userText": "", "expectUnverified": ["$5"]},
   {"name": "the decimals of a tool count do not back a count", "text": "There are 5 alternatives.", "tools": ["About 1.5 alternatives."], "userText": "", "expectUnverified": ["5 alternatives"]},
-  {"name": "a figure quoted at the end of a tool sentence is admitted", "text": "Price is $5.", "tools": ["Price was $5."], "userText": "", "expectUnverified": []}
+  {"name": "a figure quoted at the end of a tool sentence is admitted", "text": "Price is $5.", "tools": ["Price was $5."], "userText": "", "expectUnverified": []},
+  {"name": "nine invented digits are unverified", "text": "Alternative CIS 123456789 also exists.", "tools": ["{\"cis\": \"66539322\"}"], "userText": "", "expectUnverified": ["123456789"]},
+  {"name": "twelve invented digits are unverified", "text": "Alternative CIS 123456789012 also exists.", "tools": ["{\"cis\": \"66539322\"}"], "userText": "", "expectUnverified": ["123456789012"]},
+  {"name": "a long number a tool wrote is admitted", "text": "Lot 1234567890 is recalled.", "tools": ["{\"lot\": \"1234567890\"}"], "userText": "", "expectUnverified": []},
+  {"name": "thirteen digits stay one CIP13", "text": "CIP 3400930000001.", "tools": ["{\"cip13\": \"3400930000001\"}"], "userText": "", "expectUnverified": []}
 ]
