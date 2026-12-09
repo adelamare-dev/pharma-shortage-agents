@@ -172,4 +172,51 @@ async (page, h) => {
       await expectOneBadge(h.byId("copilot-message-list"), expected);
     });
   }
+
+  // Marks written where Markdown would not read them as text: [label, note,
+  // extra check on the scope]. Each one must still draw as one badge holding
+  // the figure, in the plan card and in the chat.
+  const MARK = "⟦unverified:$43,000⟧";
+  const noImage = async (scope) =>
+    h.assertEqual(await scope.locator("img").count(), 0, "no image drawn from the alt text");
+  const CONTEXTS = [
+    ["inside inline code", `about \`${MARK}\` of the stock.`, "$43,000"],
+    ["inside a code block", `Review:\n\n\`\`\`\n${MARK}\n\`\`\`\n\nThen approve.`, "$43,000"],
+    ["after an exclamation mark", `about !${MARK} of the stock.`, "$43,000"],
+    ["after a backslash", `about \\${MARK} of the stock.`, "$43,000"],
+    ["inside a link the model wrote", `see [${MARK}](https://example.invalid/l) now.`, "$43,000"],
+    ["inside an image alt", `see ![${MARK}](https://example.invalid/i.png) now.`, "$43,000", noImage],
+    ["an empty mark keeps its badge", "about ⟦unverified:⟧ of the stock.", "unverified"],
+  ];
+
+  for (const [label, note, expected, extra] of CONTEXTS) {
+    await h.test(`a mark ${label} keeps its badge in the plan card`, async () => {
+      await h.stubReset();
+      await h.resetDemo();
+      await h.open("/");
+      await h.stubScript([
+        { toolCall: { name: "request_approval", args: { cis: CIS, note, alternative_cis: [] } } },
+        { text: "Done." },
+      ]);
+      await h.sendPrompt(`Plan the substitution for CIS ${CIS}.`);
+      const card = h.byId("plan-card");
+      await h.expectVisible(card);
+      await expectOneBadge(card, expected);
+      if (extra) await extra(card);
+      await page.getByRole("button", { name: "Approve selected" }).click();
+      await h.waitForRunEnd();
+    });
+
+    await h.test(`a mark ${label} keeps its badge in the chat`, async () => {
+      await h.stubReset();
+      await h.resetDemo();
+      await h.open("/");
+      await h.stubScript([{ text: note }]);
+      await h.sendPrompt(`How much stock is left for CIS ${CIS}?`);
+      await h.waitForRunEnd();
+      const list = h.byId("copilot-message-list");
+      await expectOneBadge(list, expected);
+      if (extra) await extra(list);
+    });
+  }
 };

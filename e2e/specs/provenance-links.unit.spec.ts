@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 import { asProvenanceLinks, provenanceIndex } from "../../src/lib/provenance-links";
 
 const SECRET = "s3cret";
-const markToLink = (mark: string) => `<${mark}>`;
 const provenance = [
   { raw: "66539322", source: "list_alternatives" },
   { raw: "42%", source: "get_shortage" },
@@ -10,24 +9,24 @@ const provenance = [
 
 // The titles start with "offline." so the offline project plays them.
 test("offline.provenance-links links each whole-token occurrence outside the marks", () => {
-  const out = asProvenanceLinks("CIS 66539322 and 66539322, 42% of 166539322.", provenance, markToLink, SECRET);
+  const out = asProvenanceLinks("CIS 66539322 and 66539322, 42% of 166539322.", provenance, SECRET);
   expect(out).toBe(
     "CIS [66539322](#provenance-s3cret-0) and [66539322](#provenance-s3cret-0), [42%](#provenance-s3cret-1) of 166539322.",
   );
 });
 
 test("offline.provenance-links leaves a marked value to the mark renderer", () => {
-  const out = asProvenanceLinks("⟦unverified:42%⟧ then 42%", provenance, markToLink, SECRET);
-  expect(out).toBe("<⟦unverified:42%⟧> then [42%](#provenance-s3cret-1)");
+  const out = asProvenanceLinks("⟦unverified:42%⟧ then 42%", provenance, SECRET);
+  expect(out).toBe("⟦unverified:42%⟧ then [42%](#provenance-s3cret-1)");
 });
 
 test("offline.provenance-links escapes brackets and regex characters in a value", () => {
-  const out = asProvenanceLinks("a [x] b", [{ raw: "[x]", source: "get_shortage" }], markToLink, SECRET);
+  const out = asProvenanceLinks("a [x] b", [{ raw: "[x]", source: "get_shortage" }], SECRET);
   expect(out).toBe("a [\\[x\\]](#provenance-s3cret-0) b");
 });
 
-test("offline.provenance-links without entries only draws the marks", () => {
-  expect(asProvenanceLinks("42% ⟦unverified:7⟧", [], markToLink, SECRET)).toBe("42% <⟦unverified:7⟧>");
+test("offline.provenance-links without entries leaves the text as it is", () => {
+  expect(asProvenanceLinks("42% ⟦unverified:7⟧", [], SECRET)).toBe("42% ⟦unverified:7⟧");
 });
 
 // A link the model wrote cannot carry the secret, so none of these may draw a
@@ -56,7 +55,7 @@ test("offline.provenance-links leaves model-written links untouched and unrecogn
     "[the generic is the same](#provenance-1)",
   ];
   for (const text of forged) {
-    const out = asProvenanceLinks(text, provenance, markToLink, SECRET);
+    const out = asProvenanceLinks(text, provenance, SECRET);
     expect(out).toBe(text);
     const hrefs = [...out.matchAll(/#provenance-[^)>\s]*/g)].map((m) => m[0]);
     for (const href of hrefs) expect(provenanceIndex(href, SECRET)).toBeUndefined();

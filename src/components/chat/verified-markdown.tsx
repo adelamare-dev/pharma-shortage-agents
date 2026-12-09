@@ -1,11 +1,11 @@
 "use client";
 
+import { createElement, useMemo, type ComponentType } from "react";
 import { CopilotChatAssistantMessage } from "@copilotkit/react-core/v2";
+import { defaultRemarkPlugins, type StreamdownProps } from "streamdown";
 import { figureCheckText } from "@/content/ui-text";
-import { MARK_RE } from "@/lib/figure-guard";
+import { BADGE_HREF, protectMarks, remarkMarks } from "@/lib/marks";
 import { cn } from "@/lib/utils";
-
-export const BADGE_HREF = "#unverified-figure";
 
 export function Badge({ children }: { children?: React.ReactNode }) {
   return (
@@ -24,41 +24,52 @@ export function Badge({ children }: { children?: React.ReactNode }) {
   );
 }
 
-// Each mark becomes a link to a fixed fragment, which the renderer below draws
-// as the badge. The model may write a mark itself, so its body is made safe for
-// a link text: whitespace runs become one space (a blank line would end the
-// paragraph, and the link with it), then every ASCII punctuation character is
-// backslash-escaped, which Markdown always reads as the literal character. A
-// trailing backslash would otherwise escape the closing bracket, a bracket
-// could close the text early, and an autolink or raw HTML in the body would
-// empty the badge into a link of the model's own.
-export const asBadgeLink = (marked: string) =>
-  marked.replace(
-    MARK_RE,
-    (_all, raw: string) => `[${raw.replace(/\s+/g, " ").replace(/[!-/:-@[-`{-~]/g, "\\$&")}](${BADGE_HREF})`,
-  );
+type LinkProps = { href?: string; children?: React.ReactNode };
+type RemarkPlugin = NonNullable<StreamdownProps["remarkPlugins"]>[number];
 
-const components = {
-  a: ({ href, children }: { href?: string; children?: React.ReactNode }) =>
-    href === BADGE_HREF ? (
-      <Badge>{children}</Badge>
-    ) : (
-      <a href={href} target="_blank" rel="noreferrer">
-        {children}
-      </a>
-    ),
-};
+const DEFAULT_PLUGINS = Object.values(defaultRemarkPlugins);
 
 // Draws a reply as written, with a badge on each mark the agent put on a figure
 // or identifier it could not verify. The rule lives in the agent; this judges
-// nothing.
+// nothing. The marks are cut out of the text before Markdown reads it and put
+// back into the parsed tree as badge links (see src/lib/marks.ts), so a mark
+// draws as a badge whatever surrounds it: code, a link, an image, an escape.
+// A link that is not a badge goes to the `a` the caller passed, else opens as an
+// external link.
 export const VerifiedMarkdown: typeof CopilotChatAssistantMessage.MarkdownRenderer = ({
   content,
+  components,
   ...props
-}) => (
-  <CopilotChatAssistantMessage.MarkdownRenderer
-    {...props}
-    content={asBadgeLink(content ?? "")}
-    components={components}
-  />
-);
+}) => {
+  const { text, bodies } = useMemo(() => protectMarks(content ?? ""), [content]);
+  const bodiesKey = JSON.stringify(bodies);
+  // The same array for as long as the bodies stay the same: Streamdown compares
+  // plugins by identity per block, and caches the parser by their content.
+  const remarkPlugins = useMemo<RemarkPlugin[]>(
+    () => [...DEFAULT_PLUGINS, [remarkMarks, JSON.parse(bodiesKey) as string[]] as RemarkPlugin],
+    [bodiesKey],
+  );
+  const outer = components?.a as ComponentType<LinkProps> | undefined;
+  const a = useMemo(
+    () =>
+      function Link(linkProps: LinkProps) {
+        if (linkProps.href === BADGE_HREF) return <Badge>{linkProps.children}</Badge>;
+        if (outer) return createElement(outer, linkProps);
+        return (
+          <a href={linkProps.href} target="_blank" rel="noreferrer">
+            {linkProps.children}
+          </a>
+        );
+      },
+    [outer],
+  );
+  const merged = useMemo(() => ({ ...components, a }), [components, a]);
+  return (
+    <CopilotChatAssistantMessage.MarkdownRenderer
+      {...props}
+      content={text}
+      remarkPlugins={remarkPlugins}
+      components={merged}
+    />
+  );
+};

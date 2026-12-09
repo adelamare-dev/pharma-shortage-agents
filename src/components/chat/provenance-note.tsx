@@ -1,8 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { CopilotChatAssistantMessage } from "@copilotkit/react-core/v2";
-import { Badge, BADGE_HREF, VerifiedMarkdown, asBadgeLink } from "@/components/chat/verified-markdown";
+import { useMemo, useRef, useState } from "react";
+import { VerifiedMarkdown } from "@/components/chat/verified-markdown";
 import { tooltipShift } from "@/lib/tooltip-position";
 import { provenanceText } from "@/content/ui-text";
 import { asProvenanceLinks, provenanceIndex, type ProvenanceEntry } from "@/lib/provenance-links";
@@ -83,29 +82,28 @@ export function ProvenanceNote({
   sourceDate?: string;
 }) {
   const [secret] = useState(newSecret);
-  if (!provenance || !sourceDate) return <VerifiedMarkdown content={note} />;
-  return (
-    <CopilotChatAssistantMessage.MarkdownRenderer
-      content={asProvenanceLinks(note, provenance, asBadgeLink, secret)}
-      components={{
-        a: ({ href, children }: { href?: string; children?: React.ReactNode }) => {
-          if (href === BADGE_HREF) return <Badge>{children}</Badge>;
-          const index = provenanceIndex(href, secret);
-          const entry = index === undefined ? undefined : provenance[index];
-          if (entry) {
-            return (
-              <ProvenanceMark entry={entry} sourceDate={sourceDate}>
-                {children}
-              </ProvenanceMark>
-            );
-          }
+  // The marks are drawn by VerifiedMarkdown, which hands every other link here.
+  const components = useMemo(
+    () => ({
+      a: ({ href, children }: { href?: string; children?: React.ReactNode }) => {
+        const index = provenanceIndex(href, secret);
+        const entry = index === undefined ? undefined : provenance?.[index];
+        if (entry && sourceDate) {
           return (
-            <a href={href} target="_blank" rel="noreferrer">
+            <ProvenanceMark entry={entry} sourceDate={sourceDate}>
               {children}
-            </a>
+            </ProvenanceMark>
           );
-        },
-      }}
-    />
+        }
+        return (
+          <a href={href} target="_blank" rel="noreferrer">
+            {children}
+          </a>
+        );
+      },
+    }),
+    [provenance, sourceDate, secret],
   );
+  if (!provenance || !sourceDate) return <VerifiedMarkdown content={note} />;
+  return <VerifiedMarkdown content={asProvenanceLinks(note, provenance, secret)} components={components} />;
 }
