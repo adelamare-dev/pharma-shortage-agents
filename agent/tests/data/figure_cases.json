@@ -124,5 +124,14 @@
   {"name": "nine invented digits are unverified", "text": "Alternative CIS 123456789 also exists.", "tools": ["{\"cis\": \"66539322\"}"], "userText": "", "expectUnverified": ["123456789"]},
   {"name": "twelve invented digits are unverified", "text": "Alternative CIS 123456789012 also exists.", "tools": ["{\"cis\": \"66539322\"}"], "userText": "", "expectUnverified": ["123456789012"]},
   {"name": "a long number a tool wrote is admitted", "text": "Lot 1234567890 is recalled.", "tools": ["{\"lot\": \"1234567890\"}"], "userText": "", "expectUnverified": []},
-  {"name": "thirteen digits stay one CIP13", "text": "CIP 3400930000001.", "tools": ["{\"cip13\": \"3400930000001\"}"], "userText": "", "expectUnverified": []}
+  {"name": "thirteen digits stay one CIP13", "text": "CIP 3400930000001.", "tools": ["{\"cip13\": \"3400930000001\"}"], "userText": "", "expectUnverified": []},
+  {"name": "a code count does not back another entity", "text": "3 patients are waiting.", "tools": ["[{\"cis\": \"66539322\", \"availability\": \"available\"}, {\"cis\": \"64986762\", \"availability\": \"available\"}, {\"cis\": \"64803271\", \"availability\": \"tension\"}]"], "userText": "", "expectUnverified": ["3 patients"]},
+  {"name": "an empty list admits no other entity", "text": "There are 0 pharmacies.", "tools": ["[]"], "userText": "", "expectUnverified": ["0 pharmacies"]},
+  {"name": "a hyphenated adjective does not hide an invented count", "text": "There are 7 same-substance alternatives.", "tools": ["[{\"cis\": \"66539322\", \"availability\": \"available\"}, {\"cis\": \"64986762\", \"availability\": \"available\"}, {\"cis\": \"64803271\", \"availability\": \"tension\"}, {\"cis\": \"60574505\", \"availability\": \"tension\"}]"], "userText": "", "expectUnverified": ["7 same-substance alternatives"]},
+  {"name": "a true count with a hyphenated adjective is admitted", "text": "There are 4 same-substance alternatives.", "tools": ["[{\"cis\": \"66539322\", \"availability\": \"available\"}, {\"cis\": \"64986762\", \"availability\": \"available\"}, {\"cis\": \"64803271\", \"availability\": \"tension\"}, {\"cis\": \"60574505\", \"availability\": \"tension\"}]"], "userText": "", "expectUnverified": []},
+  {"name": "a euro sign after a decimal comma amount is an amount", "text": "Price is 12,50 € a box.", "tools": [], "userText": "", "expectUnverified": ["12,50 €"]},
+  {"name": "a glued euro sign after the number is an amount", "text": "Price is 12€ today.", "tools": [], "userText": "", "expectUnverified": ["12€"]},
+  {"name": "a euro amount the user typed is admitted", "text": "At 12,50 € it holds.", "tools": [], "userText": "Assume 12,50 € per box.", "expectUnverified": []},
+  {"name": "fourteen invented digits are unverified", "text": "CIP 03400930012345 is listed.", "tools": ["{\"cis\": \"66539322\"}"], "userText": "", "expectUnverified": ["03400930012345"]},
+  {"name": "a fourteen-digit number a tool wrote is admitted", "text": "Lot 12345678901234 is recalled.", "tools": ["{\"lot\": \"12345678901234\"}"], "userText": "", "expectUnverified": []}
 ]

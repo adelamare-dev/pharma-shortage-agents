@@ -4,12 +4,12 @@ A figure is an amount (dollars or euros), a percentage (decimal point or
 comma) or a count of entities. It is
 admitted when it is written exactly as in a tool text of the turn, equals a
 number the user typed or the store snapshot holds (allowing for display
-rounding), or (counts only) a count the code makes; a number of a tool text
+rounding), or (counts of alternatives only) a count the code makes; a number of a tool text
 alone admits nothing, since a date, a status code or a strength would otherwise
 back any figure that happens to share its value.
 
 An identifier is a CIS (8 digits), a CIP13 (13 digits) or any other run of 9
-to 12 digits, which looks like one. It is admitted only
+digits or more, which looks like one. It is admitted only
 when it appears verbatim in a tool text of the turn or in the user's message;
 it is bounded only by other digits (`CIS12345678` is the CIS 12345678), and it
 is never judged as a plain count.
@@ -59,14 +59,18 @@ _ENTITY = (
     r"|alternative|presentation|pack|unit|holder|patient)s?|box(?:es)?|pharmac(?:y|ies))"
 )
 _CURRENCY = r"(?:USD|dollars?|euros?|EUR)"
+# One adjective may sit between a number and its entity, hyphenated words
+# included ("4 same-substance alternatives").
+_ADJECTIVE = r"(?:[A-Za-z][A-Za-z-]*\s+)?"
 # A scaled number followed by an entity ("2 million customers") is a count,
-# not money; one adjective may sit between the number and the entity.
-_ENTITY_AHEAD = r"(?!\s+(?:[A-Za-z]+\s+)?" + _ENTITY + r"\b)"
+# not money.
+_ENTITY_AHEAD = r"(?!\s+" + _ADJECTIVE + _ENTITY + r"\b)"
+_AMOUNT = r"(?:" + _DECIMAL_COMMA + r"|" + _NUMBER + r")"
 _MONEY_RE = re.compile(
-    r"(?:(?:\$|€|\bUSD|\bEUR)\s?(?P<n1>" + _NUMBER + r")(?:\s?(?P<s1>thousand|million|billion|[KMB])\b)?"
-    r"|(?<![\w.,$])(?P<n2>" + _NUMBER + r")\s?"
+    r"(?:(?:\$|€|\bUSD|\bEUR)\s?(?P<n1>" + _AMOUNT + r")(?:\s?(?P<s1>thousand|million|billion|[KMB])\b)?"
+    r"|(?<![\w.,$])(?P<n2>" + _AMOUNT + r")\s?"
     r"(?:(?P<s2>thousand|million|billion)\b" + _ENTITY_AHEAD + r"(?:\s" + _CURRENCY + r"\b)?"
-    r"|" + _CURRENCY + r"\b))",
+    r"|" + _CURRENCY + r"\b|€))",
     re.IGNORECASE,
 )
 _PERCENT_RE = re.compile(
@@ -74,18 +78,21 @@ _PERCENT_RE = re.compile(
 )
 _COUNT_RE = re.compile(
     r"(?<![\w.,$])(?P<n>" + _NUMBER + r")(?:\s(?P<s>thousand|million|billion))?"
-    r"\s+(?:[A-Za-z]+\s+)?" + _ENTITY + r"\b",
+    r"\s+" + _ADJECTIVE + _ENTITY + r"\b",
     re.IGNORECASE,
 )
+# The code counts alternatives, nothing else: only a count of alternatives may
+# equal one of its counts.
+_CODE_COUNTED_RE = re.compile(r"alternatives?$", re.IGNORECASE)
 # Only another digit bounds an identifier: "CIS12345678" is the CIS 12345678,
 # never a token to skip. `\d` (not `[0-9]`, unlike frontend_tools.CIS_RE) is on
 # purpose: an identifier written in another script is detected, then refused.
 _CIS_RE = re.compile(r"(?<!\d)\d{8}(?!\d)")
 # Same bounds as `_CIS_RE`, same reason for `\d`.
 _CIP13_RE = re.compile(r"(?<!\d)\d{13}(?!\d)")
-# A run of 9 to 12 digits sits between a CIS and a CIP13: it looks like an
+# Any other run of 9 digits or more (9 to 12, or 14 and up) looks like an
 # identifier, so it is judged as one (same bounds, same reason for `\d`).
-_LONG_ID_RE = re.compile(r"(?<!\d)\d{9,12}(?!\d)")
+_LONG_ID_RE = re.compile(r"(?<!\d)(?:\d{9,12}|\d{14,})(?!\d)")
 _ANY_NUMBER_RE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|" + _DECIMAL_COMMA + r"|\d+(?:\.\d+)?")
 
 FigureKind = Literal["money", "percent", "count", "cis", "cip13", "long_id"]
@@ -178,7 +185,7 @@ class Backing(NamedTuple):
     """What admits a figure this turn.
 
     `values` are the numbers the user typed and the snapshot holds; `counts`
-    are counts the code makes (they admit counts only); `quoted` are the tool
+    are counts the code makes (they admit counts of alternatives only); `quoted` are the tool
     texts, which admit a figure written exactly as they write it;
     `identifiers` are the CIS and CIP13 tokens of the tool texts and the user's
     message.
@@ -282,7 +289,7 @@ def is_allowed(fig: Figure, b: Backing) -> bool:
 
     An identifier must be a known one. Any other figure is admitted when a tool
     text writes it as is; otherwise it must equal a value (allowing for display
-    rounding) or, for a count, a count the code makes.
+    rounding) or, for a count of alternatives, a count the code makes.
     """
     if fig.kind in _ID_KINDS:
         return fig.raw in b.identifiers
@@ -297,7 +304,8 @@ def is_allowed(fig: Figure, b: Backing) -> bool:
             _within(v, fig.value, decimals) or (v <= 1 and _within(v * 100, fig.value, decimals))
             for v in b.values
         )
-    return any(_same(v, fig.value) for v in b.values | b.counts)
+    counted = b.counts if _CODE_COUNTED_RE.search(fig.raw) else frozenset()
+    return any(_same(v, fig.value) for v in b.values | counted)
 
 
 def unverified(text: str, b: Backing) -> list[Figure]:
