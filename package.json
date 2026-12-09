@@ -1,6 +1,6 @@
 {
   "name": "pharma-shortage-agents",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "private": true,
   "description": "Drug shortage detection and action planning with Deep Agents. Demo, not for clinical use.",
   "author": {
