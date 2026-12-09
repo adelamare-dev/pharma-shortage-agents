@@ -99,25 +99,13 @@ def test_correct_text_passes_untouched():
     assert messages[-1].content == "Budget is $1,092,000."
 
 
-def test_tool_result_of_the_turn_backs_a_figure():
+def test_a_tool_number_alone_does_not_back_an_amount():
     call = AIMessage("", tool_calls=[{"id": "call1", "name": "get_budget", "args": {}}])
-    model, messages = run([call, AIMessage("Budget is $1,092,000.")], snapshot={})
-    assert len(model.calls) == 2
-    assert messages[-1].content == "Budget is $1,092,000."
-
-
-def test_the_correction_names_the_tool_value_a_round_amount_comes_from():
-    call = AIMessage("", tool_calls=[{"id": "call1", "name": "get_budget", "args": {}}])
-    model, _ = run(
-        [call, AIMessage("Budget is $1,090,000."), AIMessage("Budget is $1,092,000.")], snapshot={}
+    model, messages = run(
+        [call, AIMessage("Budget is $1,092,000."), AIMessage("Budget is $1,092,000.")], snapshot={}
     )
-    correction = model.calls[2][-1].content
-    assert "The tools returned $1,092,000 where you wrote $1,090,000." in correction
-
-
-def test_the_correction_gives_no_hint_from_a_snapshot_only_value():
-    model, _ = run([AIMessage("Budget is $1,090,000."), AIMessage("Budget is $1,092,000.")])
-    assert "The tools returned" not in model.calls[1][-1].content
+    assert len(model.calls) == 3
+    assert messages[-1].content == "Budget is ⟦unverified:$1,092,000⟧."
 
 
 def test_a_figure_typed_by_the_user_is_admitted():
@@ -173,20 +161,25 @@ def test_a_figure_only_the_subagent_prose_holds_is_retried_then_marked():
 
 
 def test_a_figure_in_an_inner_tool_text_is_admitted():
-    model, messages = run_subagent("Growth is about half.", ['{"growth_pct": 50}'])
+    model, messages = run_subagent("Growth is about half.", ['{"growth": "50%"}'])
     assert len(model.calls) == 2
     assert messages[-1].content == "Your budget grows by 50% over the next year."
 
 
 def test_a_tool_message_without_an_artifact_keeps_its_content_as_a_source():
+    @tool
+    def read_budget() -> str:
+        """Return the budget balance as text."""
+        return "Budget: $1,092,000"
+
     model = ScriptedReplies(
         replies=[
-            AIMessage("", tool_calls=[{"id": "c1", "name": "get_budget", "args": {}}]),
+            AIMessage("", tool_calls=[{"id": "c1", "name": "read_budget", "args": {}}]),
             AIMessage("Budget is $1,092,000."),
         ]
     )
     agent = create_agent(
-        model, tools=[get_budget], middleware=[FigureGuardMiddleware(snapshot=lambda: {})]
+        model, tools=[read_budget], middleware=[FigureGuardMiddleware(snapshot=lambda: {})]
     )
     result = asyncio.run(agent.ainvoke({"messages": [HumanMessage("Budget?")]}))
     assert result["messages"][-1].content == "Budget is $1,092,000."

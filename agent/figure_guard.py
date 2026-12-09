@@ -1,8 +1,11 @@
 """Rule that decides whether a figure or an identifier written by the assistant is real.
 
 A figure is a dollar amount, a percentage or a count of entities. It is
-admitted when it equals a number the tools returned this turn, a number of the
-store snapshot or a number the user typed, allowing for display rounding.
+admitted when it is written exactly as in a tool text of the turn, equals a
+number the user typed or the store snapshot holds (allowing for display
+rounding), or (counts only) a count the code makes; a number of a tool text
+alone admits nothing, since a date, a status code or a strength would otherwise
+back any figure that happens to share its value.
 
 An identifier is a CIS (8 digits) or a CIP13 (13 digits). It is admitted only
 when it appears verbatim in a tool text of the turn or in the user's message;
@@ -147,12 +150,37 @@ def _leaves(node: object) -> set[float]:
     return set()
 
 
-def allowed_values(tool_texts: list[str], snapshot: dict, user_text: str) -> set[float]:
-    """Every number a figure may legitimately equal this turn."""
-    allowed: set[float] = set(_leaves(snapshot))
-    for text in (*tool_texts, user_text):
-        allowed |= _numbers_in(text or "")
-    return {abs(v) for v in allowed}
+class Backing(NamedTuple):
+    """What admits a figure this turn.
+
+    `values` are the numbers the user typed and the snapshot holds; `counts`
+    are counts the code makes (they admit counts only); `quoted` are the tool
+    texts, which admit a figure written exactly as they write it;
+    `identifiers` are the CIS and CIP13 tokens of the tool texts and the user's
+    message.
+    """
+
+    values: frozenset[float]
+    counts: frozenset[float]
+    quoted: tuple[str, ...]
+    identifiers: frozenset[str]
+
+
+def backing(tool_texts: list[str], snapshot: dict, user_text: str) -> Backing:
+    """Everything that may back a figure of this turn."""
+    values = _leaves(snapshot) | _numbers_in(user_text or "")
+    return Backing(
+        values=frozenset(values),
+        counts=frozenset(),
+        quoted=tuple(text for text in tool_texts if text),
+        identifiers=frozenset(allowed_identifiers(tool_texts, user_text)),
+    )
+
+
+def _quoted(raw: str, texts: tuple[str, ...]) -> bool:
+    """Whether `raw` is written as is in one of `texts`, bounded by non-digits."""
+    pattern = re.compile(r"(?<!\d)" + re.escape(raw) + r"(?!\d)")
+    return any(pattern.search(text) for text in texts)
 
 
 def allowed_identifiers(tool_texts: list[str], user_text: str) -> set[str]:
@@ -186,7 +214,7 @@ def _within(value: float, written: float, decimals: int) -> bool:
     return abs(value - written) <= 0.5 * 10**-decimals + _TOLERANCE
 
 
-def _money_allowed(fig: Figure, allowed: set[float]) -> bool:
+def _money_allowed(fig: Figure, allowed: frozenset[float]) -> bool:
     if any(abs(fig.value - v) < _CENT for v in allowed):
         return True
     m = _MONEY_RE.fullmatch(fig.raw.strip("-()").strip())
@@ -199,83 +227,32 @@ def _money_allowed(fig: Figure, allowed: set[float]) -> bool:
     return any(_within(v / scale, written, _decimals(digits, 0)) for v in allowed)
 
 
-def _money_window(fig: Figure) -> float | None:
-    """Half-width of the range of amounts a refused money figure may be a rounding of.
+def is_allowed(fig: Figure, b: Backing) -> bool:
+    """Whether something of this turn backs `fig`.
 
-    An unscaled whole amount covers its trailing zeros ("$730,000": 5,000;
-    "$579,000": 500). A scaled amount ("$58.3K") has no hint: its display window
-    is the one `_money_allowed` already admits, so a refused one matches no tool
-    value. An amount with neither says nothing about what it rounds.
+    An identifier must be a known one. Any other figure is admitted when a tool
+    text writes it as is; otherwise it must equal a value (allowing for display
+    rounding) or, for a count, a count the code makes.
     """
-    m = _MONEY_RE.fullmatch(fig.raw.strip("-()").strip())
-    if not m:
-        return None
-    digits = m.group("n1") or m.group("n2")
-    suffix = m.group("s1") or m.group("s2")
-    if suffix or "." in digits:
-        return None
-    zeros = len(digits.replace(",", "")) - len(digits.replace(",", "").rstrip("0"))
-    return 0.5 * 10**zeros if zeros else None
-
-
-def rounding_hints(figs: list[Figure], tool_texts: list[str]) -> list[tuple[str, float]]:
-    """Pairs (written figure, tool value) for refused amounts that round one tool value.
-
-    Only the tool texts of the turn are looked at, and a figure is paired only
-    when exactly one distinct value lies in its window: a hint that named the
-    wrong quantity would let a wrong figure through.
-    """
-    values: set[float] = set()
-    for text in tool_texts:
-        values |= {abs(v) for v in _numbers_in(text or "")}
-    hints: list[tuple[str, float]] = []
-    for fig in figs:
-        if fig.kind != "money":
-            continue
-        half = _money_window(fig)
-        if half is None:
-            continue
-        near = {v for v in values if abs(v - abs(fig.value)) <= half + _TOLERANCE}
-        if len(near) == 1 and all(raw != fig.raw for raw, _ in hints):
-            hints.append((fig.raw, near.pop()))
-    return hints
-
-
-def format_usd(value: float) -> str:
-    """A tool value as an amount: thousands commas, cents only when not whole."""
-    return f"${value:,.0f}" if abs(value - round(value)) < _CENT else f"${value:,.2f}"
-
-
-def correction_with_hints(raws: str, hints: list[tuple[str, float]]) -> str:
-    """The correction for `raws`, naming the tool value each hinted figure rounds."""
-    text = CORRECTION.format(raws=raws)
-    if not hints:
-        return text
-    pairs = "; ".join(f"the tools returned {format_usd(v)} where you wrote {raw}" for raw, v in hints)
-    return f"{text} {pairs[0].upper()}{pairs[1:]}."
-
-
-def is_allowed(fig: Figure, allowed: set[float], identifiers: set[str] | frozenset[str] = frozenset()) -> bool:
-    """Whether `fig` equals an allowed value (allowing for display rounding) or a known identifier."""
     if fig.kind in ("cis", "cip13"):
-        return fig.raw in identifiers
+        return fig.raw in b.identifiers
+    if _quoted(fig.raw, b.quoted):
+        return True
     if fig.kind == "money":
-        return _money_allowed(fig, allowed)
+        return _money_allowed(fig, b.values)
     if fig.kind == "percent":
         digits = re.match(r"[\d,.]+", fig.raw)
         decimals = _decimals(digits.group(0)) if digits else 1
         return any(
             _within(v, fig.value, decimals) or (v <= 1 and _within(v * 100, fig.value, decimals))
-            for v in allowed
+            for v in b.values
         )
-    return any(_same(v, fig.value) for v in allowed)
+    return any(_same(v, fig.value) for v in b.values | b.counts)
 
 
-def unverified(
-    text: str, allowed: set[float], identifiers: set[str] | frozenset[str] = frozenset()
-) -> list[Figure]:
+def unverified(text: str, b: Backing) -> list[Figure]:
     """The figures and identifiers of `text` that nothing backs."""
-    return [fig for fig in extract_figures(text) if not is_allowed(fig, allowed, identifiers)]
+    return [fig for fig in extract_figures(text) if not is_allowed(fig, b)]
 
 
 def mark(text: str, figs: list[Figure]) -> str:
@@ -302,7 +279,7 @@ def provenance(text: str, sources: list[tuple[str, str]]) -> list[dict[str, str]
     source that holds it; one no source holds is left out, and each distinct
     written form appears once, in reading order.
     """
-    admitting = [(name, allowed_values([body], {}, ""), allowed_identifiers([body], "")) for name, body in sources]
+    holding = [(name, allowed_identifiers([body], "")) for name, body in sources]
     found: list[dict[str, str]] = []
     seen: set[str] = set()
     for fig in extract_figures(text):
@@ -311,8 +288,8 @@ def provenance(text: str, sources: list[tuple[str, str]]) -> list[dict[str, str]
         if fig.raw in seen:
             continue
         seen.add(fig.raw)
-        for name, values, identifiers in admitting:
-            if is_allowed(fig, values, identifiers):
+        for name, identifiers in holding:
+            if fig.raw in identifiers:
                 found.append({"raw": fig.raw, "source": name})
                 break
     return found

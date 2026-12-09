@@ -61,6 +61,39 @@ async (page, h) => {
     await h.waitForRunEnd();
   });
 
+  await h.test("a figure equal to a status is marked in the plan card", async () => {
+    await h.stubReset();
+    await h.resetDemo();
+    await h.open("/");
+    // The subagent reads the shortage, whose status is 2 in the e2e fixture: the
+    // note's "2%" equals that number but no tool writes it, so it is marked
+    // after the one retry.
+    const approval = {
+      toolCall: {
+        name: "request_approval",
+        args: { cis: CIS, note: `Review CIS ${CIS}, about 2% of sites are affected.`, alternative_cis: [] },
+      },
+    };
+    await h.stubScript([
+      { toolCall: { name: "assess_substitution", args: { cis: CIS } } },
+      { toolCall: { name: "get_shortage", args: { cis: CIS } } },
+      { toolCall: { name: "list_alternatives", args: { cis: CIS } } },
+      { toolCall: { name: "SubstitutionAssessment", args: { summary: "The drug is in tension.", alternative_cis: [] } } },
+      approval,
+      approval,
+      { text: "Done." },
+    ]);
+    await h.sendPrompt(`Plan the substitution for CIS ${CIS}.`);
+    const card = h.byId("plan-card");
+    await h.expectVisible(card);
+    const badge = card.locator('[data-testid="unverified-figure"]');
+    await h.expectVisible(badge);
+    h.assertEqual(await badge.count(), 1, "one unverified badge in the card");
+    h.assert((await badge.innerText()).includes("2%"), "the badge holds 2%");
+    await page.getByRole("button", { name: "Approve selected" }).click();
+    await h.waitForRunEnd();
+  });
+
   // Marks the model wrote itself, with a body that used to break the badge link:
   // [label, mark body, text the badge must hold].
   const BODIES = [

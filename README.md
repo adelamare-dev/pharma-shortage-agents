@@ -191,7 +191,7 @@ Refresh from `agent/` with `uv run python scripts/collect_snapshot.py --source-u
 ## Known limits
 
 - **Model variance.** The model can phrase an answer differently between runs; the figure guard retries once a reply that cites an unmatched figure, then badges the figure or identifier "unverified".
-- **What the figure guard does not catch yet.** It recognizes dollar amounts, percentages, counts of a few entities, and CIS and CIP13 codes. A euro amount or a count of alternatives ("7 alternatives") is not checked, a figure that happens to equal a number of the data passes, and an unmatched figure the model writes inside code formatting shows its mark as raw text instead of a badge.
+- **What the figure guard does not catch yet.** It recognizes dollar amounts, percentages, counts of a few entities, and CIS and CIP13 codes. A euro amount or a count of alternatives ("7 alternatives") is not checked, and an unmatched figure the model writes inside code formatting shows its mark as raw text instead of a badge.
 - **Windows only** for the stub stack launcher; validated at 1280x720, no mobile layout.
 
 ## When something fails

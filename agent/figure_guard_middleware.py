@@ -1,9 +1,10 @@
 """Middleware that checks every figure and identifier the orchestrator writes.
 
 It runs after each model call, on the message text and on the `note` argument
-of any `request_approval` call. A text or note whose figures no tool result,
-store number or user number backs, or whose CIS/CIP13 codes appear in no tool
-result nor user message, gets one retry with a correction message; one that
+of any `request_approval` call. A text or note with a figure that is neither
+written as a tool result writes it nor backed by a user or store number (see
+`figure_guard`), or with a CIS/CIP13 code that appears in no tool result nor
+user message, gets one retry with a correction message; one that
 still fails keeps its words, with the unbacked figures marked (a note keeps its
 tool call). The
 retry runs on the thread `... tool, ai(wrong), user(correction)`, which keeps
@@ -33,16 +34,7 @@ from langchain_core.messages import (
     ToolMessage,
 )
 
-from figure_guard import (
-    Figure,
-    allowed_identifiers,
-    allowed_values,
-    correction_with_hints,
-    extract_figures,
-    mark,
-    rounding_hints,
-    unverified,
-)
+from figure_guard import CORRECTION, Figure, backing, extract_figures, mark, unverified
 from timeline import emit, make_step
 
 class GuardCheck(NamedTuple):
@@ -189,14 +181,9 @@ class FigureGuardMiddleware(AgentMiddleware):
             text for m in turn if isinstance(m, ToolMessage) for text in _source_texts(m)
         ]
         user_text = _text_of(messages[start].content) if messages else ""
-        allowed = allowed_values(tool_texts, self._snapshot(), user_text)
-        identifiers = allowed_identifiers(tool_texts, user_text)
-        bad = unverified(text, allowed, identifiers)
-        bad_notes = {
-            i: figs
-            for i, note in note_calls.items()
-            if (figs := unverified(note, allowed, identifiers))
-        }
+        b = backing(tool_texts, self._snapshot(), user_text)
+        bad = unverified(text, b)
+        bad_notes = {i: figs for i, note in note_calls.items() if (figs := unverified(note, b))}
 
         checked = len(extract_figures(text)) + sum(len(extract_figures(n)) for n in note_calls.values())
         failed = len(bad) + sum(len(figs) for figs in bad_notes.values())
@@ -209,7 +196,7 @@ class FigureGuardMiddleware(AgentMiddleware):
         if not corrections and ai.id:
             every = [*bad, *(fig for figs in bad_notes.values() for fig in figs)]
             raws = ", ".join(dict.fromkeys(fig.raw for fig in every))
-            correction = correction_with_hints(raws, rounding_hints(every, tool_texts))
+            correction = CORRECTION.format(raws=raws)
             return {
                 "messages": [
                     _without_tool_calls(ai),

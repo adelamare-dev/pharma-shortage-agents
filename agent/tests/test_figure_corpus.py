@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 
-from figure_guard import allowed_identifiers, allowed_values, unverified
+from figure_guard import backing, unverified
 from shortage_store import DEFAULT_SNAPSHOT_ROOT, ShortageStore
 
 
@@ -35,10 +35,9 @@ def test_legit_notes_are_never_flagged():
         alts = store.alternatives(cis)
         tool_texts = [json.dumps(shortage, indent=2), json.dumps(alts, indent=2)]
         user = f"Analyze the shortage of CIS {cis}."
-        allowed = allowed_values(tool_texts, {}, user)
-        identifiers = allowed_identifiers(tool_texts, user)
+        b = backing(tool_texts, {}, user)
         for note in _notes(shortage, alts):
-            bad = unverified(note, allowed, identifiers)
+            bad = unverified(note, b)
             if bad:
                 flagged.append(f"{cis}: {[f.raw for f in bad]}")
     assert flagged == [], f"{len(flagged)} legitimate notes flagged, first ones: {flagged[:5]}"
