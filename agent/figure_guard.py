@@ -214,8 +214,12 @@ def code_counts(tool_texts: list[str]) -> frozenset[float]:
 
 
 def _quoted(raw: str, texts: tuple[str, ...]) -> bool:
-    """Whether `raw` is written as is in one of `texts`, bounded by non-digits."""
-    pattern = re.compile(r"(?<!\d)" + re.escape(raw) + r"(?!\d)")
+    """Whether `raw` is written as is in one of `texts`, as a whole number.
+
+    A digit, or a separator followed by a digit, continues the number: "5 %" is
+    not written in "0,5 %", nor "$1" in "$1,092,000" or "$5" in "$5.50".
+    """
+    pattern = re.compile(r"(?<!\d)(?<!\d[.,])" + re.escape(raw) + r"(?![.,]?\d)")
     return any(pattern.search(text) for text in texts)
 
 

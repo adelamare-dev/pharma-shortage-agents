@@ -113,5 +113,12 @@
   {"name": "a duration is not a figure", "text": "Stock covers 17 days.", "tools": ["[{\"cis\": \"66539322\", \"availability\": \"available\"}, {\"cis\": \"64986762\", \"availability\": \"available\"}, {\"cis\": \"64803271\", \"availability\": \"tension\"}, {\"cis\": \"60574505\", \"availability\": \"tension\"}]"], "userText": "", "expectUnverified": []},
   {"name": "a strength is not a figure", "text": "Strength 125 mg per capsule.", "tools": ["[{\"cis\": \"66539322\", \"availability\": \"available\"}, {\"cis\": \"64986762\", \"availability\": \"available\"}, {\"cis\": \"64803271\", \"availability\": \"tension\"}, {\"cis\": \"60574505\", \"availability\": \"tension\"}]"], "userText": "", "expectUnverified": []},
   {"name": "eight digits after a comma read as a CIS", "text": "Ratio is 1,23456789.", "tools": [], "userText": "", "expectUnverified": ["23456789"]},
-  {"name": "eight digits before a decimal point read as a CIS", "text": "Ratio is 12345678.5.", "tools": [], "userText": "", "expectUnverified": ["12345678"]}
+  {"name": "eight digits before a decimal point read as a CIS", "text": "Ratio is 12345678.5.", "tools": [], "userText": "", "expectUnverified": ["12345678"]},
+  {"name": "the decimals of a tool strength do not back a percent", "text": "Use a 5 % solution.", "tools": ["{\"name\": \"COLLYRE 0.5 %\"}"], "userText": "", "expectUnverified": ["5 %"]},
+  {"name": "the decimals of a decimal comma strength do not back a percent", "text": "Use a 5 % solution.", "tools": ["{\"name\": \"NEOSYNEPHRINE 2,5 % FAURE\"}"], "userText": "", "expectUnverified": ["5 %"]},
+  {"name": "the head of a tool amount does not back an amount", "text": "Price is $1.", "tools": ["Revenue was $1,092,000."], "userText": "", "expectUnverified": ["$1"]},
+  {"name": "the first groups of a tool amount do not back an amount", "text": "Price is $1,092.", "tools": ["Revenue was $1,092,000."], "userText": "", "expectUnverified": ["$1,092"]},
+  {"name": "the whole part of a tool amount does not back an amount", "text": "Price is $5.", "tools": ["Price was $5.50."], "userText": "", "expectUnverified": ["$5"]},
+  {"name": "the decimals of a tool count do not back a count", "text": "There are 5 alternatives.", "tools": ["About 1.5 alternatives."], "userText": "", "expectUnverified": ["5 alternatives"]},
+  {"name": "a figure quoted at the end of a tool sentence is admitted", "text": "Price is $5.", "tools": ["Price was $5."], "userText": "", "expectUnverified": []}
 ]
