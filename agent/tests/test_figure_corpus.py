@@ -3,15 +3,16 @@
 For every CIS with a dispo line, the note a model is told to write is rebuilt
 from the tool texts alone (name with its strength, CIS, status label and date,
 then each alternative with its availability and holder), plus the count
-sentence a model may add. Every figure in it is legitimate by construction, so
+sentences a model may add (all alternatives, then per availability). Every figure in it is legitimate by construction, so
 any flag is a false positive, whatever snapshot `data/snapshots/` holds.
 """
 
 from __future__ import annotations
 
 import json
+from collections import Counter
 
-from figure_guard import backing, unverified
+from figure_guard import backing, extract_figures, unverified
 from shortage_store import DEFAULT_SNAPSHOT_ROOT, ShortageStore
 
 
@@ -22,6 +23,8 @@ def _notes(shortage: dict, alts: list[dict]) -> list[str]:
     notes = [" ".join(parts)]
     if alts:
         notes.append(f"There are {len(alts)} alternatives.")
+        for availability, n in Counter(a["availability"] for a in alts).items():
+            notes.append(f"{n} {availability} alternatives.")
     return notes
 
 
@@ -36,7 +39,10 @@ def test_legit_notes_are_never_flagged():
         tool_texts = [json.dumps(shortage, indent=2), json.dumps(alts, indent=2)]
         user = f"Analyze the shortage of CIS {cis}."
         b = backing(tool_texts, {}, user)
-        for note in _notes(shortage, alts):
+        notes = _notes(shortage, alts)
+        for counted in notes[1:]:
+            assert [f.kind for f in extract_figures(counted)] == ["count"], counted
+        for note in notes:
             bad = unverified(note, b)
             if bad:
                 flagged.append(f"{cis}: {[f.raw for f in bad]}")

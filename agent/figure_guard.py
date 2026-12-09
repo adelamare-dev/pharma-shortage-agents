@@ -1,6 +1,7 @@
 """Rule that decides whether a figure or an identifier written by the assistant is real.
 
-A figure is a dollar amount, a percentage or a count of entities. It is
+A figure is an amount (dollars or euros), a percentage (decimal point or
+comma) or a count of entities. It is
 admitted when it is written exactly as in a tool text of the turn, equals a
 number the user typed or the store snapshot holds (allowing for display
 rounding), or (counts only) a count the code makes; a number of a tool text
@@ -19,7 +20,9 @@ figure wrong.
 
 from __future__ import annotations
 
+import json
 import re
+from collections import Counter
 from typing import Literal, NamedTuple
 
 MARK_OPEN = "⟦unverified:"
@@ -44,20 +47,30 @@ _TOLERANCE = 1e-9
 _CENT = 0.005
 
 _NUMBER = r"\d+(?:,\d{3})*(?:\.\d+)?"
+# "12,5" is a decimal comma (French writing); a comma followed by three digits
+# stays a thousands separator.
+_DECIMAL_COMMA = r"\d+,\d{1,2}(?!\d)"
 _MARK_RE = re.compile(re.escape(MARK_OPEN) + r"[^" + MARK_CLOSE + r"]*" + MARK_CLOSE)
-_ENTITY = r"(?:employee|bill|invoice|client|customer|supplier|item)s?"
-_CURRENCY = r"(?:USD|dollars?)"
+# The finance words are kept on purpose: they cost nothing, and a figure the
+# model writes in them is marked.
+_ENTITY = (
+    r"(?:(?:employee|bill|invoice|client|customer|supplier|item"
+    r"|alternative|presentation|pack|unit|holder|patient)s?|box(?:es)?|pharmac(?:y|ies))"
+)
+_CURRENCY = r"(?:USD|dollars?|euros?|EUR)"
 # A scaled number followed by an entity ("2 million customers") is a count,
 # not money; one adjective may sit between the number and the entity.
 _ENTITY_AHEAD = r"(?!\s+(?:[A-Za-z]+\s+)?" + _ENTITY + r"\b)"
 _MONEY_RE = re.compile(
-    r"(?:(?:\$|USD\s?)\s?(?P<n1>" + _NUMBER + r")(?:\s?(?P<s1>thousand|million|billion|[KMB])\b)?"
+    r"(?:(?:\$|€|\bUSD|\bEUR)\s?(?P<n1>" + _NUMBER + r")(?:\s?(?P<s1>thousand|million|billion|[KMB])\b)?"
     r"|(?<![\w.,$])(?P<n2>" + _NUMBER + r")\s?"
     r"(?:(?P<s2>thousand|million|billion)\b" + _ENTITY_AHEAD + r"(?:\s" + _CURRENCY + r"\b)?"
     r"|" + _CURRENCY + r"\b))",
     re.IGNORECASE,
 )
-_PERCENT_RE = re.compile(r"(?<![\w.,])(" + _NUMBER + r")(?:\s?%|\s(?:percent)\b)", re.IGNORECASE)
+_PERCENT_RE = re.compile(
+    r"(?<![\w.,])(" + _DECIMAL_COMMA + r"|" + _NUMBER + r")(?:\s?%|\s(?:percent)\b)", re.IGNORECASE
+)
 _COUNT_RE = re.compile(
     r"(?<![\w.,$])(?P<n>" + _NUMBER + r")(?:\s(?P<s>thousand|million|billion))?"
     r"\s+(?:[A-Za-z]+\s+)?" + _ENTITY + r"\b",
@@ -69,7 +82,7 @@ _COUNT_RE = re.compile(
 _CIS_RE = re.compile(r"(?<!\d)\d{8}(?!\d)")
 # Same bounds as `_CIS_RE`, same reason for `\d`.
 _CIP13_RE = re.compile(r"(?<!\d)\d{13}(?!\d)")
-_ANY_NUMBER_RE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
+_ANY_NUMBER_RE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|" + _DECIMAL_COMMA + r"|\d+(?:\.\d+)?")
 
 FigureKind = Literal["money", "percent", "count", "cis", "cip13"]
 _ID_PATTERNS: tuple[tuple[FigureKind, re.Pattern[str]], ...] = (("cis", _CIS_RE), ("cip13", _CIP13_RE))
@@ -82,6 +95,8 @@ class Figure(NamedTuple):
 
 
 def _to_float(digits: str) -> float:
+    if re.fullmatch(_DECIMAL_COMMA, digits):
+        return float(digits.replace(",", "."))
     return float(digits.replace(",", ""))
 
 
@@ -171,10 +186,31 @@ def backing(tool_texts: list[str], snapshot: dict, user_text: str) -> Backing:
     values = _leaves(snapshot) | _numbers_in(user_text or "")
     return Backing(
         values=frozenset(values),
-        counts=frozenset(),
+        counts=code_counts(tool_texts),
         quoted=tuple(text for text in tool_texts if text),
         identifiers=frozenset(allowed_identifiers(tool_texts, user_text)),
     )
+
+
+def code_counts(tool_texts: list[str]) -> frozenset[float]:
+    """The counts the code makes in a list of alternatives, which a model may cite.
+
+    A tool text that reads as a JSON list of objects that all carry
+    `availability` (an empty list included) is such a list: its length and the
+    number of items per availability value are counts. Each list counts on its
+    own; no other text gives any.
+    """
+    counts: set[float] = set()
+    for text in tool_texts:
+        try:
+            items = json.loads(text)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(items, list) or not all(isinstance(i, dict) and "availability" in i for i in items):
+            continue
+        counts.add(float(len(items)))
+        counts.update(float(n) for n in Counter(str(i["availability"]) for i in items).values())
+    return frozenset(counts)
 
 
 def _quoted(raw: str, texts: tuple[str, ...]) -> bool:
@@ -202,7 +238,8 @@ def _decimals(digits: str, minimum: int = 1) -> int:
     A percentage keeps one decimal at least; a scaled amount may be written
     whole ("$730K", "$1M"), so it asks for none.
     """
-    return max(len(digits.split(".")[1]) if "." in digits else 0, minimum)
+    point = "," if re.fullmatch(_DECIMAL_COMMA, digits) else "."
+    return max(len(digits.split(point)[1]) if point in digits else 0, minimum)
 
 
 def _within(value: float, written: float, decimals: int) -> bool:

@@ -303,6 +303,13 @@ def test_a_foreign_cis_glued_to_text_is_refused_without_interrupt(store, interru
     assert store.notes() == []
 
 
+def test_a_cis_followed_by_a_dash_and_digit_is_refused(store, interrupt_spy):
+    receipt = call(note="Use lot 12345678-9.")
+    assert receipt["outcome"] == "refused"
+    assert receipt["reason"] == "not a same-substance alternative: 12345678"
+    assert interrupt_spy.calls == []
+
+
 def test_a_foreign_cis_in_fullwidth_digits_is_refused(store, interrupt_spy):
     assert call(note="Prefer CIS １２３４５６７８ instead.")["outcome"] == "refused"
     assert interrupt_spy.calls == []
