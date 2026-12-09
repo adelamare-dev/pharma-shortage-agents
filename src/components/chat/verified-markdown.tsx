@@ -25,9 +25,16 @@ export function Badge({ children }: { children?: React.ReactNode }) {
 }
 
 // Each mark becomes a link to a fixed fragment, which the renderer below draws
-// as the badge. Brackets in the figure are escaped so they cannot end the link.
+// as the badge. The model may write a mark itself, so its body is made safe for
+// a link text: whitespace runs become one space (a blank line would end the
+// paragraph, and the link with it), then backslashes and brackets are escaped
+// (a trailing backslash would escape the closing bracket, and an unescaped
+// bracket could close the text early and open a link of the model's own).
 export const asBadgeLink = (marked: string) =>
-  marked.replace(MARK_RE, (_all, raw: string) => `[${raw.replace(/([\[\]])/g, "\\$1")}](${BADGE_HREF})`);
+  marked.replace(
+    MARK_RE,
+    (_all, raw: string) => `[${raw.replace(/\s+/g, " ").replace(/([\\[\]])/g, "\\$1")}](${BADGE_HREF})`,
+  );
 
 const components = {
   a: ({ href, children }: { href?: string; children?: React.ReactNode }) =>

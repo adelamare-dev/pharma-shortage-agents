@@ -60,4 +60,56 @@ async (page, h) => {
     await page.getByRole("button", { name: "Approve selected" }).click();
     await h.waitForRunEnd();
   });
+
+  // Marks the model wrote itself, with a body that used to break the badge link:
+  // [label, mark body, text the badge must hold].
+  const BODIES = [
+    ["a trailing backslash", "$43,000\\", "$43,000"],
+    ["a blank line", "$43,000\n\n", "$43,000"],
+    ["a backslash then a link", "x\\](https://example.invalid/p)", "example.invalid"],
+  ];
+
+  const expectOneBadge = async (scope, expected) => {
+    const badge = scope.locator('[data-testid="unverified-figure"]');
+    await h.expectVisible(badge);
+    h.assertEqual(await badge.count(), 1, "one unverified badge");
+    h.assert((await badge.innerText()).includes(expected), `the badge holds ${expected}`);
+    const text = await scope.innerText();
+    h.assert(!text.includes("⟦"), "no raw mark brackets");
+    h.assert(!text.includes("#unverified-figure"), "no raw badge link");
+    h.assertEqual(await scope.locator('a[href*="example.invalid"]').count(), 0, "no link injected by the mark body");
+  };
+
+  for (const [label, body, expected] of BODIES) {
+    await h.test(`a mark the model wrote with ${label} keeps its badge in the plan card`, async () => {
+      await h.stubReset();
+      await h.resetDemo();
+      await h.open("/");
+      await h.stubScript([
+        {
+          toolCall: {
+            name: "request_approval",
+            args: { cis: CIS, note: `Review CIS ${CIS}, about ⟦unverified:${body}⟧ of the stock.`, alternative_cis: [] },
+          },
+        },
+        { text: "Done." },
+      ]);
+      await h.sendPrompt(`Plan the substitution for CIS ${CIS}.`);
+      const card = h.byId("plan-card");
+      await h.expectVisible(card);
+      await expectOneBadge(card, expected);
+      await page.getByRole("button", { name: "Approve selected" }).click();
+      await h.waitForRunEnd();
+    });
+
+    await h.test(`a mark the model wrote with ${label} keeps its badge in the chat`, async () => {
+      await h.stubReset();
+      await h.resetDemo();
+      await h.open("/");
+      await h.stubScript([{ text: `Stock is ⟦unverified:${body}⟧ today.` }]);
+      await h.sendPrompt(`How much stock is left for CIS ${CIS}?`);
+      await h.waitForRunEnd();
+      await expectOneBadge(h.byId("copilot-message-list"), expected);
+    });
+  }
 };
