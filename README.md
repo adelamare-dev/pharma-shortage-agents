@@ -2,7 +2,7 @@
 
 > Case study · AI agents for drug-shortage handling, built by a pharmacist · **Demo, not for clinical use.**
 
-An orchestration of AI agents for hospital pharmacies: it detects a drug shortage, prioritizes it in code, and lets a supervisor and sub-agents plan an action the pharmacist approves. Code supplies the figures and the alternatives; a guard flags any figure the model cites that the data does not hold.
+An orchestration of AI agents for hospital pharmacies: it detects a drug shortage, prioritizes it in code, and lets a supervisor and sub-agents plan an action the pharmacist approves. Code supplies the figures and the alternatives; a guard badges the figures it recognizes (dollar amounts, percentages, some counts, CIS and CIP13 codes) when nothing in the data or the user's message matches them.
 
 This page is written for teams that build pharmacy software, for hospital or community pharmacies, and want to see how an AI agent can sit inside a regulated workflow without being trusted on the numbers.
 
@@ -24,13 +24,13 @@ flowchart LR
     SUP --> SUB[Sub-agent: same-substance check]
     SUB --> C2[Code: list the alternatives]
     C2 --> SUP
-    SUP --> G[Figure guard: every figure traced to the data]
+    SUP --> G[Figure guard: recognized figures checked against the data]
     G --> P[Pharmacist approves or rejects]
 ```
 
 - **Code detects and ranks.** Signals come from the difference between two dated BDPM snapshots; priority is computed in code (`agent/signals.py`, `agent/priority.py`).
 - **Agents plan.** The supervisor delegates the check to a sub-agent, which reads the shortage record and asks code for the products with the same active substance, form and dosage (`agent/alternatives.py`). The model picks identifiers; code fills in the numbers.
-- **A guard checks the plan.** Before the plan reaches the pharmacist, the figure guard checks that each figure and identifier in the note comes from the data. A reply with an unmatched figure is retried once, then the figure is badged "unverified". Each CIS or CIP13 traced to the data shows its source on hover: "from <tool> · BDPM <date>".
+- **A guard checks the plan.** Before the plan reaches the pharmacist, the figure guard checks each figure it recognizes in the note (dollar amounts, percentages, some counts, CIS and CIP13 codes) against the data. A reply with an unmatched figure is retried once, then the figure is badged "unverified". Each CIS or CIP13 traced to the data shows its source on hover: "from <tool> · BDPM <date>".
 - **The pharmacist decides.** The plan is a prescriber note with the alternatives found. Nothing is recorded until the pharmacist approves it.
 
 ## The four demo cases
@@ -191,6 +191,7 @@ Refresh from `agent/` with `uv run python scripts/collect_snapshot.py --source-u
 ## Known limits
 
 - **Model variance.** The model can phrase an answer differently between runs; the figure guard retries once a reply that cites an unmatched figure, then badges the figure or identifier "unverified".
+- **What the figure guard does not catch yet.** It recognizes dollar amounts, percentages, counts of a few entities, and CIS and CIP13 codes. A euro amount or a count of alternatives ("7 alternatives") is not checked, a figure that happens to equal a number of the data passes, and an unmatched figure the model writes inside code formatting shows its mark as raw text instead of a badge.
 - **Windows only** for the stub stack launcher; validated at 1280x720, no mobile layout.
 
 ## When something fails
