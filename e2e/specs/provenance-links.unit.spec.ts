@@ -15,6 +15,11 @@ test("offline.provenance-links links each whole-token occurrence outside the mar
   );
 });
 
+test("offline.provenance-links links an identifier glued to letters", () => {
+  expect(asProvenanceLinks("Use CIS66539322 now.", provenance, SECRET)).toContain("[66539322](#provenance-s3cret-0)");
+  expect(asProvenanceLinks("Use 166539322.", provenance, SECRET)).not.toContain("#provenance-");
+});
+
 test("offline.provenance-links leaves a marked value to the mark renderer", () => {
   const out = asProvenanceLinks("⟦unverified:42%⟧ then 42%", provenance, SECRET);
   expect(out).toBe("⟦unverified:42%⟧ then [42%](#provenance-s3cret-1)");

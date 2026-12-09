@@ -190,4 +190,35 @@ async (page, h) => {
     await page.getByRole("button", { name: "Reject plan" }).click();
     await h.waitForRunEnd();
   });
+
+  await h.test("a CIS glued to text has its provenance hover", async () => {
+    // Only digits bound an identifier, on the agent's side and on the web's:
+    // "CIS66539322" is the CIS 66539322 for both.
+    await h.stubReset();
+    await h.resetDemo();
+    await h.open("/");
+    await h.stubScript([
+      {
+        toolCall: {
+          name: "request_approval",
+          args: {
+            cis: CIS,
+            note: `Consider ${ALTERNATIVE_NAME} (CIS${ALTERNATIVE_CIS}).`,
+            alternative_cis: [ALTERNATIVE_CIS],
+          },
+        },
+      },
+      { text: "Done." },
+    ]);
+    await h.sendPrompt(`Plan for CIS ${CIS} with CIS ${ALTERNATIVE_CIS}.`);
+    const card = h.byId("plan-card");
+    await h.expectVisible(card);
+    const mark = card.locator('[data-testid="provenance-mark"]');
+    await h.expectVisible(mark);
+    h.assertEqual(await mark.count(), 1, "one provenance mark in the card");
+    h.assert((await mark.innerText()).includes(ALTERNATIVE_CIS), "the mark holds the alternative CIS");
+    h.assertEqual(await mark.getAttribute("data-source"), "list_alternatives", "the mark names its source");
+    await page.getByRole("button", { name: "Reject plan" }).click();
+    await h.waitForRunEnd();
+  });
 };

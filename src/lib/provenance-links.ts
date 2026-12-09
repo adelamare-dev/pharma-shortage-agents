@@ -27,8 +27,11 @@ export function asProvenanceLinks(content: string, provenance: ProvenanceEntry[]
   });
   if (indexOf.size === 0) return content;
   const raws = [...indexOf.keys()].sort((a, b) => b.length - a.length);
+  // Only another digit bounds a token, as in the agent ("CIS66539322" holds the
+  // CIS 66539322). `\p{N}`, not `\d`: in JS `\d` sees ASCII digits only, while
+  // the agent's `\d` sees every script's digits.
   const token = new RegExp(
-    String.raw`(?<![\p{L}\p{N}])(?:${raws.map(escapeRegExp).join("|")})(?![\p{L}\p{N}])`,
+    String.raw`(?<!\p{N})(?:${raws.map(escapeRegExp).join("|")})(?!\p{N})`,
     "gu",
   );
   const link = (plain: string) =>
