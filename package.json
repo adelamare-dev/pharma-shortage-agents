@@ -3,14 +3,34 @@
   "version": "0.11.0",
   "private": true,
   "description": "Drug shortage detection and action planning with Deep Agents. Demo, not for clinical use.",
+  "keywords": [
+    "ai-agents",
+    "langgraph",
+    "copilotkit",
+    "nextjs",
+    "fastapi",
+    "mistral",
+    "pharmacy",
+    "drug-shortage",
+    "case-study",
+    "demo"
+  ],
+  "homepage": "https://github.com/adelamare-dev/pharma-shortage-agents#readme",
+  "bugs": "https://github.com/adelamare-dev/pharma-shortage-agents/issues",
+  "license": "MIT",
   "author": {
     "name": "Antoine Delamare",
     "email": "antoine@blockchain-cie.com",
     "url": "https://www.linkedin.com/in/adelamare/"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adelamare-dev/pharma-shortage-agents.git"
+  },
   "packageManager": "pnpm@11.28.8",
   "engines": {
-    "node": ">=20.9"
+    "node": ">=20.9",
+    "pnpm": ">=11"
   },
   "scripts": {
     "dev": "concurrently --kill-others-on-fail --names web,agent \"pnpm:dev:web\" \"pnpm:dev:agent\"",
