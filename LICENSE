@@ -3,6 +3,11 @@ The MIT License
 Copyright (c) Atai Barkai
 Copyright (c) 2026 Antoine Delamare
 
+This project includes code derived from CopilotKit's deep-agents-finance-erp
+showcase (MIT License, copyright Atai Barkai), via the author's extended fork:
+https://github.com/CopilotKit/CopilotKit/tree/main/examples/showcases/deep-agents-finance-erp
+https://github.com/adelamare-dev/showcase-deep-agents-finance-erp
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
